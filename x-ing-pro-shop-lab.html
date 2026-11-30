@@ -84,7 +84,7 @@ header label.tog { white-space: nowrap; }
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
   .hgroup::-webkit-scrollbar { display: none; }
   .hgroup > * { flex: none; }
-  .hgroup > #modeSeg { order: -3; } .hgroup > #btnRec { order: -2; } .hgroup > #btnPrint { order: -1; }
+  .hgroup > #bWork { order: -4; } .hgroup > #modeSeg { order: -3; } .hgroup > #btnRec { order: -2; } .hgroup > #btnPrint { order: -1; }
   .jump { order: 3; flex: 1 0 100%; margin: 0 calc(-1 * var(--hpad)); padding: 0 var(--hpad); }
 }
 @media (max-width: 600px) {
@@ -352,6 +352,133 @@ dialog.pchk { width: min(560px, calc(100vw - 32px)); }
 .pchk-sec dd.miss { font: italic 500 var(--fs-meta)/1.5 var(--font-ui); color: var(--warn-ink); }
 .pchk-fig { font: 700 30px/1 var(--font-shop); font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) { .pchk-sec { grid-template-columns: 1fr; } }
+/* hand marks (Pro): tap the hand outline in the Fit specs card */
+.hm { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; display: grid; gap: 10px; }
+.hm h3 { margin: 0; font: 700 15px/1.2 var(--font-shop); text-transform: uppercase; letter-spacing: .05em; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.hm h3 > span:not(.hm-t) { font: 400 var(--fs-meta)/1.3 var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
+.hm-views { display: flex; gap: 12px; flex-wrap: wrap; }
+.hm-fig { margin: 0; flex: 1 1 150px; max-width: 220px; display: grid; gap: 4px; }
+.hm-fig figcaption { font-size: var(--fs-meta); color: var(--ink-2); text-align: center; }
+.hm-svg { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; cursor: crosshair; touch-action: manipulation; }
+.hm-svg svg { display: block; width: 100%; height: auto; }
+.hm-dot { cursor: pointer; }
+.hm-sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.hm-ed { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel-2); }
+.hm-ed[hidden] { display: none; }
+.hm-types { display: flex; flex-wrap: wrap; gap: 6px; }
+.hm-type { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: var(--fs-meta); cursor: pointer; min-height: 32px; background: var(--panel); }
+.hm-type.on, .hm-type:has(input:checked) { border-color: var(--ink); background: var(--chip); font-weight: 600; }
+.hm-type input { position: absolute; opacity: 0; pointer-events: none; }
+.hm-type:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hm-advice { border-left: 3px solid var(--accent); padding: 4px 10px; font-size: 13px; }
+.hm-advice p { margin: 3px 0; }
+.hm-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.hm-item { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 2px; cursor: pointer; }
+.hm-item:hover { background: var(--panel-2); }
+.hm-item .hm-sw { margin-top: 4px; }
+.hm-item span span, .hm-item small { color: var(--ink-2); }
+/* Shop: work board — a full-screen panel over the app, four status columns or a calendar by promised date */
+:root { --late: #d64545; }
+dialog.xd.wb { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; }
+.wb-wrap { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 14px 18px; }
+.wb-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wb-head h2 { margin: 0 auto 0 0; font: 700 24px/1.1 var(--font-shop); text-transform: uppercase; letter-spacing: .04em; }
+.wb-head .count { font: 400 var(--fs-meta)/1 var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
+.wb-head input[type=search] { flex: 0 1 300px; min-width: 160px; }
+.wb .msg:empty { display: none; }
+#wbBody { flex: 1; min-height: 0; overflow: auto; }
+.wb-board { display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 12px; height: 100%; }
+.wb-col { display: flex; flex-direction: column; min-height: 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+.wb-col.over { outline: 2px dashed var(--accent); outline-offset: -3px; }
+.wb-col h3 { margin: 0; padding: 10px 12px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line);
+  font: 700 16px/1.2 var(--font-shop); text-transform: uppercase; letter-spacing: .05em; }
+.wb-col h3 span { font: 600 var(--fs-meta)/1 var(--font-ui); color: var(--ink-2); }
+.wb-cards { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px; display: grid; gap: 8px; align-content: start; }
+.wb-none, .wb-hid { color: var(--ink-2); font-size: var(--fs-meta); padding: 10px 6px; text-align: center; }
+.wb-hid { border-top: 1px solid var(--line); }
+.wb-card { display: grid; gap: 3px; padding: 9px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; cursor: grab; }
+.wb-card.dragging { opacity: .45; }
+.wb-card.late { border-color: var(--late); box-shadow: inset 4px 0 0 var(--late); }
+.wb-c-top { display: flex; gap: 8px; align-items: baseline; }
+.wb-open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: 600 14px/1.3 var(--font-ui); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.wb-open:hover { text-decoration: underline; }
+.wb-total { font: 700 15px/1 var(--font-shop); font-variant-numeric: tabular-nums; }
+.wb-ball { color: var(--ink); }
+.wb-svc, .wb-due { color: var(--ink-2); font-size: 12px; }
+.wb-due.late { color: var(--late); }
+.wb-move { display: none; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.wb-card:hover .wb-move, .wb-card:focus-within .wb-move { display: flex; }
+@media (max-width: 760px), (pointer: coarse) { .wb-move { display: flex; } .wb-move .btn { min-height: 36px; min-width: 44px; } }
+@media (max-width: 760px) {
+  .wb-wrap { padding: 10px; }
+  .wb-head input[type=search] { flex: 1 1 100%; max-width: none; order: 5; }
+  .wb-board { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84vw; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .wb-col { scroll-snap-align: start; }
+}
+/* calendar */
+.wb-calbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.wb-callabel { font: 700 18px/1.2 var(--font-shop); text-transform: uppercase; letter-spacing: .04em; }
+.wb-cal { display: grid; gap: 4px; min-width: 640px; }
+.wb-dow, .wb-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wb-dow span { font-size: 12px; color: var(--ink-2); padding: 0 6px; }
+.wb-day { min-height: 96px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px; display: grid; gap: 4px; align-content: start; }
+.wb-cal.week .wb-day { min-height: 55vh; }
+.wb-cal.week .wb-dow { display: none; }
+.wb-cal.week .wb-chip { white-space: normal; }
+.wb-day.out { opacity: .5; }
+.wb-day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.wb-dnum { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.wb-chip { display: block; width: 100%; text-align: left; font: inherit; font-size: 12px; line-height: 1.3; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-chip.s-in_progress { border-left-color: var(--a); }
+.wb-chip.s-ready { border-left-color: var(--good); }
+.wb-chip.s-picked_up { opacity: .6; }
+.wb-chip.late { border-color: var(--late); border-left-color: var(--late); color: var(--late); }
+.wb-more { font-size: 12px; }
+/* job form, price list, summary */
+dialog.xd.wbf { width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 24px); }
+.wbf h2, .wbp h2, .wbr h2 { margin: 0; font-size: 18px; }
+.wbf-svc { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; }
+.wbf-svc legend { font-size: 12px; color: var(--ink-2); padding: 0 4px; }
+.wbf-svc .row .spacer { flex: 1; }
+.wbf-row, .wbp-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 36px; }
+.wbf-row + .wbf-row { border-top: 1px solid var(--line); }
+.xd [hidden] { display: none !important; }
+.xd .wbf-row .tog { flex: 1; display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+.wbf-row .tog input[type=checkbox] { width: 18px; height: 18px; }
+.wbf-row .wbf-name { flex: 1; }
+.xd .wbf-price { display: inline-flex; flex-direction: row; align-items: center; gap: 3px; font-size: 14px; }
+.wbf-cols { min-height: 0; font-size: 12px; color: var(--ink-2); }
+.wbf-cols span:first-child { flex: 1; }
+.wbf-cols span:nth-child(2) { width: 56px; text-align: center; }
+.wbf-cols span:nth-child(3) { width: 96px; text-align: right; }
+.xd input.wbf-qty { width: 56px; text-align: center; font-variant-numeric: tabular-nums; padding: 7px 4px; }
+.xd .wbf-price input { width: 82px; text-align: right; font-variant-numeric: tabular-nums; }
+.wbp-rows { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.wbp-row > input:first-child { flex: 1; min-width: 0; }
+.xd input.wbp-t { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+.wbp-cols span:first-child { flex: 1; } .wbp-cols span:nth-child(2) { width: 96px; text-align: right; } .wbp-cols span:nth-child(3), .wbp-cols span:nth-child(4) { width: 72px; text-align: right; } .wbp-cols span:nth-child(5) { width: 38px; }
+dialog.xd.wbp { width: min(640px, calc(100vw - 24px)); }
+.wbp-bench { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 10px; margin: 0; display: grid; gap: 8px; }
+.wbp-bench legend { font-size: 12px; color: var(--ink-2); padding: 0 4px; }
+.xd .wbp-bench label.tog { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
+.xd #wbpHours { width: 72px; }
+.wbp-days { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.wbf-est { display: grid; gap: 2px; font-size: 13px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 6px 6px 0; }
+@media (max-width: 520px) { .wbp-cols { display: none; } .wbp-row { flex-wrap: wrap; } .wbp-row > input:first-child { flex: 1 1 100%; } }
+.xd.wbr textarea { font: inherit; font-size: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); resize: vertical; }
+.xd.wbr a.btn { text-decoration: none; }
+dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
+.wbw #wbwBody { display: grid; gap: 8px; max-height: 62vh; overflow-y: auto; }
+.wbw-pick { gap: 8px; }
+.wbw h3, .wbw-print h3 { margin: 8px 0 0; font: 700 16px/1.2 var(--font-shop); text-transform: uppercase; letter-spacing: .05em; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.wbw h3 span, .wbw-print h3 span { font: 400 var(--fs-meta)/1 var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
+.wbw-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.wbw-t th, .wbw-t td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.wbw-t th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+.wbw-t .n { text-align: right; font-variant-numeric: tabular-nums; }
+.wbw-t tr.tot td { font-weight: 700; }
+.wbw-new { margin: 0; padding-left: 18px; }
 @media print {
   @page { margin: 12mm; }
   body { background: #fff; color: #000; }
@@ -381,6 +508,15 @@ dialog.pchk { width: min(560px, calc(100vw - 32px)); }
   #sheet .lh-ct { font-size: 9pt; color: #333; }
   #sheet .imgs { display: flex; gap: 10px; }
   #sheet .imgs img { max-height: 70mm; border: 1px solid #ccc; }
+  #sheet .wbw-print h3 { font: 700 12pt/1.3 system-ui, sans-serif; text-transform: none; letter-spacing: 0; margin: 14px 0 6px; border-bottom: 1px solid #999; }
+  #sheet .wbw-print h3 span, #sheet .wbw-print .hint { color: #333; font-size: 9pt; }
+  #sheet .wbw-t th { color: #000; }
+  #sheet .fcard .hm-print { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-size: 8.5pt; border: 1.5px solid #000; padding: 5px 8px; break-inside: avoid; }
+  #sheet .fcard .hm-pfigs { display: flex; gap: 6px; }
+  #sheet .fcard .hm-pfigs svg { width: 24mm; height: auto; max-height: none; }
+  #sheet .fcard .hm-pcap { font-size: 7.5pt; text-align: center; }
+  #sheet .fcard .hm-print ol { margin: 2px 0; padding-left: 16px; }
+  #sheet .fcard .hm-print li span { color: #333; }
 }
 </style>
 </head>
@@ -388,6 +524,7 @@ dialog.pchk { width: min(560px, calc(100vw - 32px)); }
 <header>
   <h1 class="brand">X-ING<span class="brand-rest"> Pro Shop Lab</span> <small>drilling layouts · PAP · ball motion</small></h1>
   <div class="hgroup">
+    <button class="btn" id="bWork" type="button" data-plan="workboard">Work board</button>
     <div class="seg" id="modeSeg"><button data-mode="simple" class="on">Simple</button><button data-mode="advanced" data-plan="advanced">Advanced</button></div>
     <label class="tog" data-plan="compare"><input type="checkbox" id="compare"> Compare A / B</label>
     <button class="btn primary" id="btnRec">Recommend layout</button>
@@ -624,6 +761,14 @@ dialog.pchk { width: min(560px, calc(100vw - 32px)); }
       <div id="fitHost"></div>
       <p class="hint">Laid out like a pro shop grip card, looking at the ball with the finger holes up. Type each pitch in the box on the side it points to (one per pair), and the hole size inside each circle. Each span box has a dropdown: <b>Cut to cut</b> (thumb-hole edge to finger-hole edge, measured to the drilled cut — the layout math uses this one) or <b>Full span</b> (with the inserts in, what the hand feels). Both are kept; the dropdown picks which one you're editing and which one prints. Insert style and size: pick from the list, or choose <b>Other…</b> to type your own. Saved with the bowler (press Save in the Bowler card). Fractions are rounded to the nearest 1/64".</p>
       <div class="row"><button class="btn sm" type="button" id="fitPrint" data-plan="print">Print fit card</button></div>
+      <section class="hm" id="hmCard" aria-labelledby="hmTitle">
+        <h3 id="hmTitle"><span class="hm-t" data-plan="handmarks">Hand marks</span> <span>— tap where the hand hurts, rubs or has a callus or blister</span></h3>
+        <div class="hm-views" id="hmViews"></div>
+        <div class="hm-ed" id="hmEdit" hidden></div>
+        <p class="hint" id="hmMsg" role="status" style="margin:0"></p>
+        <p class="hint" id="hmEmpty" style="margin:0">No marks yet. Each mark shows a likely cause and what to check in the fit: suggestions for the driller, not a diagnosis. Marks are saved with the fit (press Save in the Bowler card) and print on the fit card.</p>
+        <ol class="hm-list" id="hmList"></ol>
+      </section>
     </div>
 
     <div class="card" id="arsCard">
@@ -719,7 +864,8 @@ const $ = id => document.getElementById(id);
 const R = 27 / (2 * Math.PI);           // ball radius, inches
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-import { store, cloud, customers, brand, catalog, ballAdmin } from './js/cloud.js'; // per-user storage (Supabase) with a localStorage cache; guests keep plain localStorage
+import { store, cloud, customers, jobs, brand, catalog, ballAdmin } from './js/cloud.js'; // per-user storage (Supabase) with a localStorage cache; guests keep plain localStorage
+import * as SW from './js/shopwork.js'; // work board, weekly summary and hand marks logic (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
   s = String(s).trim().replace(/["”]/g, '');
@@ -3350,7 +3496,7 @@ function fitHTML() {
     }
     h += '</tr>';
   }
-  h += `</table>${HOLES.map(([hk]) => FIT_HIDDEN.map(k => `<input type="hidden" id="fit_${hk}_${k}">`).join('')).join('')}<div id="fitDerived" class="hint" style="margin:8px 0 0"></div><label class="f" style="margin-top:8px"><span>Fit notes</span><input id="fit_notes" placeholder="e.g. tape 2 pieces in thumb, flat back in ring insert"></label>`;
+  h += `</table>${HOLES.map(([hk]) => FIT_HIDDEN.map(k => `<input type="hidden" id="fit_${hk}_${k}">`).join('')).join('')}<div id="fitDerived" class="hint" style="margin:8px 0 0"></div><label class="f" style="margin-top:8px"><span>Fit notes</span><input id="fit_notes" placeholder="e.g. tape 2 pieces in thumb, flat back in ring insert"></label><input type="hidden" id="fit_marks">`;
   return h;
 }
 $('fitHost').innerHTML = fitHTML();
@@ -3467,7 +3613,7 @@ $('fitHost').addEventListener('input', fitBoxInput); $('fitHost').addEventListen
 $('fitHost').addEventListener('input', fitPickInput); $('fitHost').addEventListener('change', fitPickInput);
 const readFit = () => Object.fromEntries(FIT_IDS.map(id => [id, $(id).value]));
 const SP_DEFAULTS = { sp_lay: '6', sp_drift: '0', ...Object.fromEntries(Object.entries(SP_DEFAULT_ARROW).map(([p, a]) => [`sp_arrow_${p}`, String(a)])) };
-const setFit = f => { FIT_IDS.forEach(id => { $(id).value = f && f[id] != null ? f[id] : SP_DEFAULTS[id] ?? ($(id).tagName === 'SELECT' ? $(id).options[0].value : ''); }); fitBoxesFromStore(); fitSpansFromStore(f); fitPicksFromStore(); fitThumbUI(); fitHandUI(); renderSpares(); fitDerivedUI(); };
+const setFit = f => { FIT_IDS.forEach(id => { $(id).value = f && f[id] != null ? f[id] : SP_DEFAULTS[id] ?? ($(id).tagName === 'SELECT' ? $(id).options[0].value : ''); }); fitBoxesFromStore(); fitSpansFromStore(f); fitPicksFromStore(); fitThumbUI(); fitHandUI(); renderSpares(); fitDerivedUI(); hmEditing = null; handMarksUI(); };
 /* Spans from the fit sheet, as pro shops define them (bowlingball.com pro shop terms; ballreviews fitting threads):
    - cut to cut: thumb-hole edge to finger-hole edge nearest each other, measured to the drilled cut (inserts/grips excluded)
    - actual: the same edges with the inserts / grips in (what the hand feels)
@@ -3580,6 +3726,7 @@ function fitPrintCard(f, o = {}) {
         ${HOLES.map(([h, l]) => `<tr><td>${h === 'th' ? 'Thumb' : l + ' Finger'}</td><td><i>${escH(v(`fit_${h}_ins`))}</i></td><td><i>${escH(v(`fit_${h}_insz`))}</i></td></tr>`).join('')}</table></div>
     </div>
     ${cc || v('fit_notes') ? `<p style="font-size:9pt;margin:0">${cc ? escH(cc) + '. ' : ''}${v('fit_notes') ? '<b>Fit notes:</b> ' + escH(v('fit_notes')) : ''}</p>` : ''}
+    ${hmPrint(f, o.hand)}
     <div class="shop">${escH(shop)}</div>
   </div>`;
 }
@@ -3589,6 +3736,99 @@ $('fitPrint').addEventListener('click', () => {
     pap: last ? { over: last.state.b.papOver, up: last.state.b.papUp } : null, ball: $('ballName').value, wgt: $('ballWt')?.value || $('arsWeight').value, sn: $('arsSerial').value.trim() });
   setTimeout(() => window.print(), 50);
 });
+
+/* ---------- hand marks (Pro and Shop) ----------
+   Tap the hand outline (palm or back) to mark a sore spot, callus, blister, swelling, cut or numbness. The zone comes
+   from where the tap landed (js/shopwork.js handZone) and picks a "likely cause — what to check" note for the driller.
+   Marks are saved in the fit as fit_marks (a JSON string in a hidden field), so they go wherever the fit goes: the
+   bowler record (press Save), arsenal records, Export / Import, and the printed fit card. Left hands are mirrored. */
+function hmMarks() { return SW.parseMarks($('fit_marks').value); }
+function hmSetMarks(list) { $('fit_marks').value = list.length ? JSON.stringify(list) : ''; handMarksUI(); }
+/** the hand drawing for one view, with numbered marks; print = black and white for the fit card */
+function hmSVG(marks, view, hand, { print = false, size = '' } = {}) {
+  const mir = SW.handMirrored(view, hand), X = x => mir ? SW.HAND_W - x : x;
+  const ink = print ? '#000' : 'var(--ink-2)', fill = print ? '#fff' : 'var(--panel)', P = SW.HAND.palm;
+  const seg = (d, t0, t1) => { const [bx, by] = d.base, [tx, ty] = d.tip; return [[bx + (tx - bx) * t0, by + (ty - by) * t0], [bx + (tx - bx) * t1, by + (ty - by) * t1]]; };
+  const cap = (d, w, col) => { const [[x1, y1], [x2, y2]] = seg(d, 0, 1); return `<line x1="${X(x1)}" y1="${y1}" x2="${X(x2)}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  const across = (d, t, k = 0.75) => { const [[cx, cy]] = seg(d, t, t), [bx, by] = d.base, [tx, ty] = d.tip, L = Math.hypot(tx - bx, ty - by), nx = (ty - by) / L * d.r * k, ny = -(tx - bx) / L * d.r * k;
+    return `<line x1="${X(cx - nx)}" y1="${cy - ny}" x2="${X(cx + nx)}" y2="${cy + ny}" stroke="${ink}" stroke-width="1" opacity=".6"/>`; };
+  const nail = d => { const [[cx, cy]] = seg(d, 0.9, 0.9), a = Math.atan2(d.tip[1] - d.base[1], (d.tip[0] - d.base[0]) * (mir ? -1 : 1)) * 180 / Math.PI + 90;
+    return `<ellipse cx="${X(cx)}" cy="${cy}" rx="${d.r * 0.55}" ry="${d.r * 0.75}" transform="rotate(${a} ${X(cx)} ${cy})" fill="none" stroke="${ink}" stroke-width="1" opacity=".6"/>`; };
+  const px = mir ? SW.HAND_W - P.x - P.w : P.x;
+  const outline = `<rect x="${px}" y="${P.y}" width="${P.w}" height="${P.h}" rx="${P.r}" fill="${fill}" stroke="${ink}" stroke-width="3"/>${SW.HAND.digits.map(d => cap(d, d.r * 2 + 3, ink)).join('')}`;
+  const body = `<rect x="${px}" y="${P.y}" width="${P.w}" height="${P.h}" rx="${P.r}" fill="${fill}"/>${SW.HAND.digits.map(d => cap(d, d.r * 2, fill)).join('')}`;
+  const detail = view === 'palm' ? SW.HAND.digits.map(d => d.key === 'thumb' ? across(d, 0.55) : across(d, 0.62) + across(d, 0.8)).join('') : SW.HAND.digits.map(d => nail(d) + (d.key === 'thumb' ? '' : across(d, 0.45, 0.5))).join('');
+  const dots = marks.map((m, i) => m.view !== view ? '' : `<g class="hm-dot" data-i="${i}"><circle cx="${X(m.x)}" cy="${m.y}" r="${print ? 6.5 : 8}" fill="${print ? '#fff' : SW.markType(m.type).color}" stroke="${print ? '#000' : '#fff'}" stroke-width="1.5"/>
+    <text x="${X(m.x)}" y="${m.y + 3.6}" text-anchor="middle" font-size="${print ? 9 : 10}" font-weight="700" fill="${print ? '#000' : '#fff'}" font-family="Arial, sans-serif">${i + 1}</text></g>`).join('');
+  return `<svg viewBox="0 0 ${SW.HAND_W} ${SW.HAND_H}" ${size} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${hand === 'L' ? 'Left' : 'Right'} hand, ${view === 'palm' ? 'palm side' : 'back'}: ${marks.filter(m => m.view === view).length} marks">${outline}${body}${detail}${dots}</svg>`;
+}
+function hmLine(m, i) { const z = SW.markZone(m); return `${i + 1}. ${SW.markType(m.type).label} — ${z ? z.label : 'hand'}${m.date ? ` · ${SW.shortDay(m.date)}` : ''}`; }
+var hmEditing = null; // { i (index or -1 for new), m }
+function handMarksUI() {
+  const host = $('hmViews'); if (!host) return;
+  const marks = hmMarks(), hand = $('hand').value;
+  host.innerHTML = ['palm', 'back'].map(v => `<figure class="hm-fig"><figcaption>${v === 'palm' ? 'Palm side' : 'Back of hand'}</figcaption><div class="hm-svg" data-view="${v}">${hmSVG(marks, v, hand)}</div></figure>`).join('');
+  $('hmList').innerHTML = marks.map((m, i) => { const z = SW.markZone(m), a = SW.markAdvice(m.type, z?.zone);
+    return `<li><button type="button" class="hm-item" data-i="${i}"><span class="hm-sw" style="background:${SW.markType(m.type).color}"></span><span><b>${escH(hmLine(m, i))}</b>${m.note ? `<br><span>${escH(m.note)}</span>` : ''}<br><small><b>Likely cause:</b> ${escH(a.cause)} <b>Check:</b> ${escH(a.check)}</small></span></button></li>`; }).join('');
+  $('hmEmpty').hidden = !!marks.length;
+  hmEditor();
+}
+function hmEditor() {
+  const box = $('hmEdit'); if (!hmEditing) { box.hidden = true; box.innerHTML = ''; return; }
+  const { m, i } = hmEditing, z = SW.markZone(m), a = SW.markAdvice(m.type, z?.zone);
+  box.hidden = false;
+  box.innerHTML = `<div class="hm-ed-head"><b>${i < 0 ? 'New mark' : `Mark ${i + 1}`}</b> · ${escH(z ? z.label : '')}</div>
+    <div class="hm-types" role="radiogroup" aria-label="What is it">${SW.MARK_TYPES.map(t => `<label class="hm-type${t.key === m.type ? ' on' : ''}"><input type="radio" name="hmType" value="${t.key}" ${t.key === m.type ? 'checked' : ''}><span class="hm-sw" style="background:${t.color}"></span>${t.label}</label>`).join('')}</div>
+    <div class="grid2"><label class="f"><span>Note</span><input class="hm-note" maxlength="300" placeholder="e.g. after 6 games, Tue league" value="${escH(m.note)}"></label>
+      <label class="f"><span>Date</span><input class="hm-date" type="date" value="${escH(m.date)}"></label></div>
+    <div class="hm-advice" aria-live="polite"><b>Likely cause — what to check</b><p>${escH(a.cause)}</p><p>${escH(a.check)}</p>
+      <p class="hint" style="margin:0">Suggestions for the driller to check, not a medical diagnosis.${a.doctor ? ' If it doesn’t settle down, the bowler should see a doctor.' : ''}</p></div>
+    <div class="row"><button class="btn sm primary" type="button" data-hm="save">${i < 0 ? 'Add mark' : 'Save mark'}</button><button class="btn sm" type="button" data-hm="cancel">Cancel</button>${i < 0 ? '' : '<button class="btn sm" type="button" data-hm="delete">Delete mark</button>'}</div>`;
+}
+$('hmCard').addEventListener('click', e => {
+  const svg = e.target.closest('.hm-svg'), item = e.target.closest('.hm-item'), act = e.target.closest('[data-hm]')?.dataset.hm;
+  if ((svg || item) && !cloud.require('handmarks')) return;
+  if (item) { const i = +item.dataset.i; hmEditing = { i, m: { ...hmMarks()[i] } }; hmEditor(); $('hmEdit').scrollIntoView({ block: 'nearest' }); return; }
+  if (svg) {
+    const view = svg.dataset.view, el = svg.querySelector('svg'), r = el.getBoundingClientRect();
+    let x = (e.clientX - r.left) / r.width * SW.HAND_W; const y = (e.clientY - r.top) / r.height * SW.HAND_H;
+    if (SW.handMirrored(view, $('hand').value)) x = SW.HAND_W - x;
+    const marks = hmMarks(), near = marks.findIndex(m => m.view === view && Math.hypot(m.x - x, m.y - y) < 9);
+    if (near >= 0) { hmEditing = { i: near, m: { ...marks[near] } }; hmEditor(); return; }
+    if (!SW.handZone(view, [x, y])) { $('hmMsg').textContent = 'Tap on the hand itself.'; return; }
+    $('hmMsg').textContent = '';
+    hmEditing = { i: -1, m: { id: Date.now().toString(36), type: hmEditing?.m.type || 'sore', view, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, note: '', date: SW.isoDay() } };
+    // show the new mark on the drawing while it's being edited
+    handMarksUI(); $('hmViews').querySelector(`.hm-svg[data-view="${view}"] svg`)?.insertAdjacentHTML('beforeend', `<circle cx="${SW.handMirrored(view, $('hand').value) ? SW.HAND_W - x : x}" cy="${y}" r="8" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="3 2"/>`);
+    $('hmEdit').scrollIntoView({ block: 'nearest' }); return;
+  }
+  if (!act || !hmEditing) return;
+  const list = hmMarks();
+  if (act === 'save') {
+    const m = { ...hmEditing.m, note: $('hmEdit').querySelector('.hm-note').value.trim(), date: $('hmEdit').querySelector('.hm-date').value };
+    if (hmEditing.i < 0) list.push(m); else list[hmEditing.i] = m;
+    hmEditing = null; hmSetMarks(list); $('hmMsg').textContent = 'Saved with the fit. Press Save in the Bowler card to keep it with the bowler.';
+  } else if (act === 'delete') { list.splice(hmEditing.i, 1); hmEditing = null; hmSetMarks(list); }
+  else if (act === 'cancel') { hmEditing = null; handMarksUI(); }
+});
+$('hmCard').addEventListener('change', e => {
+  if (e.target.name !== 'hmType' || !hmEditing) return;
+  hmEditing.m.type = e.target.value;
+  const note = $('hmEdit').querySelector('.hm-note').value, date = $('hmEdit').querySelector('.hm-date').value;
+  hmEditor(); $('hmEdit').querySelector('.hm-note').value = note; $('hmEdit').querySelector('.hm-date').value = date;
+  $('hmEdit').querySelector(`input[name=hmType][value="${e.target.value}"]`).focus();
+});
+$('hand').addEventListener('change', handMarksUI);
+handMarksUI();
+/** the marks block on the printed fit card ('' when there are none) */
+function hmPrint(f, hand) {
+  const marks = SW.parseMarks(f?.fit_marks); if (!marks.length) return '';
+  const views = ['palm', 'back'].filter(v => marks.some(m => m.view === v));
+  return `<div class="hm-print"><div class="hm-pfigs">${views.map(v => `<div><div class="hm-pcap">${v === 'palm' ? 'Palm' : 'Back'}</div>${hmSVG(marks, v, hand, { print: true })}</div>`).join('')}</div>
+    <div><b>Hand marks</b><ol>${marks.map((m, i) => { const z = SW.markZone(m), a = SW.markAdvice(m.type, z?.zone);
+      return `<li><b>${escH(SW.markType(m.type).label)}</b> — ${escH(z ? z.label : 'hand')}${m.date ? ` (${escH(m.date)})` : ''}${m.note ? `: ${escH(m.note)}` : ''}<br><span>Check: ${escH(a.check)}</span></li>`; }).join('')}</ol>
+    <div style="font-size:7.5pt">Suggestions to check, not a diagnosis.</div></div></div>`;
+}
 
 /* ---------- bowlers + arsenal (this device; export/import JSON) ---------- */
 const BKEY = 'layoutlab.bowlers';
@@ -3844,6 +4084,394 @@ function openCustomers() {
   d.showModal(); q('#custSearch').focus();
   draw();
   customers.list().then(r => { rows = r; custCache = r; }).catch(err => msg(err.message, 'err')).finally(() => { loaded = true; draw(); });
+}
+
+/* ---------- Shop: work board ----------
+   Jobs (one ball a customer dropped off) live in Supabase table `jobs` (js/cloud.js `jobs`); the logic — columns,
+   overdue, dates, totals, the ready message, the weekly summary — is in js/shopwork.js (SW). The service price list is
+   the synced key 'xing.services'. Board view (4 columns, drag or ◀ ▶) and a calendar by promised date (week / month). */
+/** the price list (with work / wait minutes) and bench hours; an older plain-array list still reads */
+const wbPriceStore = () => SW.readPriceStore(store.get('xing.services', null));
+const wbServices = () => wbPriceStore().services;
+const wbShopName = () => brand()?.name || (cloud.profile?.account_type === 'shop' ? cloud.profile.display_name : '') || '';
+const wbContact = name => custCache.find(c => c.bowler_key === name) || {};
+// every customer name: saved bowlers + contact cards
+const wbNames = () => [...new Set([...Object.keys(getAll()), ...custCache.map(c => c.bowler_key)])].sort((a, b) => a.localeCompare(b));
+const wbBallTxt = r => `${r.ball.name}${r.weight ? ` · ${r.weight} lb` : ''}${r.serial ? ` · #${r.serial}` : ''} · drilled ${r.date}`;
+$('bWork').addEventListener('click', () => { if (cloud.require('workboard')) openWorkBoard(); });
+
+function openWorkBoard() {
+  const d = document.createElement('dialog'); d.className = 'xd wb'; d.setAttribute('aria-labelledby', 'wbTitle');
+  d.innerHTML = `<div class="wb-wrap">
+    <div class="wb-head">
+      <h2 id="wbTitle">Work board <span class="count" id="wbCount"></span></h2>
+      <div class="seg" id="wbView" role="group" aria-label="View"><button type="button" data-v="board" class="on" aria-pressed="true">Board</button><button type="button" data-v="cal" aria-pressed="false">Calendar</button></div>
+      <input id="wbSearch" type="search" autocomplete="off" placeholder="Search customer, ball, service, notes" aria-label="Search jobs">
+      <button class="btn sm primary" type="button" data-a="new">New job</button>
+      <button class="btn sm" type="button" data-a="prices">Price list</button>
+      <button class="btn sm" type="button" data-a="week">Weekly summary</button>
+      <button class="btn sm" type="button" data-a="close">Close</button>
+    </div>
+    <div class="msg" id="wbMsg" role="status"></div>
+    <div id="wbBody"><div class="cust-empty">Loading jobs…</div></div>
+  </div>`;
+  document.body.append(d);
+  const q = s => d.querySelector(s), msg = (t, cls = '') => { const m = q('#wbMsg'); m.textContent = t; m.className = 'msg ' + cls; };
+  let list = [], loaded = false, view = 'board', calMode = 'week', calDay = SW.isoDay(), dragId = null;
+  const byId = id => list.find(j => j.id === id);
+  const put = j => { list = [...list.filter(x => x.id !== j.id), j]; };
+
+  const card = (j, today) => {
+    const late = SW.isOverdue(j, today), total = SW.jobTotal(j.services), prev = SW.stepStatus(j.status, -1), next = SW.stepStatus(j.status, 1);
+    const due = j.promised_on ? `Promised ${SW.shortDay(j.promised_on)}${late ? ` · ${SW.dayDiff(j.promised_on, today)} day${SW.dayDiff(j.promised_on, today) > 1 ? 's' : ''} late` : ''}` : 'No promised date';
+    return `<article class="wb-card${late ? ' late' : ''}" draggable="true" data-id="${j.id}">
+      <div class="wb-c-top"><button type="button" class="wb-open" data-a="edit" data-id="${j.id}">${escH(j.bowler_key)}</button><span class="wb-total">${SW.money(total)}</span></div>
+      <div class="wb-ball">${escH(j.ball_name || 'Ball not picked')}</div>
+      ${(j.services || []).length ? `<div class="wb-svc">${escH(j.services.map(SW.serviceText).join(' · '))}</div>` : ''}
+      <div class="wb-due${late ? ' late' : ''}">${late ? '<b>Overdue</b> · ' : ''}${escH(due)}</div>
+      <div class="wb-move">${prev ? `<button type="button" class="btn sm" data-a="move" data-to="${prev}" data-id="${j.id}" aria-label="Move ${escH(j.bowler_key)} back to ${SW.statusLabel(prev)}">◀</button>` : '<span></span>'}
+        ${next ? `<button type="button" class="btn sm" data-a="move" data-to="${next}" data-id="${j.id}" aria-label="Move ${escH(j.bowler_key)} to ${SW.statusLabel(next)}">${SW.statusLabel(next)} ▶</button>` : ''}</div>
+    </article>`;
+  };
+  const drawBoard = () => {
+    const today = SW.isoDay(), search = q('#wbSearch').value, { cols, hidden } = SW.boardColumns(list, today, search);
+    q('#wbBody').innerHTML = `<div class="wb-board">${SW.STATUSES.map(s => `<section class="wb-col" data-s="${s.key}" aria-label="${s.label}">
+      <h3>${s.label} <span>${cols[s.key].length}</span></h3>
+      <div class="wb-cards">${cols[s.key].map(j => card(j, today)).join('') || `<div class="wb-none">${search.trim() ? 'No match' : s.key === 'dropped_off' ? 'Nothing waiting. Use “New job” when a ball comes in.' : 'Empty'}</div>`}</div>
+      ${s.key === 'picked_up' && hidden ? `<div class="wb-hid">${hidden} picked up more than ${SW.PICKED_UP_DAYS} days ago ${hidden > 1 ? 'are' : 'is'} hidden. Search to find ${hidden > 1 ? 'them' : 'it'}.</div>` : ''}
+    </section>`).join('')}</div>`;
+  };
+  const chip = (j, today) => `<button type="button" class="wb-chip s-${j.status}${SW.isOverdue(j, today) ? ' late' : ''}" data-a="edit" data-id="${j.id}" title="${escH(`${j.bowler_key} · ${j.ball_name || ''} · ${SW.statusLabel(j.status)}`)}"><b>${escH(j.bowler_key)}</b> ${escH(j.ball_name || '')}</button>`;
+  const drawCal = () => {
+    const today = SW.isoDay(), byDay = SW.jobsByDay(list.filter(j => SW.jobMatches(j, q('#wbSearch').value)), { pickedUp: true });
+    const weeks = calMode === 'week' ? [SW.weekDays(calDay)] : SW.monthGrid(calDay), month = calDay.slice(0, 7);
+    const label = calMode === 'week' ? SW.weekLabel(calDay) : SW.monthLabel(calDay);
+    const noDate = list.filter(j => !j.promised_on && SW.isOpen(j)).length;
+    q('#wbBody').innerHTML = `<div class="wb-calbar">
+        <div class="seg" role="group" aria-label="Calendar range"><button type="button" data-cm="week" class="${calMode === 'week' ? 'on' : ''}" aria-pressed="${calMode === 'week'}">Week</button><button type="button" data-cm="month" class="${calMode === 'month' ? 'on' : ''}" aria-pressed="${calMode === 'month'}">Month</button></div>
+        <button type="button" class="btn sm" data-a="calprev" aria-label="Previous ${calMode}">◀</button><button type="button" class="btn sm" data-a="caltoday">Today</button><button type="button" class="btn sm" data-a="calnext" aria-label="Next ${calMode}">▶</button>
+        <b class="wb-callabel">${label}</b><span class="hint" style="margin:0">Jobs sit on their promised date. Red = overdue.${noDate ? ` ${noDate} open job${noDate > 1 ? 's have' : ' has'} no promised date.` : ''}</span></div>
+      <div class="wb-cal ${calMode}"><div class="wb-dow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span>${x}</span>`).join('')}</div>
+      ${weeks.map(w => `<div class="wb-week">${w.map(day => { const js = byDay.get(day) || [], max = calMode === 'month' ? 3 : 99;
+        return `<div class="wb-day${day === today ? ' today' : ''}${calMode === 'month' && day.slice(0, 7) !== month ? ' out' : ''}"><div class="wb-dnum">${calMode === 'week' ? SW.shortDay(day) : +day.slice(8)}</div>
+          ${js.slice(0, max).map(j => chip(j, today)).join('')}${js.length > max ? `<button type="button" class="link wb-more" data-a="day" data-day="${day}">+${js.length - max} more</button>` : ''}</div>`; }).join('')}</div>`).join('')}</div>`;
+  };
+  const draw = () => {
+    const open = list.filter(SW.isOpen).length, late = list.filter(j => SW.isOverdue(j, SW.isoDay())).length;
+    q('#wbCount').textContent = loaded ? `· ${open} on the bench${late ? `, ${late} overdue` : ''}` : '';
+    if (!loaded) return;
+    if (view === 'board') drawBoard(); else drawCal();
+  };
+  const move = async (j, status) => {
+    const patch = SW.statusPatch(j, status); if (!patch.status) return;
+    const before = { ...j }; put({ ...j, ...patch }); draw(); // move it now; put it back if the save fails
+    try { const saved = await jobs.save({ id: j.id, ...patch }); put(saved); draw(); msg(`${j.bowler_key}: moved to ${SW.statusLabel(status)}.`, 'ok'); if (status === 'ready') openReadyMessage(saved); }
+    catch (err) { put(before); draw(); msg(err.message, 'err'); }
+  };
+  const onSaved = (saved, wasStatus) => { put(saved); draw(); msg(`Saved ${saved.bowler_key}’s job.`, 'ok'); if (saved.status === 'ready' && wasStatus !== 'ready') openReadyMessage(saved); };
+  const onRemoved = id => { list = list.filter(j => j.id !== id); draw(); msg('Job deleted.', 'ok'); };
+
+  d.addEventListener('click', e => {
+    if (e.target === d) return;
+    const b = e.target.closest('[data-a],[data-v],[data-cm]'); if (!b) return;
+    if (b.dataset.v) { view = b.dataset.v; d.querySelectorAll('[data-v]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); draw(); return; }
+    if (b.dataset.cm) { calMode = b.dataset.cm; draw(); return; }
+    const a = b.dataset.a, j = byId(b.dataset.id);
+    if (a === 'close') d.close();
+    else if (a === 'new') openJobForm(null, { onSaved, onRemoved, jobsNow: () => list });
+    else if (a === 'edit' && j) openJobForm(j, { onSaved, onRemoved, jobsNow: () => list });
+    else if (a === 'move' && j) move(j, b.dataset.to);
+    else if (a === 'prices') openPriceList();
+    else if (a === 'week') { if (cloud.require('weeksummary')) openWeekSummary(list); }
+    else if (a === 'calprev' || a === 'calnext') { const k = a === 'calprev' ? -1 : 1; calDay = calMode === 'week' ? SW.addDays(calDay, 7 * k) : SW.addMonths(calDay, k); draw(); }
+    else if (a === 'caltoday') { calDay = SW.isoDay(); draw(); }
+    else if (a === 'day') { calMode = 'week'; calDay = b.dataset.day; draw(); }
+  });
+  // drag a card to another column
+  d.addEventListener('dragstart', e => { const c = e.target.closest?.('.wb-card'); if (!c) return; dragId = c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); c.classList.add('dragging'); });
+  d.addEventListener('dragend', () => { dragId = null; d.querySelectorAll('.dragging, .wb-col.over').forEach(x => x.classList.remove('dragging', 'over')); });
+  d.addEventListener('dragover', e => { const col = e.target.closest?.('.wb-col'); if (!col || !dragId) return; e.preventDefault(); d.querySelectorAll('.wb-col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
+  d.addEventListener('drop', e => { const col = e.target.closest?.('.wb-col'), j = byId(dragId); if (!col || !j) return; e.preventDefault(); col.classList.remove('over'); move(j, col.dataset.s); });
+  q('#wbSearch').addEventListener('input', draw);
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+  jobs.list().then(r => { list = r; }).catch(err => msg(err.message, 'err')).finally(() => { loaded = true; draw(); });
+  if (!custCache.length) customers.list().then(r => { custCache = r; }).catch(() => {});
+}
+
+/* New / edit job: customer → one of their arsenal balls → services (ticked, price editable) → dates → status → notes.
+   The ball's arsenal record and the bowler's current fit are copied into the job as it is dropped off (snapshot), so
+   the drill sheet prints what was on file that day even if the arsenal changes later. */
+function openJobForm(job, { onSaved, onRemoved, jobsNow = () => [] }) {
+  const d = document.createElement('dialog'); d.className = 'xd cust wbf'; d.setAttribute('aria-labelledby', 'wbfTitle');
+  const today = SW.isoDay(), names = wbNames();
+  d.innerHTML = `<div class="body"><form class="cust-form" novalidate>
+    <h2 id="wbfTitle" class="full">${job ? 'Edit job' : 'New job'}</h2>
+    <label class="f full"><span>Customer</span><input id="wbfCust" list="wbfCustList" required maxlength="200" autocomplete="off" placeholder="Bowler name"></label>
+    <datalist id="wbfCustList">${names.map(n => `<option value="${escH(n)}">`).join('')}</datalist>
+    <label class="f full"><span>Ball</span><select id="wbfBall"></select></label>
+    <label class="f full" id="wbfBallNameRow" hidden><span>Ball name</span><input id="wbfBallName" maxlength="200" autocomplete="off" placeholder="e.g. Storm Phaze II (not in their arsenal)"></label>
+    <fieldset class="full wbf-svc"><legend>Services</legend><div class="wbf-row wbf-cols" aria-hidden="true"><span>Service</span><span>Qty</span><span>Price each</span></div><div id="wbfSvc"></div>
+      <div class="row"><button type="button" class="btn sm" data-a="addsvc">+ Other service</button><span class="spacer"></span><b id="wbfTotal"></b></div>
+      <div class="wbf-est" id="wbfEst" aria-live="polite"></div></fieldset>
+    <label class="f"><span>Dropped off</span><input id="wbfDrop" type="date" required></label>
+    <label class="f"><span>Promised ready</span><input id="wbfDue" type="date"></label>
+    <label class="f full"><span>Status</span><select id="wbfStatus">${SW.STATUSES.map(s => `<option value="${s.key}">${s.label}</option>`).join('')}</select></label>
+    <label class="f full"><span>Notes</span><textarea id="wbfNotes" maxlength="2000" placeholder="e.g. plug old thumb, wants it by league night"></textarea></label>
+    <div class="msg full" id="wbfMsg" role="status"></div>
+    <div class="row2"><button class="btn sm" type="button" data-a="delete" ${job ? '' : 'hidden'}>Delete</button><button class="btn sm" type="button" data-a="drill" data-plan="print">Drill sheet</button><span class="spacer"></span>
+      <button class="btn sm" type="button" data-a="cancel">Cancel</button><button class="btn sm primary" type="submit">Save</button></div>
+  </form></div>`;
+  document.body.append(d);
+  const q = s => d.querySelector(s), form = q('form'), msg = (t, cls = '') => { const m = q('#wbfMsg'); m.textContent = t; m.className = 'msg full ' + cls; };
+  // services: the price list plus anything on this job that isn't on it; a job's own price wins
+  const svc = wbServices().map(s => ({ ...s, on: false }));
+  for (const s of job?.services || []) { const hit = svc.find(x => x.name.toLowerCase() === s.name.toLowerCase()); if (hit) { hit.on = true; hit.price = s.price; hit.qty = SW.cleanQty(s.qty); } else svc.push({ ...s, qty: SW.cleanQty(s.qty), on: true }); }
+  const drawSvc = () => {
+    q('#wbfSvc').innerHTML = svc.map((s, i) => `<div class="wbf-row"><label class="tog"><input type="checkbox" data-i="${i}" ${s.on ? 'checked' : ''}> ${s.custom ? `<input class="wbf-name" data-i="${i}" value="${escH(s.name)}" placeholder="Service" maxlength="80" aria-label="Service name">` : escH(s.name)}</label>
+      <input class="wbf-qty" data-q="${i}" type="number" min="1" max="99" step="1" inputmode="numeric" value="${s.on ? s.qty || 1 : ''}" placeholder="–" aria-label="${escH(s.name || 'Service')} quantity">
+      <label class="wbf-price"><span aria-hidden="true">$</span><input data-p="${i}" inputmode="decimal" value="${s.price}" aria-label="${escH(s.name || 'Service')} price each"></label></div>`).join('');
+    total();
+  };
+  const total = () => { q('#wbfTotal').textContent = `Total ${SW.money(SW.jobTotal(svc.filter(s => s.on)))}`; estimate(); };
+  /* Time estimate: work + wait from the price list (× quantity), the work of open jobs ahead of this one, and the shop's
+     bench hours give the earliest ready day. It fills Promised ready until the date is changed by hand. */
+  let dueAuto = !job?.promised_on;
+  const ahead = () => jobsNow().filter(j => SW.isOpen(j) && j.id !== job?.id && (!job
+    || (j.dropped_on || '') < (job.dropped_on || '') || ((j.dropped_on || '') === (job.dropped_on || '') && String(j.created_at || '') < String(job.created_at || ''))));
+  function estimate() {
+    const ps = wbPriceStore(), before = ahead(), box = q('#wbfEst'); if (!box) return;
+    const e = SW.estimateReady({ services: svc.filter(x => x.on), priceList: ps.services, ahead: before, start: q('#wbfDrop').value || today, bench: ps.bench });
+    if (!e.need) { box.innerHTML = '<span class="hint" style="margin:0">Tick services to estimate the ready date.</span>'; return; }
+    if (dueAuto) q('#wbfDue').value = e.ready;
+    const differs = !dueAuto && q('#wbfDue').value !== e.ready;
+    box.innerHTML = `<div><b>Estimate:</b> ${SW.fmtMinutes(e.work)} work${e.wait ? ` + ${SW.fmtMinutes(e.wait)} wait` : ''}${before.length ? ` · ${before.length} job${before.length > 1 ? 's' : ''} ahead (${SW.fmtMinutes(e.queue)} work)` : ''}
+      → ready <b>${SW.shortDay(e.ready)}</b>${dueAuto ? ' <span class="hint" style="margin:0">(set as Promised)</span>' : differs ? ` <button type="button" class="btn sm" data-a="usedue" data-day="${e.ready}">Use this date</button>` : ''}</div>
+      <div class="hint" style="margin:0">Bench ${ps.bench.hoursPerDay} h a day, ${ps.bench.days.map(i => SW.DAY_NAMES[i]).join(' ')}. Change times and hours in the Price list.</div>`;
+  }
+  q('#wbfSvc').addEventListener('input', e => {
+    const t = e.target, i = +(t.dataset.i ?? t.dataset.p ?? t.dataset.q);
+    // ticking a service sets its quantity to 1 (change it if needed); unticking clears it; typing a quantity ticks it
+    const tick = on => { svc[i].on = on; q(`input[type=checkbox][data-i="${i}"]`).checked = on; const qb = q(`.wbf-qty[data-q="${i}"]`);
+      if (on && !qb.value) { qb.value = 1; svc[i].qty = 1; } if (!on) { qb.value = ''; } };
+    if (t.dataset.p != null) { svc[i].price = t.value; if (t.value.trim() && !svc[i].on) tick(true); }
+    else if (t.dataset.q != null) { if (t.value.trim()) { svc[i].qty = SW.cleanQty(t.value); if (!svc[i].on) tick(true); } }
+    else if (t.type === 'checkbox') tick(t.checked);
+    else if (t.classList.contains('wbf-name')) { svc[i].name = t.value; tick(!!t.value.trim()); }
+    total();
+  });
+  // the ball list follows the customer
+  const ars = () => (getAll()[q('#wbfCust').value.trim()]?.arsenal || []).slice().reverse();
+  const fillBalls = keep => {
+    const list = ars(), sel = q('#wbfBall');
+    sel.innerHTML = list.map(r => `<option value="${escH(r.id)}">${escH(wbBallTxt(r))}</option>`).join('') + `<option value="">${list.length ? 'Another ball (not in the arsenal)' : 'Not in an arsenal: type the ball'}</option>`;
+    sel.value = keep && list.some(r => r.id === keep) ? keep : keep === '' ? '' : list[0]?.id || ''; // '' = the job was saved without an arsenal ball
+    ballUI();
+  };
+  const ballUI = () => {
+    const id = q('#wbfBall').value; q('#wbfBallNameRow').hidden = !!id;
+    const can = !!(id && ars().some(r => r.id === id)) || !!(job?.snapshot && id && id === job.ball_id);
+    q('[data-a=drill]').disabled = !can; q('[data-a=drill]').title = can ? 'Print the drill sheet for this ball (layout + fit card)' : 'Pick a ball from the customer’s arsenal to print its drill sheet';
+  };
+  q('#wbfCust').addEventListener('input', () => fillBalls(q('#wbfBall').value || null));
+  q('#wbfBall').addEventListener('change', ballUI);
+
+  q('#wbfCust').value = job?.bowler_key || (getAll()[curBowler()] ? curBowler() : '');
+  if (job && job.ball_id && !ars().some(r => r.id === job.ball_id)) { // the record left the arsenal: keep the job's own copy
+    fillBalls(null); const o = new Option(`${job.ball_name} (from the job)`, job.ball_id); q('#wbfBall').prepend(o); q('#wbfBall').value = job.ball_id; ballUI();
+  } else fillBalls(job ? job.ball_id || '' : null);
+  if (job && !job.ball_id) q('#wbfBallName').value = job.ball_name || '';
+  q('#wbfDrop').value = job?.dropped_on || today;
+  q('#wbfDue').value = job?.promised_on || '';
+  q('#wbfDue').addEventListener('input', () => { dueAuto = false; estimate(); });
+  q('#wbfDrop').addEventListener('input', estimate);
+  q('#wbfStatus').value = job?.status || 'dropped_off';
+  q('#wbfNotes').value = job?.notes || '';
+  drawSvc();
+  cloud.markLocks(d);
+
+  const snapFor = (name, id) => {
+    const p = getAll()[name], r = (p?.arsenal || []).find(x => x.id === id);
+    if (!r) return null;
+    return { ...JSON.parse(JSON.stringify(r)), fit: p.fit ? { ...p.fit } : r.fit }; // the grip on file today
+  };
+  d.addEventListener('click', async e => {
+    if (e.target === d) { d.close(); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'cancel') d.close();
+    else if (a === 'usedue') { q('#wbfDue').value = b.dataset.day; dueAuto = true; estimate(); }
+    else if (a === 'addsvc') { svc.push({ name: '', price: '', qty: 1, on: false, custom: true }); drawSvc(); q(`.wbf-name[data-i="${svc.length - 1}"]`).focus(); }
+    else if (a === 'drill') {
+      if (!cloud.require('print')) return;
+      const name = q('#wbfCust').value.trim(), id = q('#wbfBall').value;
+      const snap = (job && id === job.ball_id && job.snapshot) || snapFor(name, id);
+      if (snap) printBallSheet(name, snap);
+    } else if (a === 'delete' && job) {
+      if (!confirm(`Delete ${job.bowler_key}’s job (${job.ball_name || 'ball'})? This can’t be undone.`)) return;
+      b.disabled = true;
+      try { await jobs.remove(job.id); d.close(); onRemoved(job.id); } catch (err) { msg(err.message, 'err'); } finally { b.disabled = false; }
+    }
+  });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = q('#wbfCust').value.trim(), id = q('#wbfBall').value, drop = q('#wbfDrop').value, due = q('#wbfDue').value;
+    if (!name) { msg('Enter the customer.', 'err'); q('#wbfCust').focus(); return; }
+    if (!drop) { msg('Enter the drop-off date.', 'err'); q('#wbfDrop').focus(); return; }
+    if (due && due < drop) { msg('The promised date is before the drop-off date.', 'err'); q('#wbfDue').focus(); return; }
+    const services = SW.cleanServices(svc.filter(s => s.on));
+    const rec = id ? ars().find(r => r.id === id) : null;
+    const row = { bowler_key: name, services, dropped_on: drop, promised_on: due || null, notes: q('#wbfNotes').value.trim() || null };
+    if (!id) Object.assign(row, { ball_id: null, ball_name: q('#wbfBallName').value.trim() || null, snapshot: null });
+    else if (!job || id !== job.ball_id || name !== job.bowler_key) Object.assign(row, { ball_id: id, ball_name: rec?.ball.name || job?.ball_name || null, snapshot: snapFor(name, id) });
+    const status = q('#wbfStatus').value;
+    if (!job) Object.assign(row, { status, status_changed_at: new Date().toISOString(), ready_at: status === 'ready' || status === 'picked_up' ? new Date().toISOString() : null });
+    else Object.assign(row, SW.statusPatch(job, status));
+    const sub = form.querySelector('[type=submit]'); sub.disabled = true; msg('Saving…');
+    try { const saved = await jobs.save({ ...row, id: job?.id }); d.close(); onSaved(saved, job?.status); }
+    catch (err) { msg(err.message, 'err'); } finally { sub.disabled = false; }
+  });
+  d.addEventListener('close', () => d.remove());
+  d.showModal(); (job ? q('#wbfDue') : q('#wbfCust')).focus();
+}
+
+/* "Your ball is ready": a message to copy, and links that open the shop's own text or mail app with it filled in.
+   X-ING sends nothing. Phone and email come from the customer's contact card. */
+function openReadyMessage(job) {
+  const c = wbContact(job.bowler_key);
+  const m = SW.readyMessage({ name: job.bowler_key, ball: job.ball_name, shop: wbShopName(), total: SW.jobTotal(job.services), phone: c.phone, email: c.email });
+  const d = document.createElement('dialog'); d.className = 'xd wbr'; d.setAttribute('aria-labelledby', 'wbrTitle');
+  d.innerHTML = `<div class="body">
+    <h2 id="wbrTitle">Let ${escH(job.bowler_key)} know</h2>
+    <label class="f"><span>Message</span><textarea id="wbrText" rows="4">${escH(m.text)}</textarea></label>
+    <div class="row2" style="justify-content:flex-start">
+      <button class="btn sm primary" type="button" data-a="copy">Copy</button>
+      ${m.sms ? `<a class="btn sm" id="wbrSms" href="${escH(m.sms)}">Text ${escH(c.phone)}</a>` : ''}
+      ${m.mailto ? `<a class="btn sm" id="wbrMail" href="${escH(m.mailto)}">Email ${escH(c.email)}</a>` : ''}
+    </div>
+    <p class="hint" style="margin:0">${m.sms || m.mailto ? 'These open your own messages or mail app with the text filled in. X-ING doesn’t send anything.' : 'No phone or email on file for this customer. Add them in Customers, or copy the message.'}</p>
+    <div class="msg" id="wbrMsg" role="status"></div>
+    <div class="row2"><button class="btn sm" type="button" data-a="close">Done</button></div></div>`;
+  document.body.append(d);
+  const q = s => d.querySelector(s), text = () => q('#wbrText').value;
+  // edits to the message carry into the links
+  q('#wbrText').addEventListener('input', () => {
+    const enc = encodeURIComponent(text());
+    if (q('#wbrSms')) q('#wbrSms').href = m.sms.replace(/body=.*$/, 'body=' + enc);
+    if (q('#wbrMail')) q('#wbrMail').href = m.mailto.replace(/body=.*$/, 'body=' + enc);
+  });
+  d.addEventListener('click', async e => {
+    if (e.target === d) { d.close(); return; }
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'close') d.close();
+    if (a === 'copy') {
+      try { await navigator.clipboard.writeText(text()); q('#wbrMsg').textContent = 'Copied.'; q('#wbrMsg').className = 'msg ok'; }
+      catch { q('#wbrText').select(); q('#wbrMsg').textContent = 'Press Ctrl+C (or ⌘C) to copy the selected text.'; q('#wbrMsg').className = 'msg'; }
+    }
+  });
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+}
+
+/* the shop's services and default prices (synced key 'xing.services') */
+function openPriceList() {
+  const d = document.createElement('dialog'); d.className = 'xd cust wbp'; d.setAttribute('aria-labelledby', 'wbpTitle');
+  const saved = wbPriceStore();
+  let rows = saved.services.map(s => ({ ...s, wait: s.wait ? +(s.wait / 60).toFixed(2) : 0 })); // wait is edited in hours
+  d.innerHTML = `<div class="body"><form novalidate style="display:grid;gap:10px">
+    <h2 id="wbpTitle">Price list &amp; times</h2>
+    <p class="hint" style="margin:0">Your services, usual prices and how long each takes. <b>Work</b> = hands-on minutes at the bench. <b>Wait</b> = hours the ball sits (plug curing, extraction cycle) while you work on others; it counts only open bench hours. A new job uses these to estimate the ready date; you can change a price on any job.</p>
+    <div class="wbp-row wbf-cols wbp-cols" aria-hidden="true"><span>Service</span><span>Price</span><span>Work (min)</span><span>Wait (h)</span><span></span></div>
+    <div id="wbpRows" class="wbp-rows"></div>
+    <div class="row"><button class="btn sm" type="button" data-a="add">+ Add a service</button><button class="link" type="button" data-a="reset">Start over with the default list</button></div>
+    <fieldset class="wbp-bench"><legend>Bench hours</legend>
+      <label class="tog">Hours a day at the bench <input id="wbpHours" type="number" min="0.5" max="24" step="0.5" inputmode="decimal"></label>
+      <div class="wbp-days" role="group" aria-label="Open days">${SW.DAY_NAMES.map((n, i) => `<label class="tog"><input type="checkbox" data-day="${i}"> ${n}</label>`).join('')}</div>
+    </fieldset>
+    <div class="msg" id="wbpMsg" role="status"></div>
+    <div class="row2"><button class="btn sm" type="button" data-a="cancel">Cancel</button><button class="btn sm primary" type="submit">Save</button></div>
+  </form></div>`;
+  document.body.append(d);
+  const q = s => d.querySelector(s);
+  q('#wbpHours').value = saved.bench.hoursPerDay;
+  d.querySelectorAll('[data-day]').forEach(c => { c.checked = saved.bench.days.includes(+c.dataset.day); });
+  const draw = () => { q('#wbpRows').innerHTML = rows.map((s, i) => `<div class="wbp-row"><input data-n="${i}" value="${escH(s.name)}" maxlength="80" placeholder="Service" aria-label="Service ${i + 1} name">
+    <label class="wbf-price"><span aria-hidden="true">$</span><input data-p="${i}" value="${s.price}" inputmode="decimal" aria-label="${escH(s.name || 'Service ' + (i + 1))} price"></label>
+    <input class="wbp-t" data-w="${i}" type="number" min="0" step="5" inputmode="numeric" value="${s.work ?? 0}" aria-label="${escH(s.name || 'Service ' + (i + 1))} work minutes">
+    <input class="wbp-t" data-h="${i}" type="number" min="0" step="0.5" inputmode="decimal" value="${s.wait ?? 0}" aria-label="${escH(s.name || 'Service ' + (i + 1))} wait hours">
+    <button class="btn sm" type="button" data-a="del" data-i="${i}" aria-label="Remove ${escH(s.name || 'this service')}">✕</button></div>`).join(''); };
+  q('#wbpRows').addEventListener('input', e => { const t = e.target, ds = t.dataset;
+    if (ds.n != null) rows[+ds.n].name = t.value; if (ds.p != null) rows[+ds.p].price = t.value; if (ds.w != null) rows[+ds.w].work = t.value; if (ds.h != null) rows[+ds.h].wait = t.value; });
+  d.addEventListener('click', e => {
+    if (e.target === d) { d.close(); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'cancel') d.close();
+    if (b.dataset.a === 'add') { rows.push({ name: '', price: '', work: 0, wait: 0 }); draw(); q(`[data-n="${rows.length - 1}"]`).focus(); }
+    if (b.dataset.a === 'del') { rows.splice(+b.dataset.i, 1); draw(); }
+    if (b.dataset.a === 'reset' && confirm('Replace your list with the default services, prices and times?')) { rows = SW.DEFAULT_SERVICES.map(s => ({ ...s, wait: +(s.wait / 60).toFixed(2) })); draw(); }
+  });
+  q('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const say = t => { q('#wbpMsg').textContent = t; q('#wbpMsg').className = 'msg err'; };
+    const clean = SW.cleanPriceList(rows.map(r => ({ ...r, wait: (parseFloat(r.wait) || 0) * 60 })));
+    if (new Set(clean.map(s => s.name.toLowerCase())).size !== clean.length) return say('Two services have the same name.');
+    const days = [...d.querySelectorAll('[data-day]:checked')].map(c => +c.dataset.day);
+    if (!days.length) return say('Tick at least one open day.');
+    if (!(parseFloat(q('#wbpHours').value) > 0)) return say('Enter the hours a day at the bench.');
+    store.set('xing.services', { services: clean, bench: SW.cleanBench({ hoursPerDay: q('#wbpHours').value, days }) }); d.close();
+  });
+  d.addEventListener('close', () => d.remove());
+  draw(); d.showModal();
+}
+
+/* ---------- Shop: weekly summary ----------
+   One week, Monday to Sunday: jobs done (a job counts the week it moved to Ready) by service with count + total,
+   overdue jobs, jobs due the next week, and new customers (first saved that week). In the app + Print. */
+function openWeekSummary(list) {
+  const d = document.createElement('dialog'); d.className = 'xd cust wbw'; d.setAttribute('aria-labelledby', 'wbwTitle');
+  let weekOf = SW.isoDay();
+  d.innerHTML = `<div class="body">
+    <div class="head"><h2 id="wbwTitle">Weekly summary</h2><button class="btn sm primary" type="button" data-a="print" data-plan="print">Print</button><button class="btn sm" type="button" data-a="close">Close</button></div>
+    <div class="row wbw-pick"><button class="btn sm" type="button" data-a="prev" aria-label="Previous week">◀</button>
+      <label class="tog">Week of <input type="date" id="wbwDay" aria-label="Any day in the week"></label>
+      <button class="btn sm" type="button" data-a="next" aria-label="Next week">▶</button><button class="btn sm" type="button" data-a="this">This week</button></div>
+    <div id="wbwBody"></div></div>`;
+  document.body.append(d);
+  const q = s => d.querySelector(s);
+  // first time each name appeared: a bowler saved in the app or a contact card, whichever came first
+  const people = () => {
+    const first = new Map(), add = (n, t) => { const day = SW.dayOf(t); if (n && day && (!first.has(n) || day < first.get(n))) first.set(n, day); };
+    for (const [n, p] of Object.entries(getAll())) add(n, p.created || p.saved);
+    for (const c of custCache) add(c.bowler_key, c.created_at);
+    return [...first].map(([name, created]) => ({ name, created }));
+  };
+  const sum = () => SW.weekSummary({ jobs: list, customers: people(), weekOf, today: SW.isoDay() });
+  const jobRow = j => `<tr><td>${escH(j.bowler_key)}</td><td>${escH(j.ball_name || '')}</td><td>${escH((j.services || []).map(SW.serviceText).join(', '))}</td><td>${escH(SW.shortDay(j.promised_on))}</td><td>${SW.statusLabel(j.status)}</td></tr>`;
+  const jobTable = (js, empty) => js.length ? `<table class="wbw-t"><tr><th>Customer</th><th>Ball</th><th>Services</th><th>Promised</th><th>Status</th></tr>${js.map(jobRow).join('')}</table>` : `<p class="hint" style="margin:0">${empty}</p>`;
+  const html = s => `
+    <h3>Jobs done <span>${s.done.count} job${s.done.count === 1 ? '' : 's'} · ${SW.money(s.done.total)}</span></h3>
+    ${s.done.byService.length ? `<table class="wbw-t"><tr><th>Service</th><th class="n">Count</th><th class="n">Total</th></tr>${s.done.byService.map(r => `<tr><td>${escH(r.name)}</td><td class="n">${r.count}</td><td class="n">${SW.money(r.total)}</td></tr>`).join('')}
+      <tr class="tot"><td>All services</td><td class="n">${s.done.byService.reduce((t, r) => t + r.count, 0)}</td><td class="n">${SW.money(s.done.total)}</td></tr></table>` : '<p class="hint" style="margin:0">No job moved to Ready this week.</p>'}
+    <p class="hint" style="margin:0">A job counts the week it moved to Ready.</p>
+    <h3>Overdue <span>${s.overdue.length} · as of ${SW.shortDay(s.asOf)}</span></h3>${jobTable(s.overdue, 'Nothing overdue.')}
+    <h3>Due next week <span>${SW.weekLabel(s.nextStart)} · ${s.dueNext.length}</span></h3>${jobTable(s.dueNext, 'Nothing promised for next week yet.')}
+    <h3>New customers <span>${s.newCustomers.length}</span></h3>
+    ${s.newCustomers.length ? `<ul class="wbw-new">${s.newCustomers.map(c => `<li>${escH(c.name)} <span class="hint">${SW.shortDay(c.day)}</span></li>`).join('')}</ul>` : '<p class="hint" style="margin:0">No new customers this week.</p>'}`;
+  const draw = () => { weekOf = SW.weekStart(weekOf); q('#wbwDay').value = weekOf; q('#wbwTitle').textContent = `Weekly summary — ${SW.weekLabel(weekOf)}`; q('#wbwBody').innerHTML = html(sum()); };
+  q('#wbwDay').addEventListener('change', e => { if (e.target.value) { weekOf = e.target.value; draw(); } });
+  d.addEventListener('click', e => {
+    if (e.target === d) { d.close(); return; }
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'close') d.close();
+    if (a === 'prev' || a === 'next') { weekOf = SW.addDays(weekOf, a === 'prev' ? -7 : 7); draw(); }
+    if (a === 'this') { weekOf = SW.isoDay(); draw(); }
+    if (a === 'print' && cloud.require('print')) {
+      $('sheet').innerHTML = `${letterhead()}<h1>Weekly summary — ${SW.weekLabel(weekOf)}</h1><div>Printed ${new Date().toLocaleDateString()}</div><div class="wbw-print">${html(sum())}</div><p style="font-size:8.5pt;color:#555">${madeWith()}</p>`;
+      setTimeout(() => window.print(), 50);
+    }
+  });
+  d.addEventListener('close', () => d.remove());
+  cloud.markLocks(d); draw(); d.showModal();
 }
 
 function makeRecord() {

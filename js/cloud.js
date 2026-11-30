@@ -16,7 +16,8 @@ const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+
 const AUTH_STORAGE_KEY = 'sb-yeoraqksuvaohauxvvgt-auth-token';
 
 export const KEYS = ['layoutlab.bowlers', 'layoutlab.balls', 'xing.calib', 'xing.calibOil', 'layoutlab.mode', 'xing.shop',
-  'xing.plug.recipes', 'xing.plug.tints', 'xing.plug.settings', 'xing.plug.ballColors']; // Shop: plug color recipes, tint calibration, batch, remembered ball colors
+  'xing.plug.recipes', 'xing.plug.tints', 'xing.plug.settings', 'xing.plug.ballColors', // Shop: plug color recipes, tint calibration, batch, remembered ball colors
+  'xing.services']; // Shop: the work board's service price list [{ name, price }]
 const PAID_PLANS = ['pro', 'shop'];
 const PAID_STATUS = ['trialing', 'active', 'past_due'];
 
@@ -181,7 +182,7 @@ export const cloud = {
 /* ---------- Shop: customer contact cards ----------
    Table public.customers, one row per bowler (bowler_key = the bowler's name in 'layoutlab.bowlers').
    The database only lets a paid Shop account read or write it, so this needs the server (no offline copy). */
-const CUST_COLS = 'id,bowler_key,phone,email,notes,updated_at';
+const CUST_COLS = 'id,bowler_key,phone,email,notes,created_at,updated_at';
 const custErr = e => {
   const missing = e && (e.code === '42P01' || e.code === 'PGRST205' || /customers/.test(e.message || '') && /not find|does not exist/.test(e.message || ''));
   if (e?.code === '42501') return new Error('Your plan doesn’t include the customer list. It’s part of Shop.');
@@ -204,6 +205,38 @@ export const customers = {
     if (!sb || !user) throw new Error('Sign in first.');
     try { const { error } = await withTimeout(sb.from('customers').delete().eq('id', id), 10000); if (error) throw error; }
     catch (e) { throw custErr(e); }
+  }
+};
+
+/* ---------- Shop: work board jobs ----------
+   Table public.jobs (migration 20261123_jobs.sql): one row per ball a customer dropped off, with a snapshot of the
+   arsenal record (ball, layout, fit) as it was at drop-off. Shop only, enforced by the database; needs the server. */
+const JOB_COLS = 'id,bowler_key,ball_id,ball_name,snapshot,services,status,dropped_on,promised_on,status_changed_at,ready_at,notes,created_at,updated_at';
+const JOB_FIELDS = ['bowler_key', 'ball_id', 'ball_name', 'snapshot', 'services', 'status', 'dropped_on', 'promised_on', 'status_changed_at', 'ready_at', 'notes'];
+const jobErr = e => {
+  const missing = e && (e.code === '42P01' || e.code === 'PGRST205' || /jobs/.test(e.message || '') && /not find|does not exist/.test(e.message || ''));
+  if (e?.code === '42501') return new Error('Your plan doesn’t include the work board. It’s part of Shop.');
+  return new Error(missing ? 'The work board isn’t set up on the server yet.' : e?.message === 'timeout' || !online ? 'Couldn’t reach the server. Check your connection and try again.' : (e?.message || 'Something went wrong.'));
+};
+export const jobs = {
+  async list() {
+    if (!sb || !user) throw new Error('Sign in to see the work board.');
+    try { const { data, error } = await withTimeout(sb.from('jobs').select(JOB_COLS).order('promised_on', { nullsFirst: false }), 12000); if (error) throw error; return data; }
+    catch (e) { throw jobErr(e); }
+  },
+  /** creates (no id) or updates a job; only the known fields are sent ('' is stored as null) */
+  async save(job) {
+    if (!sb || !user) throw new Error('Sign in first.');
+    const row = Object.fromEntries(JOB_FIELDS.filter(k => job[k] !== undefined).map(k => [k, job[k] === '' ? null : job[k]]));
+    try {
+      const q = job.id ? sb.from('jobs').update(row).eq('id', job.id) : sb.from('jobs').insert({ ...row, shop_id: user.id });
+      const { data, error } = await withTimeout(q.select(JOB_COLS).single(), 12000); if (error) throw error; return data;
+    } catch (e) { throw jobErr(e); }
+  },
+  async remove(id) {
+    if (!sb || !user) throw new Error('Sign in first.');
+    try { const { error } = await withTimeout(sb.from('jobs').delete().eq('id', id), 10000); if (error) throw error; }
+    catch (e) { throw jobErr(e); }
   }
 };
 
@@ -477,7 +510,10 @@ const FEATURES = {
   advanced: { label: 'Advanced mode', tier: 'pro' },
   customers: { label: 'The customer list', tier: 'shop' },
   branding: { label: 'Your shop’s name and logo on printouts', tier: 'shop' },
-  plugcolor: { label: 'Plug color matching', tier: 'shop' }
+  plugcolor: { label: 'Plug color matching', tier: 'shop' },
+  workboard: { label: 'The work board (drill and service jobs)', tier: 'shop' },
+  weeksummary: { label: 'The weekly summary', tier: 'shop' },
+  handmarks: { label: 'Hand marks (sore spots, calluses, blisters)', tier: 'pro' }
 };
 function openUpsell(feature) {
   const f = FEATURES[feature], plan = f?.tier === 'shop' ? 'Shop' : 'Pro';
@@ -485,8 +521,8 @@ function openUpsell(feature) {
     <h2>${f ? `${esc(f.label)} is part of ${plan}` : 'X-ING plans'}</h2>
     <ul>
       <li><b>Free</b>: one bowler with up to 9 balls in the arsenal, every ball in the database, layout recommendations, PAP, ball motion, the 3D drilled ball, the top-down lane, and import.</li>
-      <li><b>Pro</b> (bowlers): up to 5 bowlers with unlimited arsenals, plus Advanced mode (ball specs, track and rev measuring, My line, lane calibration), Auto line and strike chance, the 3D lane, Compare A / B, arsenal coverage, printing drill and spec sheets, export, and the shot log with lane calibration.</li>
-      <li><b>Shop</b> (pro shops): everything in Pro with unlimited bowlers, plus the customer list, your shop’s name and logo on printouts, and plug color matching.</li>
+      <li><b>Pro</b> (bowlers): up to 5 bowlers with unlimited arsenals, plus Advanced mode (ball specs, track and rev measuring, My line, lane calibration), Auto line and strike chance, the 3D lane, Compare A / B, arsenal coverage, printing drill and spec sheets, export, hand marks on the fit, and the shot log with lane calibration.</li>
+      <li><b>Shop</b> (pro shops): everything in Pro with unlimited bowlers, plus the customer list, the work board with a weekly summary, your shop’s name and logo on printouts, and plug color matching.</li>
     </ul>
     <div class="hint">${user ? 'Online checkout is coming soon.' : 'Create a free account first, then upgrade.'}</div>
     <div class="row2">
