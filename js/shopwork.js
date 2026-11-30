@@ -147,7 +147,8 @@ export function stepStatus(status, dir) {
     Ready: set on Ready, kept on Picked up, cleared when it goes back to the bench. */
 export function statusPatch(job, status, now = new Date().toISOString()) {
   if (!STATUS_KEYS.includes(status) || job.status === status) return {};
-  const ready_at = status === 'ready' ? now : status === 'picked_up' ? (job.ready_at || now) : null;
+  // back from Picked up keeps the old Ready time, so the job stays in the week it was really done
+  const ready_at = status === 'ready' ? (job.status === 'picked_up' && job.ready_at) || now : status === 'picked_up' ? (job.ready_at || now) : null;
   return { status, status_changed_at: now, ready_at };
 }
 /** every typed word must appear in the customer, ball, a service, the notes or the status */
@@ -207,6 +208,8 @@ export function weekSummary({ jobs = [], customers = [], weekOf, today }) {
     const r = by.get(s.name) || { name: s.name, count: 0, total: 0 }; r.count += s.qty; r.total = round2(r.total + lineTotal(s)); by.set(s.name, r);
   }
   const asOf = today && today <= end ? today : addDays(end, 1);
+  // still on the bench at the end of that week (a past week stays as it was, even if the ball is ready now)
+  const notReadyBy = j => isOpen(j) || (asOf > end && dayOf(j.ready_at) > end);
   const byPromise = (a, b) => (a.promised_on || '').localeCompare(b.promised_on || '') || String(a.bowler_key).localeCompare(String(b.bowler_key));
   const seen = new Set(), newCustomers = [];
   for (const c of customers) { const d = dayOf(c.created); if (inWeek(d) && c.name && !seen.has(c.name)) { seen.add(c.name); newCustomers.push({ name: c.name, day: d }); } }
@@ -215,8 +218,8 @@ export function weekSummary({ jobs = [], customers = [], weekOf, today }) {
     start, end, nextStart: nextS, nextEnd: nextE, asOf,
     done: { jobs: doneJobs, count: doneJobs.length, total: round2(doneJobs.reduce((t, j) => t + jobTotal(j.services), 0)),
       byService: [...by.values()].sort((a, b) => b.total - a.total || b.count - a.count || a.name.localeCompare(b.name)) },
-    overdue: jobs.filter(j => isOpen(j) && j.promised_on && j.promised_on < asOf).sort(byPromise),
-    dueNext: jobs.filter(j => isOpen(j) && j.promised_on >= nextS && j.promised_on <= nextE).sort(byPromise),
+    overdue: jobs.filter(j => notReadyBy(j) && j.promised_on && j.promised_on < asOf).sort(byPromise),
+    dueNext: jobs.filter(j => notReadyBy(j) && j.promised_on >= nextS && j.promised_on <= nextE).sort(byPromise),
     newCustomers
   };
 }

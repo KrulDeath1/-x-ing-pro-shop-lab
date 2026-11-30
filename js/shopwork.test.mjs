@@ -85,6 +85,7 @@ describe('status', () => {
     assert.deepEqual(statusPatch(job({ status: 'ready', ready_at: t1 }), 'picked_up', t2), { status: 'picked_up', status_changed_at: t2, ready_at: t1 });
     assert.deepEqual(statusPatch(job({ status: 'in_progress' }), 'picked_up', t2), { status: 'picked_up', status_changed_at: t2, ready_at: t2 });
     assert.deepEqual(statusPatch(job({ status: 'ready', ready_at: t1 }), 'in_progress', t2), { status: 'in_progress', status_changed_at: t2, ready_at: null });
+    assert.deepEqual(statusPatch(job({ status: 'picked_up', ready_at: t1 }), 'ready', t2), { status: 'ready', status_changed_at: t2, ready_at: t1 });
     assert.deepEqual(statusPatch(job(), 'dropped_off', t2), {});
     assert.deepEqual(statusPatch(job(), 'bogus', t2), {});
   });
@@ -146,7 +147,14 @@ describe('weekly summary', () => {
     // a past week is judged as of the day after it ended
     const p = weekSummary({ jobs, weekOf: '2026-11-16', today: '2026-11-26', customers: [] });
     assert.equal(p.asOf, '2026-11-23'); assert.deepEqual(p.overdue.map(j => j.bowler_key), ['Late']);
-    assert.equal(p.dueNext.length, 0);                                            // the jobs promised that week were already done
+    assert.equal(p.dueNext.length, 3);                                            // promised Nov 25, still on the bench when that week ended
+  });
+  it('a past week keeps a job overdue that was only finished later', () => {
+    const late = job({ status: 'ready', ready_at: '2026-11-25T10:00:00', promised_on: '2026-11-19', bowler_key: 'Fixed late' });
+    const p = weekSummary({ jobs: [late], weekOf: '2026-11-16', today: '2026-11-26', customers: [] });
+    assert.deepEqual(p.overdue.map(j => j.bowler_key), ['Fixed late']);
+    const s = weekSummary({ jobs: [late], weekOf: '2026-11-26', today: '2026-11-26', customers: [] });
+    assert.equal(s.overdue.length, 0);                                            // this week it's ready, not overdue
   });
   it('new customers that week, once each', () => {
     const s = weekSummary({ jobs: [], weekOf: '2026-11-26', today: '2026-11-26',
