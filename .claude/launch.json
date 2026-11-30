@@ -12,6 +12,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["-y", "wrangler@4", "pages", "dev", "dist", "--port", "8788", "--ip", "127.0.0.1"],
       "port": 8788
+    },
+    {
+      "name": "bowling-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/ryuza/AppData/Local/Temp/claude/54757a2fbdd95f5d/e23f5801-ea53-4a42-9909-a641743882fa/scratchpad/serve.js"],
+      "port": 8765
     }
   ]
 }
