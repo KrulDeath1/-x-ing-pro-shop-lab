@@ -244,6 +244,7 @@ label.btn:has(input:focus-visible) { outline: 2px solid var(--accent); outline-o
   *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mv { display: block; margin-top: 4px; }
 .hint { font-size: var(--fs-meta); line-height: 1.5; color: var(--ink-2); margin: 6px 0 0; max-width: 68ch; text-wrap: pretty; }
 .sys { display: flex; gap: 12px; margin-bottom: 8px; }
 .sys label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
@@ -884,11 +885,13 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
     <div class="card" id="spareCard">
       <h2>Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
       <div class="grid2">
-        <label class="f"><span>Laydown distance (boards)</span><input id="sp_lay" type="number" step="1" value="6" title="How many boards the ball lands outside your slide foot"></label>
-        <label class="f"><span>Drift (boards)</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="sp_drift" type="number" step="1" value="0" style="flex:1"><select id="sp_driftDir" aria-label="Drift direction"><option value="none">none</option><option value="R">right</option><option value="L">left</option></select></div></label>
+        <label class="f"><span>Laydown distance (boards)</span><input id="sp_lay" type="number" step="0.5" value="6" title="Boards from the inside edge of your slide shoe to the middle of the ball at the foul line"></label>
+        <label class="f"><span>Drift on right-side spares (10, 6, 3, 9)</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="sp_drift" type="number" step="1" value="0" style="flex:1;min-width:4em" aria-label="Drift on right-side spares, boards"><select id="sp_driftDir" aria-label="Drift direction on right-side spares"><option value="none">none</option><option value="R">right</option><option value="L">left</option></select></div></label>
+        <label class="f"><span>Drift on left-side spares (7, 4, 2, 8)</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="sp_driftL" type="number" step="1" value="" style="flex:1;min-width:4em" aria-label="Drift on left-side spares, boards"><select id="sp_driftDirL" aria-label="Drift direction on left-side spares"><option value="same">same as right side</option><option value="none">none</option><option value="R">right</option><option value="L">left</option></select></div></label>
       </div>
       <div id="spareHost"></div>
-      <p class="hint">Stand board = the foul-line board for your target arrow + laydown distance, adjusted for drift. Pick the arrow you like for each pin; saved with the bowler. Arrows are placed at their usual spots (center arrow ~15½ ft out).</p>
+      <p class="hint">Stand board = the foul-line board for your target arrow + laydown distance, adjusted for drift (the 1 and 5 use the average of both sides). Pick the arrow you like for each pin; saved with the bowler. Arrows are placed at their usual spots (center arrow ~15½ ft out).</p>
+      <p class="hint"><b>Measuring laydown and drift:</b> have a friend stand behind you and watch several spare shots. Laydown = boards from the inside edge of your slide shoe to the middle of the ball at the foul line; 5–6 is typical. Under about 4½ the ball is close to your ankle; much more than 6 usually means a delivery problem worth fixing first. Drift = how far your slide foot finishes from where you started; it can differ between left- and right-side spares, so check each.</p>
     </div>
   </section>
 </main>
@@ -1197,8 +1200,10 @@ function strengthOf(L) { // approximate ladder position for any layout (for text
   for (const k in LADDER) { const l = LADDER[k]; const d = Math.abs(l.da - L.da) / 10 + Math.abs(l.p2p - L.p2p) / 0.5 + Math.abs(l.val - L.val) / 10; if (d < bd) { bd = d; best = +k; } }
   return best;
 }
-function surfaceRec(s, ball) {
-  const t = s <= -2 ? ['1000', 'Sand to 1000 Abralon (500 if it still skids). Take off any polish.']
+// vol = the pattern's oil volume: on heavy oil the floor drops to 500 grit (or lower) instead of 1000
+function surfaceRec(s, ball, vol) {
+  const t = s <= -3 || (s <= -2 && vol === 'heavy') ? ['500', 'Sand to 500 Abralon for the earliest read (go lower if it still skids). Take off any polish.']
+    : s <= -2 ? ['1000', 'Sand to 1000 Abralon (500 if it still skids). Take off any polish.']
     : s === -1 ? ['1000–1500', 'Dull it to 1000–1500 for an earlier, stronger read.']
     : s === 0 ? ['2000 / box', 'Box finish or 2000 is the benchmark.']
     : s === 1 ? ['2000–3000', '2000–3000 to save energy for the back end.']
@@ -1596,8 +1601,8 @@ const DRILL_CHARTS = {
    bowlers are high-rev, so the control range is the usual start) — and fingers go at least 3 1/2" deep.
    Radical gives only the pin-to-PAP ranges; the drilling and VAL angles here are the app's mid-range picks. */
 const TWO_HAND_LAYOUTS = [
-  ['2H-1', 'Two-handed: more flare', { da: 45, p2p: 4.5, val: 45, pin: 'up' }, 'pin 3 3/4"–5 1/4" from the PAP: more flare, a longer and stronger move'],
-  ['2H-2', 'Two-handed: less flare (control)', { da: 60, p2p: 2, val: 45, pin: 'up' }, 'pin 3/4"–2 1/2" from the PAP: less flare, a direct, controllable line'],
+  ['2H-1', 'Two-handed: length and a strong move', { da: 45, p2p: 4.5, val: 45, pin: 'up' }, 'pin 3 3/4"–5 1/4" from the PAP: a longer and stronger move'],
+  ['2H-2', 'Two-handed: control', { da: 60, p2p: 2, val: 45, pin: 'up' }, 'pin 3/4"–2 1/2" from the PAP: a direct, controllable line'],
 ];
 const chartFor = ball => { const n = (ball.name || '').trim(); return DRILL_CHARTS[n] || Object.values(DRILL_CHARTS).find(c => c.alias?.includes(n)) || null; };
 const CHART_GRIP = { span: 4.75, fspace: 1.25 };
@@ -1882,17 +1887,19 @@ function pocketCall(b) {
     : off >= -0.75 ? 'Pocket' : off >= -2.5 ? `Light — ${a} boards light` : b > 13.8 ? `Very light — ${a} boards light` : `Misses the headpin light (${a} boards)`;
   return { call, off };
 }
-// 2:1 move that brings the ball back to the pocket: feet n boards, eyes n/2 the same way, same release and lane read.
+// Move that brings the ball back to the pocket: feet n boards, eyes n*k the same way (k = ½ is the 2:1 house-shot move,
+// k = 1 the parallel move for sport patterns, which keeps the angle), same release and lane read.
 // Uses the main line's small heads-curve correction so each try is one simulation.
-function fixMove(cfg, lay, arrows, alpha) {
+function fixMove(cfg, lay, arrows, alpha, k = 0.5) {
   const y0 = arrowFt(arrows), corr = alpha - Math.atan2((lay - arrows) * BW, y0) * R2D;
-  const hitAt = n => { const L2 = lay + n, A2 = arrows + n / 2; return boardAtPins({ ...cfg, laydown: L2 }, Math.atan2((L2 - A2) * BW, arrowFt(A2)) * R2D + corr) - 17.5; };
+  const hitAt = n => { const L2 = lay + n, A2 = arrows + n * k; return boardAtPins({ ...cfg, laydown: L2 }, Math.atan2((L2 - A2) * BW, arrowFt(A2)) * R2D + corr) - 17.5; };
   let lo = Math.max(-14, 1 - lay), hi = Math.min(14, 39 - lay); const flo = hitAt(lo), fhi = hitAt(hi);
-  if (!(flo > 0 && fhi < 0)) return null;               // more feet toward the high boards = lighter hit (feet stay on the lane)
-  for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (hitAt(m) > 0) lo = m; else hi = m; }
-  const exact = (lo + hi) / 2, n = Math.round(exact);    // whole boards with the feet, half boards with the eyes
+  // 2:1 in = lighter hit; a parallel move on a flat pattern just shifts the path, so in = higher: take either direction
+  if (!(flo * fhi < 0)) return null;                     // (feet stay on the lane)
+  for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (Math.sign(hitAt(m)) === Math.sign(flo)) lo = m; else hi = m; }
+  const exact = (lo + hi) / 2, n = Math.round(exact);    // whole boards with the feet
   if (lay + n < 1 || lay + n > 39) return null;
-  return { feet: n, eyes: n / 2, exact, lay: lay + n, arrows: arrows + n / 2 };
+  return { feet: n, eyes: n * k, exact, lay: lay + n, arrows: arrows + n * k };
 }
 /* Auto line = the line most likely to strike on the lane as tuned. Every logged shot retunes the lane, so Auto moves
    with it. Each laydown is aimed at the pocket; its expected strike chance counts the aimed shot (half) and a
@@ -2930,7 +2937,7 @@ function analyze(state, X, rec) {
   if (mine) {
     const hitB = stats.impact && !stats.impact.miss ? stats.impact.board : stats.pins;
     mine.hit = hitB; Object.assign(mine, pocketCall(hitB));
-    mine.fix = Math.abs(mine.off) > 0.75 ? fixMove(pick.c, mine.lay, mine.arrows, a.alpha) : null;
+    mine.fix = Math.abs(mine.off) > 0.75 ? fixMove(pick.c, mine.lay, mine.arrows, a.alpha, state.lane.shape === 'sport' ? 1 : 0.5) : null;
     stats.mine = mine;
   }
   // Blueprint's drilling advice: keep ~1" between the closest flare ring and a hole edge for a bowler you haven't drilled
@@ -3031,7 +3038,7 @@ function statTxt(ball) {
 }
 function layoutBlock(state, X, r) {
   const sym = state.ball.core === 'sym', hand = state.b.hand === 'L' ? 'left' : 'right';
-  const L = r.L, g = r.geo, surf = surfaceRec(r.s, state.ball);
+  const L = r.L, g = r.geo, surf = surfaceRec(r.s, state.ball, state.lane.vol);
   // the drill sheet's own order: the three Dual Angle numbers first, then where the pin and PSA land from the grip center
   const mark = (p) => `${fmtIn(Math.abs(p.over))} over, ${fmtIn(Math.abs(p.up))} ${p.up >= 0 ? 'up' : 'down'}<small>${p.over >= 0 ? 'toward the PAP side' : 'away from the PAP side'}</small>`;
   const psa = r.psaOU || r.dpsaOU;
@@ -3048,7 +3055,7 @@ function layoutBlock(state, X, r) {
     <dl class="kv">
       <dt>VLS</dt><dd>${fmtIn(L.p2p)} × ${g.psa2pap != null ? fmtIn(g.psa2pap) : 'n/a'} × ${fmtIn(g.buffer)}</dd>
       <dt>Revs up</dt><dd>${!r.stats.cross ? 'no — the axis doesn’t reach the pin-to-spin line before the pins' : r.stats.cross.onLine ? 'right away — the PAP sits on the pin-to-spin line' : `at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(axis crosses the pin-to-spin line ${r.stats.cross.oil > 0.5 ? 'in the oil, so it mostly keeps skidding' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards, so it grabs'})</span>`}</dd>
-      <dt>Track flare (simulated)</dt><dd>${r.stats.flareSim.toFixed(1)}" <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry)</span></dd>
+      <dt>Track flare (simulated)</dt><dd>${r.stats.flareSim.toFixed(1)}" <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
       <dt>RG at the PAP</dt><dd>${r.stats.rgPap.toFixed(3)} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
       <dt>Drilled RG / diff / int.</dt><dd>${r.stats.spec.rg.toFixed(3)} / ${r.stats.spec.diff.toFixed(3)} / ${r.stats.spec.intdiff.toFixed(3)} <span class="hint">(${(r.stats.spec.rg - state.ball.rg >= 0 ? '+' : '') + (r.stats.spec.rg - state.ball.rg).toFixed(3)} RG from drilling; ${r.stats.spec.chart
         ? `from the maker’s drilling chart${r.stats.spec.chart.near ? `, layout ${r.stats.spec.chart.near.id} (${r.stats.spec.chart.near.name})` : `, blended from the nearest chart layouts (closest: ${r.stats.spec.chart.closest.id} ${r.stats.spec.chart.closest.name})`}${state.b.style === '2H' ? '; the chart assumes a thumb hole' : ''}`
@@ -3083,9 +3090,9 @@ function myLineRows(state, s, f) {
   }
   const fx = m.fix;
   const fixTxt = Math.abs(m.off) <= 0.75 ? 'In the pocket — no move needed.'
-    : !fx ? `No 2:1 move that keeps you on the lane fixes this. ${m.off > 0 ? 'Use a weaker ball, a smoother surface or more speed' : 'Use a stronger ball or a rougher surface (slowing down is a last resort: it costs pin action)'}.`
+    : !fx ? `No move that keeps you on the lane fixes this. ${m.off > 0 ? 'Use a weaker ball, a smoother surface or more speed' : 'Use a stronger ball or a rougher surface (slowing down is a last resort: it costs pin action)'}.`
     : fx.feet === 0 ? `Less than one board off. Keep the line and tighten the release.`
-    : `Move your feet <b>${Math.abs(fx.feet)} ${side(fx.feet)}</b> and your eyes <b>${hb(Math.abs(fx.eyes))} ${side(fx.feet)}</b> (2:1): lay down on ${fx.lay}, cross ${hb(fx.arrows)} at the arrows.`;
+    : `Move your feet <b>${Math.abs(fx.feet)} ${side(fx.feet)}</b> and your eyes <b>${hb(Math.abs(fx.eyes))} ${side(fx.feet)}</b> (${fx.eyes === fx.feet ? 'parallel, to keep the angle on a sport pattern' : '2:1'}): lay down on ${fx.lay}, cross ${hb(fx.arrows)} at the arrows.${m.off > 0 ? ' Or stay on this line and first try more speed (start about a foot farther back), more tilt or loft.' : ''}`;
   return `${bp}
       <dt>At the pins</dt><dd><b>${m.call}</b> <span class="hint">· board ${f(m.hit)} at the headpin (pocket 17.5)</span></dd>
       <dt>To hit the pocket</dt><dd>${fixTxt}</dd>`;
@@ -3706,12 +3713,16 @@ function spareHTML() {
 }
 $('spareHost').innerHTML = spareHTML();
 function spareData() {
-  const hand = $('hand').value, lay = +$('sp_lay').value || 0, d = +$('sp_drift').value || 0, dir = $('sp_driftDir').value;
+  const hand = $('hand').value, lay = +$('sp_lay').value || 0;
   // drift opposite your stand side is added: a righty who drifts right starts that many boards left (higher number)
-  const drift = dir === 'none' ? 0 : (dir === (hand === 'L' ? 'L' : 'R') ? d : -d);
+  const sgn = (d, dir) => dir === 'none' ? 0 : (dir === (hand === 'L' ? 'L' : 'R') ? d : -d);
+  const dR = sgn(+$('sp_drift').value || 0, $('sp_driftDir').value), dirL = $('sp_driftDirL').value;
+  const dL = dirL === 'same' ? dR : sgn(+$('sp_driftL').value || 0, dirL);
+  // pins on the lane's right side use the right-side drift, the left side the left; the 1-5 line the average
+  const drift = pin => [10, 6, 3].includes(pin) ? dR : [7, 4, 2].includes(pin) ? dL : (dR + dL) / 2;
   return SP_ROWS.map(grp => {
     const pin = grp[0], arrow = +$(`sp_arrow_${pin}`).value, boards = [2, 3, 4, 5].map(a => spRound(spareFoulBoard(pin, a, hand)));
-    return { pins: grp.join(' or '), boards, arrow, foul: boards[arrow - 2], stand: boards[arrow - 2] + lay + drift };
+    return { pins: grp.join(' or '), boards, arrow, foul: boards[arrow - 2], stand: boards[arrow - 2] + lay + drift(pin) };
   });
 }
 function renderSpares() {
@@ -3727,8 +3738,9 @@ $('spareCard').addEventListener('input', renderSpares); $('spareCard').addEventL
 $('hand').addEventListener('change', renderSpares);
 renderSpares();
 function sparePrintTable() {
-  const lay = $('sp_lay').value || 0, d = +$('sp_drift').value || 0, dir = $('sp_driftDir').value;
-  return `<p>Laydown distance ${lay} boards · drift ${dir === 'none' || !d ? 'none' : d + ' boards ' + (dir === 'R' ? 'right' : 'left')}</p>
+  const lay = $('sp_lay').value || 0, dr = (d, dir) => dir === 'none' || !d ? 'none' : d + ' boards ' + (dir === 'R' ? 'right' : 'left');
+  const right = dr(+$('sp_drift').value || 0, $('sp_driftDir').value), dirL = $('sp_driftDirL').value;
+  return `<p>Laydown distance ${lay} boards · drift ${dirL === 'same' ? right : `on right-side spares ${right}, on left-side spares ${dr(+$('sp_driftL').value || 0, dirL)}`}</p>
     <table><tr><th>Pin</th><th>2nd</th><th>3rd</th><th>4th</th><th>5th</th><th>Target arrow</th><th>Foul-line board</th><th>Stand on</th></tr>
     ${spareData().map(r => `<tr><td><b>${r.pins}</b></td>${r.boards.map(b => `<td>${b}</td>`).join('')}<td>${r.arrow}</td><td>${r.foul}</td><td><b>${r.stand}</b></td></tr>`).join('')}</table>`;
 }
@@ -4659,7 +4671,7 @@ function makeRecord() {
     layout: { da: Math.round(r.L.da), p2p: r.L.p2p, val: Math.round(r.L.val), pin: r.L.pin },
     vls: { p2p: r.L.p2p, psa2pap: r.geo.psa2pap, buf: r.geo.buffer }, pinOU: r.pinOU, psaOU: r.psaOU,
     bowler: { hand: state.b.hand, style: state.b.style, papOver: state.b.papOver, papUp: state.b.papUp, mph: rec.c.mph, revs: state.b.revs, tilt: rec.tilt.v, rot: rec.rot.v },
-    fit: readFit(), pattern: state.lane.pat ? state.lane.pat.n : 'generic', surface: surfaceRec(r.s, state.ball).grit,
+    fit: readFit(), pattern: state.lane.pat ? state.lane.pat.n : 'generic', surface: surfaceRec(r.s, state.ball, state.lane.vol).grit,
     pred: { bpBoard: r.stats.bpBoard, bpFt: r.stats.bpFt, hook: r.stats.totalHook, entry: r.stats.entry, laydown: r.stats.laydown },
   };
 }
@@ -4808,7 +4820,7 @@ function drawCoverage(ars) {
 }
 
 /* ---------- E: next-ball suggestion (Pro) ----------
-   Every ball in the list from the brands the bowler buys, scored on one strength scale (cover >> RG >> surface >>
+   Every ball in the list from the brands the bowler buys, scored on one strength scale (cover >> RG >> surface; no
    differential, see js/bowler.js); the target is the middle of the biggest gap the bag leaves. The closest few are
    simulated like the coverage chart, so the bowler sees where each would land. Shops can flag balls they stock. */
 const ballStrength = b => BL.strength({ ...b, cr: crOf(b) }, GRIT[b.grit] ?? 1);
@@ -4845,7 +4857,7 @@ function suggestNext() {
   const shop = cloud.can('stock');
   $('nextOut').innerHTML = `<p class="hint" style="margin:8px 0 0">${where}${spare}</p>${picks.length ? `<ol class="next-list">${picks.map(c => `<li>
       <span class="dot" style="background:${c.b.color}"></span><span class="grow"><b>${escH(c.b.brand)} ${escH(c.b.name)}</b>${c.stocked ? ' <span class="chip">in stock</span>' : ''}<br>
-      <span class="hint" style="margin:0">${escH(c.b.cover)} · ${c.b.core === 'asym' ? 'asym' : 'sym'} · RG ${c.b.rg} / ${c.b.diff} · ${GRIT_LABEL[c.b.grit] || c.b.grit} · <span data-sim>simulating…</span></span></span>
+      <span class="hint" style="margin:0">${escH(c.b.cover)} · ${c.b.core === 'asym' ? 'asym' : 'sym'} · RG ${c.b.rg} · ${GRIT_LABEL[c.b.grit] || c.b.grit} · <span data-sim>simulating…</span></span></span>
       ${shop ? `<label class="tog"><input type="checkbox" data-stock="${escH(c.id)}" ${c.stocked ? 'checked' : ''}> We stock it</label>` : ''}
       <button class="btn sm" type="button" data-next="${escH(c.id)}">Load</button></li>`).join('')}</ol>` : '<p class="hint">No ball from those brands is left to suggest. Tick more brands.</p>'}`;
   // simulate one ball per tick so the list shows at once
@@ -5016,48 +5028,70 @@ function leaveRead(pins, hand, pinType) {
   if (!q.size) return { cls: 'strike', hit: 17.5, label: 'Strike' };
   if (has(1)) {
     const lft = [2, 4, 7, 8].filter(has).length, rgt = [3, 6, 9, 10].filter(has).length;
-    return lft >= rgt ? { cls: 'vlight', hit: 14.5, label: 'Missed the headpin light' } : { cls: 'brooklyn', hit: 22, label: 'Crossed over (Brooklyn)' };
+    return lft >= rgt ? { cls: 'vlight', hit: 14.5, label: 'Missed the head pin – way light' } : { cls: 'brooklyn', hit: 22, label: 'Brooklyn (crossed over)' };
   }
-  if (only([10])) return t === 'pocket' ? { cls: 'pocket', hit: 17.5, label: `${nm} pin on a pocket hit (bad break)` }
-    : t === 'flat' || t === 'off' ? { cls: 'light', hit: 16, label: `Flat ${nm} (about 1½ boards light)` }
-    : { cls: 'light', hit: 16.5, label: `${t === 'ringing' || t === 'solid' ? 'Ringing ' : ''}${nm} pin (about a board light)` };
-  if (only([7])) return t === 'pocket' || t === 'high' || t === 'solid' || t === 'off' ? { cls: 'pocket', hit: 18, label: `${nm} pin on a high pocket hit (bad break)` } : { cls: 'light', hit: 15.75, label: `${nm} pin (about 2 boards light)` };
-  if (only([7, 10])) return { cls: 'light', hit: 15.75, label: `${nm} split (about 2 boards light)` };
-  if (has(5) && within([4, 5, 7, 10])) return { cls: 'light', hit: 16, label: `${nm}${q.size > 1 ? '' : ' pin'} (about 1½ boards light)` };
-  if (only([8])) return t === 'pocket' ? { cls: 'pocket', hit: 17.5, label: `${nm} pin on a pocket hit (bad break)` } : { cls: 'light', hit: 16.5, label: `${nm} pin (about a board light)` };
-  if (only([8, 10])) return { cls: 'light', hit: 16.5, label: `${nm} split (about a board light)` };
-  if (only([9])) return t === 'high' ? { cls: 'high', hit: 19, label: `${nm} pin off a high hit` } : { cls: 'pocket', hit: 17.5, label: `${nm} pin on a pocket hit (bad break)` };
-  if (has(9) && within([4, 7, 9, 10])) return { cls: 'high', hit: 19, label: `${nm} (high hit)` };
-  if (only([4])) return t === 'high' ? { cls: 'high', hit: 19, label: `${nm} pin off a high hit` } : { cls: 'pocket', hit: 18, label: `${nm} pin on a high pocket hit (bad break)` };
-  if (only([4, 10])) return { cls: 'pocket', hit: 18, label: `${nm} split on a high pocket hit (bad break)` };
-  if (only([5, 8])) return { cls: 'light', hit: 16.5, label: `${nm} (about a board light)` };
-  if (only([5, 8, 10])) return { cls: 'light', hit: 16.75, label: `${nm} (about a board light)` };
-  if (has(2) && has(10)) return { cls: 'vlight', hit: 14, label: `${nm} (hit behind the headpin, about 3½ boards light)` };
-  if ([2, 5, 8].some(has) && within([2, 4, 5, 8])) return { cls: 'weak', hit: 17.0, label: 'Weak hit (ball deflected)' };
-  if (has(4) && has(6)) return { cls: 'high', hit: 20, label: 'Nose hit (big split)' };
+  if (only([10])) return t === 'pocket' ? { cls: 'pocket', hit: 17.5, label: `${nm} pin – good pocket shot, bad break` }
+    : t === 'flat' || t === 'off' ? { cls: 'light', hit: 16, label: `Flat ${nm} – light` }
+    : { cls: 'light', hit: 16.5, label: `${t === 'ringing' || t === 'solid' ? `Ringing ${nm}` : `${nm} pin`} – a touch light` };
+  if (only([7])) return t === 'pocket' || t === 'high' || t === 'solid' || t === 'off' ? { cls: 'pocket', hit: 18, label: `${nm} pin – high flush, bad break` } : { cls: 'light', hit: 15.75, label: `${nm} pin – light` };
+  if (only([7, 10])) return { cls: 'light', hit: 15.75, label: `${nm} split – light` };
+  if (has(5) && within([4, 5, 7, 10])) return { cls: 'light', hit: 16, label: `${nm}${q.size > 1 ? '' : ' pin'} – light` };
+  if (only([8])) return t === 'pocket' ? { cls: 'pocket', hit: 17.5, label: `${nm} pin – good pocket shot, bad break` } : { cls: 'light', hit: 16.5, label: `${nm} pin – a touch light` };
+  if (only([8, 10])) return { cls: 'light', hit: 16.5, label: `${nm} split – a touch light` };
+  if (only([9])) return t === 'high' ? { cls: 'high', hit: 19, label: `${nm} pin – high` } : { cls: 'pocket', hit: 17.5, label: `${nm} pin – good pocket shot, bad break` };
+  if (has(9) && within([4, 7, 9, 10])) return { cls: 'high', hit: 19, label: `${nm} – high` };
+  if (only([4])) return t === 'high' ? { cls: 'high', hit: 19, label: `${nm} pin – high` } : { cls: 'pocket', hit: 18, label: `${nm} pin – high flush, bad break` };
+  if (only([4, 10])) return { cls: 'pocket', hit: 18, label: `${nm} split – high flush, bad break` };
+  if (only([5, 8])) return { cls: 'light', hit: 16.5, label: `${nm} – a touch light` };
+  if (only([5, 8, 10])) return { cls: 'light', hit: 16.75, label: `${nm} – a touch light` };
+  if (has(2) && has(10)) return { cls: 'vlight', hit: 14, label: `${nm} – thin, went behind the head pin` };
+  if ([2, 5, 8].some(has) && within([2, 4, 5, 8])) return { cls: 'weak', hit: 17.0, label: 'Weak hit – ball deflected' };
+  if (has(4) && has(6)) return { cls: 'high', hit: 20, label: 'Nose hit' };
   if (has(4) || (has(7) && !has(10))) return { cls: 'high', hit: 19, label: 'High hit' };
   if (within([3, 6, 9, 10])) return { cls: 'light', hit: 16.3, label: 'Light hit' };
-  return { cls: 'spare', hit: null, label: 'Mixed leave' };
+  return { cls: 'spare', hit: null, label: 'Odd leave' };
 }
-// the usual move for that read, sized by how far off the hit was; "inside" = toward the middle of the lane
-// (left for a righty, right for a lefty). Small misses get small moves: same target, same ball.
-function leaveMove(rd, hand) {
+// the usual move for that read, sized by how far off the hit was; "in" = toward the middle of the lane
+// (left for a righty, right for a lefty). Moves read "2 and 1 left (feet 2, eyes 1)". lane.shape (house/sport) shapes
+// the advice; the Fresh/Transitioned setting doesn't (it never changes during a game, while the lanes do).
+// A light hit gets both reads every time: carry down (the ball skids long: move out, or a stronger ball) and roll out
+// (the ball hooks early, then quits: move in, and ball up). The bowler picks the one the ball showed.
+// When the ball hooks too soon, the stay-in-place tools (speed, tilt, loft, a weaker ball) come before a move in.
+// Sport patterns get parallel moves (feet and eyes the same) to keep the angle; moving out on one runs into more oil,
+// so carry down there is fixed with the ball and release instead.
+function leaveMove(rd, hand, lane) {
   const inn = hand === 'L' ? 'right' : 'left', out = hand === 'L' ? 'left' : 'right';
-  const off = rd.hit == null ? 0 : Math.abs(rd.hit - 17.5);
-  if (rd.cls === 'light' && off <= 1) return `About a board light: move your feet ½ board ${out}, same target, same ball (or move feet and target 1 board ${out}).`;
-  if (rd.cls === 'light') return `About ${off < 1.7 ? '1½' : '2'} boards light: move your feet and target 1 board ${out}, same ball.`;
-  if (rd.cls === 'high' && off <= 1.5) return `About ${off <= 1 ? 'a board' : '1½ boards'} high: move your feet 1–2 boards ${inn}, same target, same ball.`;
+  const off = rd.hit == null ? 0 : Math.abs(rd.hit - 17.5), sport = lane?.shape === 'sport';
+  const mv = (f, e, d) => `${f} and ${e} ${d} (feet ${f}, eyes ${e})`;
+  if (rd.cls === 'light' || rd.cls === 'vlight') {
+    const vl = rd.cls === 'vlight', touch = !vl && off <= 1;
+    const down = sport ? `Stay and get the ball reading earlier (less tilt or rotation, more revs, a stronger ball or more surface): moving ${out} runs into more oil.`
+      : vl ? `Move ${mv(2, 2, out)}, or a stronger ball in the same spot.`
+      : touch ? `Move ${mv(1, 1, out)} (or just ½ board ${out} with your feet), same ball.`
+      : `Move ${mv(2, 2, out)}, same ball, or a stronger ball in the same spot.`;
+    const up = sport ? `Move ${vl ? mv(5, 5, inn) : touch ? mv(1, 1, inn) : mv(2, 2, inn)}.`
+      : vl ? `Make a big move: ${mv(5, 5, inn)} or ${mv(5, 3, inn)}.`
+      : touch ? `Move ${mv(1, 1, inn)}.` : `Move ${mv(2, 1, inn)} or ${mv(3, 2, inn)}.`;
+    return `<span class="mv">• <b>Ball skidding long, hooking late</b> (carry down, usually early on): ${down}</span>`
+      + `<span class="mv">• <b>Ball hooking early and dying</b> (roll out, usually later as the lanes break down): ${up} Go to a stronger ball if it keeps dying.</span>`
+      + `<span class="mv">If two moves don’t fix it, change balls.</span>`;
+  }
+  const hiMove = n => sport ? mv(n, n, inn) : n === 1 ? `${mv(1, 1, inn)} or ${mv(2, 1, inn)}` : `${mv(2, 1, inn)} or ${mv(3, 2, inn)}`;
+  const first = 'more speed (start about a foot farther back), more tilt or loft, or a weaker ball or shinier surface';
+  if (rd.cls === 'high' && off <= 1.5) return `About ${off <= 1 ? 'a board' : '1½ boards'} high: stay put and add a little speed (start about a foot farther back), or more tilt or loft. If that’s not enough, move ${hiMove(1)}.`;
   return ({
     strike: 'Strike — repeat it.',
     pocket: 'Pocket hit, bad break: stay put and repeat the shot. If you’re not sure it was the pocket, treat it as light.',
-    high: `High: move your feet 2 ${inn} and your eyes 1 ${inn} (or a touch more speed / a weaker ball).`,
-    brooklyn: `Way high: move your feet 3–4 ${inn} and your eyes 2 ${inn}, or change to a weaker ball.`,
-    vlight: `Very light: move your feet 3–4 ${out} and your eyes 2 ${out}, or change to a stronger ball.`,
+    high: `High: first try ${first}; otherwise move ${hiMove(2)}.`,
+    brooklyn: `Way high: first try ${first}; otherwise move ${sport ? mv(3, 3, inn) : `${mv(3, 2, inn)} or ${mv(4, 2, inn)}`}.`,
     weak: `Weak hit (ball deflecting): not a line problem — it needs more entry angle: a stronger surface or ball, or move ${inn} and open the angle.`,
     spare: '',
   })[rd.cls] || '';
 }
-function ruleSign(rd) { return ({ high: 1, brooklyn: 1, light: -1, vlight: -1 })[rd.cls] || 0; } // + = feet toward higher boards (inside)
+// + = feet toward higher boards (inside). Only high hits have a sure direction: a light hit can be carry down (out) or roll out (in).
+function ruleSign(rd) { return ({ high: 1, brooklyn: 1 })[rd.cls] || 0; }
+// the board the read implies, as a small grey note after its label
+function hitHint(rd) { return rd && rd.cls !== 'strike' && rd.hit != null ? ` <small class="hint">≈${rd.hit}</small>` : ''; }
 function leaveChip(pins) { const l = leaveInfo(pins); return `<span class="leave ${l.kind === 'x' ? 'x' : l.kind === 'split' || l.kind === 'washout' ? 'split' : ''}">${l.kind === 'x' ? 'X' : l.name}</span>`; };
 let shotPins = new Set();
 var deckAllow = null; // (var: renderShots can run at startup before this line) Game mode spare ball: the pins of the leave (the rest are down)
@@ -5148,9 +5182,9 @@ function logShot(strike) {
   shotPins.clear(); renderDeck(); pinTypeUI(); $('pinType').value = '';
   for (const id of ['calMiss', 'calBoard', 'calFt', 'calHit', 'trkMph', 'trkRpm', 'trkTilt', 'trkRot']) $(id).value = ''; $('calBad').checked = false;
   renderShots();
-  const what = `${rec.read.label} on ${lineTxt(rec)}.`, move = leaveMove(rec.read, state.b.hand);
-  if (rec.bad) { $('calInfo').textContent = `${what} Bad release — lane not changed.`; return; }
-  if (simpleMode()) { $('calInfo').textContent = `${what} ${move}`.trim(); return; } // lane calibration is Advanced
+  const what = `${rec.read.label}${hitHint(rec.read)} on ${lineTxt(rec)}.`, move = leaveMove(rec.read, state.b.hand, state.lane);
+  if (rec.bad) { $('calInfo').innerHTML = `${what} Bad release — lane not changed.`; return; }
+  if (simpleMode()) { $('calInfo').innerHTML = `${what} ${move}`.trim(); return; } // lane calibration is Advanced
   calibrateFromShot(state, rec, n, what, move);
 }
 /* Retune the lane toward one shot on its real line, then show the move.
@@ -5162,11 +5196,11 @@ function calibrateFromShot(state, rec, n, prefix = '', move = '') {
   const read = rec.read || leaveRead(rec.leave, state.b.hand, rec.pinType);
   const typedHit = rec.hit != null, hit = typedHit ? rec.hit : read.hit;
   const t = { board: rec.bp, ft: rec.bp != null ? rec.ft : null, hit, hitW: typedHit ? 2 : 1.2, twoKnobs: typedHit && rec.bp != null, ko0: state.lane.calibOil };
-  if (t.board == null && t.hit == null) { $('calInfo').textContent = `${prefix} ${move} No breakpoint or readable leave — lane not changed.`.trim(); return; }
-  $('calInfo').textContent = `${prefix} Retuning the lane…`;
+  if (t.board == null && t.hit == null) { $('calInfo').innerHTML = `${prefix} ${move} No breakpoint or readable leave — lane not changed.`.trim(); return; }
+  $('calInfo').innerHTML = `${prefix} Retuning the lane…`;
   setTimeout(() => {
     const tryK = calibShot(state, rec.lay, rec.arr), best = fitCalibration(tryK, t);
-    if (!best) { $('calInfo').textContent = `${prefix} Could not simulate that shot — lane not changed.`; return; }
+    if (!best) { $('calInfo').innerHTML = `${prefix} Could not simulate that shot — lane not changed.`; return; }
     const kb0 = state.lane.calib, ko0 = state.lane.calibOil;
     const kb = Math.round((kb0 + (best.kb - kb0) * LANE_STEP) * 100) / 100, ko = Math.round((ko0 + (best.ko - ko0) * LANE_STEP) * 100) / 100;
     const all = store.get('xing.calib', {}); all[state.lane.calibKey] = kb; store.set('xing.calib', all);
@@ -5179,22 +5213,23 @@ function calibrateFromShot(state, rec, n, prefix = '', move = '') {
     const side = s => (s > 0) === (state.b.hand !== 'L') ? 'left' : 'right';
     let phys = '';
     if (pm && pm.feet) {
-      phys = ` The app’s physics move on the retuned lane: feet ${Math.abs(pm.feet)} ${side(pm.feet)}, eyes ${Math.abs(pm.feet) / 2} ${side(pm.feet)}.`;
+      phys = ` The app’s physics move on the retuned lane: feet ${Math.abs(pm.feet)} ${side(pm.feet)}, eyes ${Math.abs(pm.feet) * pm.k} ${side(pm.feet)}${pm.k === 1 ? ' (parallel, for a sport pattern)' : ''}.`;
       const rs = ruleSign(read); if (rs && Math.sign(pm.feet) !== rs) phys += ' That disagrees with the usual read for this leave — trust what the lanes show; a few more logs will settle it.';
     }
-    $('calInfo').innerHTML = `${prefix} ${move ? `<b>${move}</b> ` : ''}<br>Lane: ${typedHit && rec.bp != null ? `oil ${chg(ko0, ko)}, ` : ''}backend ${chg(kb0, kb)} (${said}; moved a third of the way). `
+    $('calInfo').innerHTML = `${prefix} ${move} <br>Lane: ${typedHit && rec.bp != null ? `oil ${chg(ko0, ko)}, ` : ''}backend ${chg(kb0, kb)} (${said}; moved a third of the way). `
       + `On this lane ${rec.lay} → ${rec.arr} ${rec.bp != null ? `breaks board ${now.bpBoard.toFixed(1)} at ${now.bpFt.toFixed(0)} ft (you saw ${rec.bp}${rec.ft != null ? ' at ' + rec.ft : ''}) and ` : ''}hits ${pc.call.toLowerCase()} (board ${isFinite(now.hit) ? now.hit.toFixed(1) : '—'}).${phys}`;
     compute(); renderShots();
   }, 30);
 }
-// 2:1 move (feet n, eyes n/2, same way) that brings this line back to the pocket on a given lane; null when it's in the pocket
+// 2:1 move (feet n, eyes n/2, same way; parallel on a sport pattern) that brings this line back to the pocket on a given lane; null when it's in the pocket
 function physMove(state, lay, arr, kb, ko, hitNow) {
+  const k = state.lane.shape === 'sport' ? 1 : 0.5;
   if (!isFinite(hitNow) || Math.abs(hitNow - 17.5) <= 0.75) return null;
-  const f = m => calibShot(state, lay + m, arr + m / 2)(kb, ko).st.hit - 17.5;
+  const f = m => calibShot(state, lay + m, arr + m * k)(kb, ko).st.hit - 17.5;
   let lo = Math.max(-10, 1 - lay), hi = Math.min(10, 39 - lay);
-  if (!(f(lo) > 0 && f(hi) < 0)) return null;           // more feet toward the higher boards = lighter hit
-  for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (f(m) > 0) lo = m; else hi = m; }
-  return { feet: Math.round((lo + hi) / 2) };
+  const flo = f(lo); if (!(flo * f(hi) < 0)) return null; // the hit must cross the pocket somewhere in range (either direction)
+  for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (Math.sign(f(m)) === Math.sign(flo)) lo = m; else hi = m; }
+  return { feet: Math.round((lo + hi) / 2), k };
 }$('shotStrike').addEventListener('click', () => logShot(true));
 $('shotLog').addEventListener('click', () => { if (!shotPins.size && !confirm('No pins selected — log it as a strike?')) return; logShot(!shotPins.size); });
 // shots keep a UTC timestamp; show it in the bowler's own day and time
@@ -5291,8 +5326,8 @@ function bagSwap(p, g, stronger) {
 function trendTips(p, g) {
   const hand = $('hand').value;
   return BL.leaveTrends(p.games).slice(0, 2).map(t => {
-    const rd = leaveRead(leaveOf(t.leave), hand, null), mv = leaveMove(rd, hand), swap = rd.cls === 'light' || rd.cls === 'vlight' ? bagSwap(p, g, true) : rd.cls === 'high' || rd.cls === 'brooklyn' ? bagSwap(p, g, false) : '';
-    return `<p class="trend"><b>${escH(leaveName(t.leave))} in ${t.count} of your last ${t.of} games.</b> ${mv} If two moves don’t fix it, change balls.${swap}${rd.cls === 'weak' ? ' A pro shop can add surface or an earlier layout for more entry angle.' : ' If it keeps up, ask your pro shop about the surface or layout.'}</p>`;
+    const rd = leaveRead(leaveOf(t.leave), hand, null), mv = leaveMove(rd, hand, last?.state.lane), swap = rd.cls === 'light' || rd.cls === 'vlight' ? bagSwap(p, g, true) : rd.cls === 'high' || rd.cls === 'brooklyn' ? bagSwap(p, g, false) : '';
+    return `<p class="trend"><b>${escH(leaveName(t.leave))} in ${t.count} of your last ${t.of} games.</b> ${mv}${swap}${rd.cls === 'weak' ? ' A pro shop can add surface or an earlier layout for more entry angle.' : ' If it keeps up, ask your pro shop about the surface or layout.'}</p>`;
   }).join('');
 }
 function coach(p, g, x) {
@@ -5301,7 +5336,7 @@ function coach(p, g, x) {
   const hand = $('hand').value, out = [];
   if (x.fresh) {
     const rd = leaveRead(x.standing, hand, x.pinType);
-    out.push(x.standing.length ? `<p><b>${escH(rd.label)}.</b> ${leaveMove(rd, hand)}</p>${x.done ? '' : `<p>Spare: ${spareTip(x.standing)}</p>`}` : '<p><b>Strike.</b> Repeat it.</p>');
+    out.push(x.standing.length ? `<p><b>${escH(rd.label)}</b>${hitHint(rd)}. ${leaveMove(rd, hand, last?.state.lane)}</p>${x.done ? '' : `<p>Spare: ${spareTip(x.standing)}</p>`}` : '<p><b>Strike.</b> Repeat it.</p>');
   } else {
     const key = x.before.join('-'), tries = p.games.flatMap(BL.spareTries).filter(t => t.leave === key), made = tries.filter(t => t.made).length;
     out.push(x.spareMiss ? `<p><b>Missed:</b> ${escH(leaveInfo(x.standing).name)} still standing. Next time ${spareTip(x.before)} Check your laydown and drift in the Spares card if you miss the same way twice.</p>` : '<p><b>Spare.</b></p>');
@@ -5350,7 +5385,7 @@ function renderShots() {
       <td>${shotDay(s.t)}<br><span class="hint">${shotTime(s.t)} · ${s.pattern}</span></td>
       <td><span class="dot" style="background:${s.color}"></span>${s.ball}<br><span class="hint">${s.layout}</span></td>
       <td>${lineTxt(s)}${s.bp != null ? `<br><span class="hint">BP ${s.bp}${s.ft != null ? ' @ ' + s.ft + ' ft' : ''}</span>` : ''}${s.hit != null ? `<br><span class="hint">hit ${s.hit}</span>` : ''}${s.bad ? '<br><span class="hint">bad release</span>' : ''}${s.trk ? `<br><span class="hint">tracker: ${[s.trk.mph && s.trk.mph + ' mph', s.trk.rpm && s.trk.rpm + ' rpm', s.trk.tilt != null && s.trk.tilt + '° tilt', s.trk.rot != null && s.trk.rot + '° rot'].filter(Boolean).join(', ')}</span>` : ''}${s.calib ? `<br><span class="hint">lane → ${s.calib.ko !== 1 ? `oil ${Math.round(s.calib.ko * 100)}%, ` : ''}backend ${Math.round(s.calib.kb * 100)}%</span>` : ''}</td>
-      <td>${leaveChip(s.leave)}${s.read && s.read.cls !== 'strike' ? `<br><span class="hint">${s.read.label}</span>` : ''}</td>
+      <td>${leaveChip(s.leave)}${s.read && s.read.cls !== 'strike' ? `<br><span class="hint">${s.read.label}</span>${hitHint(s.read)}` : ''}</td>
       <td>${s.pred.call} <span class="hint">(board ${f1(s.pred.hit)})</span><br><span class="hint">${s.pred.verdict || ''}${s.pred.strike ? ` · ~${Math.round(s.pred.strike)}% strike` : ''}</span></td>
       <td><div class="row">${!s.bad && (s.bp != null || s.hit != null || leaveRead(s.leave, $('hand').value, s.pinType).hit != null) ? `<button class="btn sm" data-shot="cal" data-id="${s.id}" title="Retune the lane to this shot again">Retune lane</button>` : ''}<button class="btn sm" data-shot="del" data-id="${s.id}">✕</button></div></td></tr>`).join('');
 }
@@ -5373,7 +5408,7 @@ $('shotTable').addEventListener('click', e => {
     const st = last.state, pat = st.lane.pat ? st.lane.pat.n : 'generic';
     if (s.calibKey !== st.lane.calibKey || s.ball !== st.ball.name) { alert(`This shot was thrown with ${s.ball} on ${s.pattern}. Load that ball and pattern first${s.ball === st.ball.name ? '' : ' (and its layout as Layout A)'}.`); return; }
     $('calInfo').scrollIntoView({ block: 'center', behavior: 'smooth' });
-    calibrateFromShot(trkState(st, s.trk), s, n, `Shot from ${shotDay(s.t)} ${shotTime(s.t)} (${pat}):`);
+    calibrateFromShot(trkState(st, s.trk), s, n, `Shot from ${shotDay(s.t)} ${shotTime(s.t)} (${escH(pat)}):`);
   }
 });
 renderDeck();
@@ -5485,7 +5520,7 @@ function printDrillSheet() {
   drawLane2D(last.laneState); imgs.push($('lane2d').toDataURL('image/png'));
   const row = (X, r) => `<tr><td><b>${X}</b></td><td>${Math.round(r.L.da) + '°'} × ${fmtIn(r.L.p2p)} × ${Math.round(r.L.val)}°, pin ${r.L.pin}</td>
     <td>${fmtIn(r.L.p2p)} × ${r.geo.psa2pap != null ? fmtIn(r.geo.psa2pap) : 'n/a'} × ${fmtIn(r.geo.buffer)}</td><td>${ou(r.pinOU)}</td><td>${r.psaOU ? ou(r.psaOU) : r.dpsaOU ? ou(r.dpsaOU) + ' (after drilling)' : 'n/a'}</td>
-    <td>${surfaceRec(r.s, state.ball).grit}</td><td>BP ${r.stats.bpBoard.toFixed(1)} @ ${r.stats.bpFt.toFixed(0)} ft; entry ${r.stats.entry.toFixed(1)}°</td></tr>`;
+    <td>${surfaceRec(r.s, state.ball, state.lane.vol).grit}</td><td>BP ${r.stats.bpBoard.toFixed(1)} @ ${r.stats.bpFt.toFixed(0)} ft; entry ${r.stats.entry.toFixed(1)}°</td></tr>`;
   const warns = [...res.A.warns, ...(res.B ? res.B.warns : [])];
   $('sheet').innerHTML = `${letterhead()}
     <h1>Drill sheet — ${state.b.name || 'Bowler'}</h1>
@@ -5502,7 +5537,7 @@ function printDrillSheet() {
     <h2>Layout</h2>
     <table><tr><th></th><th>Dual Angle</th><th>VLS (P2P × PSA-PAP × buffer)</th><th>Pin position</th><th>PSA position</th><th>Surface</th><th>Predicted</th></tr>
     ${row('A', res.A)}${res.B ? row('B', res.B) : ''}</table>
-    <p style="font-size:9pt">Positions are measured from the grip center like the PAP (inches over along the midline, then up/down). Surface: ${surfaceRec(res.A.s, state.ball).note}</p>
+    <p style="font-size:9pt">Positions are measured from the grip center like the PAP (inches over along the midline, then up/down). Surface: ${surfaceRec(res.A.s, state.ball, state.lane.vol).note}</p>
     ${warns.length ? `<h2>Notes for the driller</h2><ul>${warns.map(w => `<li>${w}</li>`).join('')}</ul>` : ''}
     <div class="imgs">${imgs.map(s => `<img src="${s}">`).join('')}</div>
     <p style="font-size:8.5pt;color:#555">${madeWith()}. Predictions are a model. Confirm the PAP and fit in person, and check the manufacturer’s layout chart for this ball.</p>`;
