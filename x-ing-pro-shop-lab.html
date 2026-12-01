@@ -630,7 +630,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <label class="f"><span>Core</span><select id="core"><option value="asym">Asymmetric</option><option value="sym">Symmetric</option></select></label>
         <label class="f"><span>Cover</span><select id="cover"><option value="solid">Solid reactive</option><option value="hybrid">Hybrid reactive</option><option value="pearl">Pearl reactive</option><option value="urethane">Urethane</option><option value="plastic">Plastic</option></select></label>
         <label class="f adv" title="How fast the cover soaks up the oil it picks up. USBC times one drop of oil on the cover: new balls must take at least 2:15, and 90 min or longer counts as slow. Auto uses the usual rate for the cover type."><span>Oil absorption</span><select id="absorb"><option value="">Auto (from cover)</option><option value="fast">Fast</option><option value="med">Medium</option><option value="slow">Slow</option></select></label>
-        <label class="f adv" title="The oil the maker recommends the ball for (its spec sheet). It rates the whole ball, so the sim only gives the cover extra grip when the maker rates it heavier than its core and surface explain (less grip when lighter). Auto uses the ball list; a ball with no rating counts as Medium."><span>Oil (maker)</span><select id="oilLvl"><option value="">Auto (ball list, else Medium)</option><option value="5">Heavy</option><option value="4">Medium-heavy</option><option value="3">Medium</option><option value="2">Medium-light</option><option value="1">Light</option></select></label>
+        <label class="f adv" title="The oil the maker recommends the ball for (its spec sheet). It sets the ball's strength tier: each level up gives more grip in the oil and on the backend. Auto uses the ball list; a ball with no rating counts as Medium."><span>Oil (maker)</span><select id="oilLvl"><option value="">Auto (ball list, else Medium)</option><option value="5">Heavy</option><option value="4">Medium-heavy</option><option value="3">Medium</option><option value="2">Medium-light</option><option value="1">Light</option></select></label>
         <label class="f adv" title="Games bowled since the cover was last resurfaced or had the oil extracted. Oil soaks in over time and the cover loses grip, faster on a fast-absorbing cover. 0 = fresh."><span>Games since resurface</span><input id="wearGames" type="number" min="0" step="1" value="0"></label>
         <label class="f adv"><span>RG</span><input id="rg" type="number" step="0.001"></label>
         <label class="f adv"><span>Differential</span><input id="diff" type="number" step="0.001"></label>
@@ -930,7 +930,7 @@ const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 import { store, cloud, customers, jobs, brand, catalog, ballAdmin } from './js/cloud.js'; // per-user storage (Supabase) with a localStorage cache; guests keep plain localStorage
 import * as SW from './js/shopwork.js'; // work board, weekly summary and hand marks logic (no DOM)
-import { OIL_LEVEL, OIL_WORDS, OIL_SHORT, fitOil, coverStep } from './js/oil-level.js'; // maker oil level per ball; cover strength derived from it
+import { OIL_LEVEL, OIL_WORDS, OIL_SHORT, coverStep } from './js/oil-level.js'; // maker oil level per ball; cover strength derived from it
 import * as BL from './js/bowler.js'; // ball care, games and spares, next ball, event bag (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
@@ -1088,19 +1088,16 @@ const GRIT = { '360': 1.35, '500': 1.3, '1000': 1.18, '1500': 1.1, '2000': 1.0, 
 const GRIT_ROUGH = { '360': .85, '500': .8, '1000': .7, '1500': .62, '2000': .55, '3000': .45, '4000': .38, '1500p': .25, 'polish': .14 };
 // Same resin: solid grips more than hybrid, hybrid more than pearl, in the oil and on the dry (mica in a pearl lowers
 // friction everywhere; user chose the book's way 2026-12-01). Pearls still skid longer and turn harder off the oil.
-/* Cover strength from the maker's oil level (js/oil-level.js): the cover chemistry inside one cover type ("Bowling
-   Beyond the Basics": cover is by far the biggest factor). The level rates the whole ball, so OIL_FIT (fitted over the
-   built-in list's box specs) says what level the core and surface alone explain, and only the rest -- the cover step,
-   in levels, +-2 -- scales oil grip by CR_OIL and dry grip by CR_DRY per level. A ball the specs fully explain, or
-   with no level, keeps the plain cover-type numbers. A ball's own pick (Advanced, or saved with an arsenal ball) wins,
-   else the list's level found by name; the box specs come from the list ball, so resurfacing doesn't change the cover. */
-const CR_OIL = 0.10, CR_DRY = 0.03;
-const boxSpecs = b => ({ cover: b.cover, gritMult: GRIT[b.grit] ?? 1, rg: +b.rg, diff: +b.diff, mb: +b.intdiff || 0 });
-const OIL_FIT = fitOil(DB_BALLS.filter(b => b.oil && b.cover !== 'plastic').map(b => ({ ...boxSpecs(b), lvl: b.oil })));
+/* Ball tier from the maker's oil level (js/oil-level.js), used directly (user's choice 2026-12-01): the cover step,
+   in levels from Medium (-2 Light .. +2 Heavy), scales oil grip by CR_OIL and dry grip by CR_DRY per level. A ball with
+   no level counts as Medium. A ball's own pick (Advanced, or saved with an arsenal ball) wins, else the list's level
+   found by name. Calibrated 2026-12-01 to the user's house-shot ladder (Light about half the hook of Heavy for the same
+   bowler; Heavy reads the midlane at ~30-36 ft): mostly backend grip, a little earlier read in the oil. */
+const CR_OIL = 0.05, CR_DRY = 0.3;
 const DB_BY_NAME = new Map(DB_BALLS.map(b => [`${b.brand} ${b.name}`.toLowerCase(), b]));
 const listBall = b => b.info ? b : DB_BY_NAME.get(String(b.name || '').toLowerCase().trim());
 const oilOf = b => b.cover === 'plastic' ? 0 : +b.oil >= 1 && +b.oil <= 5 ? Math.round(+b.oil) : listBall(b)?.oil || 0; // 0 = no maker level
-const coverStepOf = b => b.cover === 'plastic' ? 0 : coverStep(oilOf(b), boxSpecs(listBall(b) || b), OIL_FIT);
+const coverStepOf = b => b.cover === 'plastic' ? 0 : coverStep(oilOf(b));
 const COVER = { solid: { oil: 1.15, dry: 1.12 }, hybrid: { oil: 1.0, dry: 1.08 }, pearl: { oil: 0.8, dry: 1.05 }, urethane: { oil: 1.35, dry: 0.7 }, plastic: { oil: 0.55, dry: 0.35 } };
 
 /* ==================== engine ==================== */
@@ -1496,10 +1493,12 @@ function laneOilUL(lane, y, b) { // µL per board-foot at a spot (Kegel patterns
   if (lane.cond === 'trans' && y > 18 && y < lane.len && b >= 5 && b <= 15) v *= lane.hand === 'L' ? 0.85 : 0.45;
   return v;
 }
+/* 1 µL per board-foot ≈ 4.8 oil units (1 unit = 1 millionth of an inch of film); a few units already lubricate, so
+   coverage rises quickly: ~1 µL/ft (~5 units) covers about two thirds of the contact. Was 3 µL/ft until 2026-12-01:
+   the thin oil at the edge of a house shot then counted as mostly dry and every ball hooked by ~28 ft. */
+const OIL_UL = 1;
 function laneOil(lane, y, b) { // relative oil coverage 0..1
-  // 1 µL per board-foot ≈ 4.8 oil units (1 unit = 1 millionth of an inch of film); a few units already lubricate,
-  // so coverage rises quickly: ~3 µL/ft (~15 units) covers about two thirds of the contact
-  if (lane.grid) { const ul = laneOilUL(lane, y, b); return 1 - Math.exp(-ul / 3); }
+  if (lane.grid) { const ul = laneOilUL(lane, y, b); return 1 - Math.exp(-ul / OIL_UL); }
   if (y > lane.len + 1) return 0;
   let o = y < lane.len - 3 ? 1 : clamp((lane.len + 1 - y) / 4, 0, 1);
   const edge = Math.min(b, 40 - b);
@@ -1511,7 +1510,7 @@ function laneOil(lane, y, b) { // relative oil coverage 0..1
 /* ---------- rigid-body physics ----------
    Model (after Hopkins & Patterson 1977, Frohlich 2004, Ji et al. 2022):
    - Coulomb friction at a single contact point; friction opposes the contact-point slip velocity.
-   - Lane friction: oiled ~0.04, dry ~0.20 (Banerjee 2014 via Ji et al.), scaled by cover type and surface grit.
+   - Lane friction: oiled ~0.01-0.04 (0.02 used), dry ~0.20 (Banerjee 2014 via Ji et al.), scaled by cover type and grit.
    - The ball is a rigid body with principal moments from RG / differential / intermediate differential,
      oriented by the actual layout (pin = low-RG axis, PSA = high-RG axis). Angular momentum is integrated
      in the lane frame (dL/dt = r x F) and the ball's orientation is integrated from omega = I_world^-1 L,
@@ -1722,13 +1721,16 @@ function dualTiming(L, core, drilledInt) {
   const da = clamp(L.da, 10, 90), val = clamp(L.val, 20, 70), sN = (95 - clamp(da + val, 30, 160)) / 65, rN = (da - val) / (da + val);
   return { oil: 1 + w * DA_SUM * sN, pre: 1 - w * DA_RATIO_PRE * rN, rev: Math.max(0.2, 1 + w * DA_RATIO_REV * rN) };
 }
+// base friction in the oil / on dry boards. Dry is the clean-lane value; oil sits at the low end of the published
+// 0.01-0.04 range (was 0.04 until 2026-12-01): at 0.04 the ball spent its slip in the heads and rolled out flat (2-3 deg)
+const MU_OIL = 0.02, MU_DRY = 0.20;
 function makeFriction(lane, ball, L, spec) {
   const g = GRIT[ball.grit] || 1, cov = COVER[ball.cover] || COVER.solid;
   const da = dualTiming(L, ball.core, spec?.intdiff);
   // calibOil: oil friction from a calibration shot that also gave the pin hit (1 = physics default)
   const absorb = (COVER_OIL[ball.cover] || COVER_OIL.solid).absorb * ABSORB_RATE[absorbOf(ball)] / ABSORB_RATE[absorbAuto(ball.cover)], wear = coverWear(ball, absorb);
   const cr = coverStepOf(ball); // cover strength in oil levels beyond what the core and surface explain
-  const muO = 0.04 * cov.oil * (1 + CR_OIL * cr) * da.oil * wear * (lane.calibOil || 1), muD = 0.20 * cov.dry * (1 + CR_DRY * cr) * wear * (1 - (g - 1) * 0.15) * (lane.calib || 1);
+  const muO = MU_OIL * cov.oil * (1 + CR_OIL * cr) * da.oil * wear * (lane.calibOil || 1), muD = MU_DRY * cov.dry * (1 + CR_DRY * cr) * wear * (1 - (g - 1) * 0.15) * (lane.calib || 1);
   return {
     muO: muO * g, muD, absorb, wear, trackPen: TRACK_PEN, pre: da.pre, rev: da.rev,
     // oil film is thickest in the heads and thins toward the end of the pattern, so friction in the oil rises downlane
@@ -3485,7 +3487,7 @@ function renderBallSpecs(b, wt) {
       ${row('Ball', `<b>${b.brand && b.brand !== TYPES && b.brand !== MINE ? b.brand + ' ' : ''}${b.name}</b>`)}
       ${x ? row('Coverstock', `${x.cv} <span class="hint">(${x.ct})</span>`) : row('Cover', b.cover)}
       ${row('Oil absorption', b.absorb ? ABSORB_LABEL[b.absorb] : `${ABSORB_LABEL[absorbAuto(b.cover)]} <span class="hint">(usual for the cover type)</span>`)}
-      ${b.cover === 'plastic' ? '' : row('Oil (maker)', b.oil ? `${OIL_WORDS[b.oil]} <span class="hint">(${x?.olw ? `“${escH(x.olw)}” · ` : ''}${escH((x?.ols || 'your entry').split(':')[0])})</span>${(s => Math.abs(s) >= 0.5 ? `<br><span class="hint">cover grips ${s > 0 ? 'more' : 'less'} than its core and surface explain</span>` : '')(coverStepOf(b))}` : 'Medium <span class="hint">(no maker rating found yet)</span>')}
+      ${b.cover === 'plastic' ? '' : row('Oil (maker)', b.oil ? `${OIL_WORDS[b.oil]} <span class="hint">(${x?.olw ? `“${escH(x.olw)}” · ` : ''}${escH((x?.ols || 'your entry').split(':')[0])})</span>` : 'Medium <span class="hint">(no maker rating found yet)</span>')}
       ${x ? row('Core', `${x.k} <span class="hint">(${x.s === 'asym' ? 'asymmetric' : 'symmetric'})</span>`) : row('Core', b.core === 'asym' ? 'asymmetric' : 'symmetric')}
       ${x ? row('Box finish', x.f) : ''}
       ${x ? row('Released', `${x.d}${x.i ? ' · international release' : ' · US release'}${x.x ? ' · <b>discontinued</b>' : ''}`) : ''}
@@ -4772,6 +4774,8 @@ $('arsTable').addEventListener('click', e => {
 
 /* coverage: every ball simulated for the current bowler on the current pattern, same laydown */
 function quickMotion(state, ball, L0) {
+  // list and saved arsenal balls keep pin-to-PSA as typed ("6 3/4"); as text it made every asymmetric ball's path empty
+  ball = { ...ball, pin2psa: clamp(parseIn(ball.pin2psa) || 6.75, 1, 6.75) };
   const L = resolveLayout({ ...L0, sys: 'dual' }, ball), geo = placeAll(state.b, ball, state.grip, L);
   const tilt = estTilt(state.b), rot = estRot(state.b), spec = drilledSpecs(ball, L, geo);
   const th = tilt.v * D2R, ph = rot.v * D2R, axis = [-Math.cos(th) * Math.cos(ph), -Math.cos(th) * Math.sin(ph), Math.sin(th)];

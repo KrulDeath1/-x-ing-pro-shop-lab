@@ -2,10 +2,8 @@
    OIL_LEVEL: "brand|name" (lower case) -> [level, maker's wording, source]. Level = the maker's recommended oil volume /
    lane condition: 5 Heavy, 4 Medium-heavy, 3 Medium, 2 Medium-light, 1 Light; a range is rounded to its middle, and a
    range over two neighbouring levels toward Medium. Researched 2026-12-01; a ball not listed counts as Medium.
-   The oil level rates the whole ball (cover + core + box finish), and the sim already models the core (RG / diff /
-   int. diff) and the surface (grit). So the level the ball's box specs would explain is fitted over the whole list
-   (fitOil) and only what's left over (coverStep) changes cover grip: a ball the maker rates heavier than its specs
-   explain has a stronger cover, one rated lighter a weaker cover. */
+   The level sets the ball's tier directly (user's choice 2026-12-01: subtracting what the box specs explain left the
+   tiers flat): coverStep = level - 3, so Medium is the baseline. The specs still spread balls within a tier. */
 export const OIL_LEVEL = {
   "900 global|altered reality": [4,"Medium to Heavy Oil","bowling.com spec: Recommended Lane Condition Medium to Heavy Oil"],
   "900 global|cove": [4,"Medium-Heavy Oil","bowling.com spec: Recommended Lane Condition Medium-Heavy Oil"],
@@ -520,30 +518,8 @@ export const OIL_LEVEL = {
 };
 export const OIL_WORDS = { 5: 'Heavy', 4: 'Medium-heavy', 3: 'Medium', 2: 'Medium-light', 1: 'Light' };
 export const OIL_SHORT = { 5: 'H', 4: 'MH', 3: 'M', 2: 'ML', 1: 'L' };
-export const STEP_MAX = 2; // cover step is clamped to +-2 levels
-
-// what the sim knows about a ball's box specs: cover type (urethane = baseline), grit multiplier, RG, diff, int. diff
-const feats = s => [1, +(s.cover === 'solid'), +(s.cover === 'hybrid'), +(s.cover === 'pearl'), +s.gritMult || 1, +s.rg || 2.52, +s.diff || 0, +s.mb || 0];
-
-/** least squares fit of level ~ box specs; rows [{ cover, gritMult, rg, diff, mb, lvl }] -> coefficients */
-export function fitOil(rows) {
-  const X = rows.map(feats), n = X[0]?.length || 8, A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
-  X.forEach((x, k) => { for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += x[i] * x[j]; A[i][n] += x[i] * rows[k].lvl; } });
-  for (let i = 1; i < n; i++) if (Math.abs(A[i][i]) < 1e-12) A[i][i] = 1; // a feature no row has (e.g. no urethane rated) gets coefficient 0
-  for (let c = 0; c < n; c++) { // Gauss-Jordan with partial pivoting
-    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
-    [A[c], A[p]] = [A[p], A[c]];
-    for (let r = 0; r < n; r++) if (r !== c && A[c][c]) { const f = A[r][c] / A[c][c]; for (let j = c; j <= n; j++) A[r][j] -= f * A[c][j]; }
-  }
-  return A.map((r, i) => r[n] / r[i]);
-}
-/** the oil level the box specs alone would explain */
-export const expectedOil = (coef, s) => feats(s).reduce((t, v, i) => t + v * coef[i], 0);
-/** cover strength in levels: maker's level minus what the specs explain, clamped; 0 for an unrated ball */
-export function coverStep(lvl, s, coef) {
-  if (!(lvl >= 1 && lvl <= 5) || !coef) return 0;
-  return Math.max(-STEP_MAX, Math.min(STEP_MAX, lvl - expectedOil(coef, s)));
-}
+/** cover strength in levels from Medium (-2 Light .. +2 Heavy); 0 for an unrated ball (counts as Medium) */
+export const coverStep = lvl => lvl >= 1 && lvl <= 5 ? Math.round(lvl) - 3 : 0;
 
 
 /* No maker oil level found (count as Medium, 39, 2026-12-01):
