@@ -4724,42 +4724,62 @@ function leaveInfo(pins) {
   return p.length === 1 ? { name: name + ' pin', kind: 'single' } : { name, kind: 'spare' };
 }
 /* What a leave says about the hit (righty numbering; a lefty's pins are mirrored first, so their 7 reads like a 10).
-   From the usual coaching reads (bowl.com in-game adjustments, Bowling This Month, MDM coaching on 10/7 pins):
-   - 4, 7, 4-7, 4-6 and big splits: high; light 10, 9, 3-10, 6-10: light; headpin standing: missed it (light or crossed over)
-   - a solid / ringing 10 or 7 on a pocket hit: the line is fine (a carry / entry-angle problem, don't move)
-   - 2, 5, 8, 2-8, the 2-4-5-8 bucket: weak hit, ball deflected (energy / angle, not the line)
-   hit = the board at the headpin this implies (pocket 17.5); it feeds the calibration when "Hit at pins" is blank. */
+   Reads from frame-by-frame video of pocket-area shots plus a 1400-shot pin-carry study; the pocket is board 17.5:
+   - pins left standing almost always means the ball missed the pocket; fix WHERE it hits, not how
+   - 10 pin, ringing or flat: both light (ringing ~16.5, flat ~16); a pocket hit leaves a 10 only ~5% of the time
+   - 7, 7-10, the 5 and splits with the 5: light (~15.75-16); a lone 7 can also come from a high flush hit (~18)
+   - 8 and 8-10: usually a board light (~16.5); a lone 8 can be a pocket hit with a bad break
+   - 9: most often a dead-flush pocket hit (bad break); 9 off a high hit (~19, the 4 falls late), 4-9, 9-10: high
+   - lone 4 and 4-10: mostly a high-flush hit at the pocket's edge (~18, bad break); 5-8, 5-8-10: light (~16.5-17)
+   - 2-10, 2-8-10, 2-4-8-10, 2-7-10: the ball hit behind the headpin (the real "1-3 hit", ~14): far light
+   pinType = the bowler's pick for a lone 10/7/8/9 ('ringing', 'flat', 'pocket', 'light', 'high'; old 'solid'/'off' too).
+   hit = the board at the headpin this implies; it feeds the calibration when "Hit at pins" is blank. */
 function leaveRead(pins, hand, pinType) {
   const M = { 1: 1, 2: 3, 3: 2, 4: 6, 5: 5, 6: 4, 7: 10, 8: 9, 9: 8, 10: 7 };
   const q = new Set([...pins].map(p => hand === 'L' ? M[p] : +p)), has = p => q.has(p);
   const only = a => q.size === a.length && a.every(has), within = a => [...q].every(p => a.includes(p));
-  const nm = leaveInfo(pins).name.replace(' pin', '');
+  const nm = leaveInfo(pins).name.replace(' pin', ''), t = pinType;
   if (!q.size) return { cls: 'strike', hit: 17.5, label: 'Strike' };
   if (has(1)) {
     const lft = [2, 4, 7, 8].filter(has).length, rgt = [3, 6, 9, 10].filter(has).length;
     return lft >= rgt ? { cls: 'vlight', hit: 14.5, label: 'Missed the headpin light' } : { cls: 'brooklyn', hit: 22, label: 'Crossed over (Brooklyn)' };
   }
-  if (only([10])) return pinType === 'solid' ? { cls: 'pocket', hit: 17.6, label: `Solid (ringing) ${nm}` } : pinType === 'off' ? { cls: 'light', hit: 16.6, label: `Light ${nm}` } : { cls: 'unknown', hit: null, label: `${nm} pin — solid or light?` };
-  if (only([7])) return pinType === 'solid' ? { cls: 'pocket', hit: 17.6, label: `Solid ${nm}` } : pinType === 'off' ? { cls: 'high', hit: 18.8, label: `High ${nm}` } : { cls: 'unknown', hit: null, label: `${nm} pin — solid or high?` };
+  if (only([10])) return t === 'pocket' ? { cls: 'pocket', hit: 17.5, label: `${nm} pin on a pocket hit (bad break)` }
+    : t === 'flat' || t === 'off' ? { cls: 'light', hit: 16, label: `Flat ${nm} (about 1½ boards light)` }
+    : { cls: 'light', hit: 16.5, label: `${t === 'ringing' || t === 'solid' ? 'Ringing ' : ''}${nm} pin (about a board light)` };
+  if (only([7])) return t === 'pocket' || t === 'high' || t === 'solid' || t === 'off' ? { cls: 'pocket', hit: 18, label: `${nm} pin on a high pocket hit (bad break)` } : { cls: 'light', hit: 15.75, label: `${nm} pin (about 2 boards light)` };
+  if (only([7, 10])) return { cls: 'light', hit: 15.75, label: `${nm} split (about 2 boards light)` };
+  if (has(5) && within([4, 5, 7, 10])) return { cls: 'light', hit: 16, label: `${nm}${q.size > 1 ? '' : ' pin'} (about 1½ boards light)` };
+  if (only([8])) return t === 'pocket' ? { cls: 'pocket', hit: 17.5, label: `${nm} pin on a pocket hit (bad break)` } : { cls: 'light', hit: 16.5, label: `${nm} pin (about a board light)` };
+  if (only([8, 10])) return { cls: 'light', hit: 16.5, label: `${nm} split (about a board light)` };
+  if (only([9])) return t === 'high' ? { cls: 'high', hit: 19, label: `${nm} pin off a high hit` } : { cls: 'pocket', hit: 17.5, label: `${nm} pin on a pocket hit (bad break)` };
+  if (has(9) && within([4, 7, 9, 10])) return { cls: 'high', hit: 19, label: `${nm} (high hit)` };
+  if (only([4])) return t === 'high' ? { cls: 'high', hit: 19, label: `${nm} pin off a high hit` } : { cls: 'pocket', hit: 18, label: `${nm} pin on a high pocket hit (bad break)` };
+  if (only([4, 10])) return { cls: 'pocket', hit: 18, label: `${nm} split on a high pocket hit (bad break)` };
+  if (only([5, 8])) return { cls: 'light', hit: 16.5, label: `${nm} (about a board light)` };
+  if (only([5, 8, 10])) return { cls: 'light', hit: 16.75, label: `${nm} (about a board light)` };
+  if (has(2) && has(10)) return { cls: 'vlight', hit: 14, label: `${nm} (hit behind the headpin, about 3½ boards light)` };
   if ([2, 5, 8].some(has) && within([2, 4, 5, 8])) return { cls: 'weak', hit: 17.0, label: 'Weak hit (ball deflected)' };
   if (has(4) && has(6)) return { cls: 'high', hit: 20, label: 'Nose hit (big split)' };
-  if (only([7, 10])) return { cls: 'high', hit: 19.5, label: 'High (7-10 split)' };
   if (has(4) || (has(7) && !has(10))) return { cls: 'high', hit: 19, label: 'High hit' };
   if (within([3, 6, 9, 10])) return { cls: 'light', hit: 16.3, label: 'Light hit' };
   return { cls: 'spare', hit: null, label: 'Mixed leave' };
 }
-// the usual move for that read; "inside" = toward the middle of the lane (left for a righty, right for a lefty)
+// the usual move for that read, sized by how far off the hit was; "inside" = toward the middle of the lane
+// (left for a righty, right for a lefty). Small misses get small moves: same target, same ball.
 function leaveMove(rd, hand) {
   const inn = hand === 'L' ? 'right' : 'left', out = hand === 'L' ? 'left' : 'right';
+  const off = rd.hit == null ? 0 : Math.abs(rd.hit - 17.5);
+  if (rd.cls === 'light' && off <= 1) return `About a board light: move your feet ½ board ${out}, same target, same ball (or move feet and target 1 board ${out}).`;
+  if (rd.cls === 'light') return `About ${off < 1.7 ? '1½' : '2'} boards light: move your feet and target 1 board ${out}, same ball.`;
+  if (rd.cls === 'high' && off <= 1.5) return `About ${off <= 1 ? 'a board' : '1½ boards'} high: move your feet 1–2 boards ${inn}, same target, same ball.`;
   return ({
     strike: 'Strike — repeat it.',
-    pocket: 'Good pocket hit: the line is fine, don’t move. Corner-pin carry is about entry angle and speed, not the line.',
+    pocket: 'Pocket hit, bad break: stay put and repeat the shot. If you’re not sure it was the pocket, treat it as light.',
     high: `High: move your feet 2 ${inn} and your eyes 1 ${inn} (or a touch more speed / a weaker ball).`,
     brooklyn: `Way high: move your feet 3–4 ${inn} and your eyes 2 ${inn}, or change to a weaker ball.`,
-    light: `Light: move your feet 2 ${out} and your eyes 1 ${out} (or a touch less speed / a stronger ball).`,
     vlight: `Very light: move your feet 3–4 ${out} and your eyes 2 ${out}, or change to a stronger ball.`,
     weak: `Weak hit (ball deflecting): not a line problem — more entry angle or energy: a stronger surface, a little less speed, or move ${inn} and open the angle.`,
-    unknown: 'Pick whether that pin was solid or off the pocket to get a move.',
     spare: '',
   })[rd.cls] || '';
 }
@@ -4769,15 +4789,23 @@ let shotPins = new Set();
 function renderDeck() {
   $('pinDeck').innerHTML = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]].map(r => `<div class="prow">${r.map(p => `<button type="button" data-pin="${p}" class="${shotPins.has(p) ? 'up' : ''}" aria-pressed="${shotPins.has(p)}">${p}</button>`).join('')}</div>`).join('');
 }
-// a lone corner pin (the 10 or 7 for a righty) can be a solid pocket hit or an off-pocket one: ask which
+// a lone 10, 7, 8 or 9 (righty numbering; mirrored for a lefty) can come from different hits: ask which.
+// The first option is the most likely read, so leaving it unpicked gives the same answer.
+const PIN_TYPES = {
+  10: [['ringing', 'Ringing (the 6 flew round it)'], ['flat', 'Flat (the 6 lay down in front)'], ['pocket', 'Sure it hit the pocket']],
+  7: [['light', 'Came in light'], ['high', 'High pocket hit (ball on the headpin’s left side)']],
+  8: [['light', 'Came in light (2 pin went straight back)'], ['pocket', 'Sure it hit the pocket']],
+  9: [['pocket', 'Pocket hit'], ['high', 'High (4 pin fell late)']],
+  4: [['pocket', 'Pocket hit (ball’s edge even with the headpin’s)'], ['high', 'High (ball covered the headpin’s left edge)']],
+};
 function pinTypeUI() {
   const hand = $('hand').value, ps = [...shotPins], one = ps.length === 1 ? ps[0] : 0;
-  const corner = one === 10 || one === 7, light = (one === 10) !== (hand === 'L');   // righty 10 / lefty 7 = the "light" corner
-  $('pinTypeBox').classList.toggle('hidden', !corner);
-  if (corner) {
-    const sel = $('pinType'), v = sel.value;
-    sel.innerHTML = `<option value="">— which? —</option><option value="solid">Solid / ringing (good pocket hit)</option><option value="off">${light ? 'Light (came in light)' : 'High (came in high)'}</option>`;
-    sel.value = v; $('pinTypeLbl').textContent = `That ${one} pin was`;
+  const M = { 4: 6, 6: 4, 7: 10, 8: 9, 9: 8, 10: 7 }, opts = PIN_TYPES[hand === 'L' ? M[one] : one];
+  $('pinTypeBox').classList.toggle('hidden', !opts);
+  if (opts) {
+    const sel = $('pinType'), keep = sel.dataset.pin === `${hand}${one}` ? sel.value : null;   // a new pin starts on its likeliest read
+    sel.innerHTML = opts.map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+    sel.value = keep || opts[0][0]; sel.dataset.pin = `${hand}${one}`; $('pinTypeLbl').textContent = `That ${one} pin was`;
   }
 }
 $('pinDeck').addEventListener('click', e => { const p = +e.target.dataset.pin; if (!p) return; shotPins.has(p) ? shotPins.delete(p) : shotPins.add(p); renderDeck(); pinTypeUI(); });
