@@ -1103,7 +1103,9 @@ function recommend(b, lane, ball) {
   else if (rot.v < 30) { adj += 0.5; why.push('Low axis rotation (forward roll) reads early, so the layout adds length.'); }
   if (lane.vol === 'heavy' || lane.len >= 44) { adj -= 1; why.push('Heavy / long oil, so the layout reads earlier.'); }
   else if (lane.vol === 'light' || lane.len <= 37) { adj += 1; why.push('Light / short oil, so the layout adds length.'); }
-  if (lane.cond === 'trans') { adj += 0.5; why.push('Transitioned lanes, so the layout goes a bit longer.'); }
+  // the lefty side breaks down far less (laneOil keeps 85% of its oil), so no length step for a lefty
+  if (lane.cond === 'trans' && b.hand === 'L') why.push('Transitioned lanes, but few lefties on a pair keep your side close to fresh, so no change for that.');
+  else if (lane.cond === 'trans') { adj += 0.5; why.push('Transitioned lanes, so the layout goes a bit longer.'); }
   if (ball.core === 'asym' && ball.diff >= 0.05 && b.revs >= 350) { adj += 0.5; why.push('Strong asymmetric ball with high revs, so one notch more control.'); }
   if ((ball.cover === 'urethane' || ball.cover === 'plastic') && b.revs < 300) { adj -= 0.5; }
   if (b.goal === 'hook') { adj -= 1; why.push('Goal: more hook.'); }
