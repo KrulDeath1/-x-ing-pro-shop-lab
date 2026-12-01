@@ -25,7 +25,7 @@ const crops = {
   // (DA 55° vs 65°, pin-to-PAP 3 1/2" vs 5", VAL 45° vs 55°)
   'compare-crop': { src: 'compare-balls.png', pad: 0, rects: [[240, 20, 580, 240], [1230, 20, 580, 240]] },
   // the shot log, narrow: the pin deck to tap, then the log's last shots and strike rate
-  'log-crop': { src: 'log-a-shot.png', pad: 0, rects: [[0, 112, 410, 420], [0, 742, 410, 146]] },
+  'log-crop': { src: 'log-a-shot.png', pad: 0, rects: [[0, 200, 410, 420], [0, 682, 410, 146]] },
   // the coverage chart around the three balls (40 to 44 ft), so the points and their names stay whole
   'coverage-crop': { src: 'coverage.png', pad: 0, rects: [[560, 140, 640, 500]] },
   // the worked example, step 1: the bowler's numbers (name to rev rate), no hints or calculators
