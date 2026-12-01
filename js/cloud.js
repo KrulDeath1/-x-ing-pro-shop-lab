@@ -123,15 +123,17 @@ if (user) {
    Table public.balls: everyone reads, only an admin writes (enforced by the database). Loaded before the app starts
    and cached on this device, so the list still works offline. */
 const CATALOG_CACHE = 'xing.catalogCache';
-// oil_absorb comes from migration 20261112_ball_oil_absorb; until that's applied the read falls back to the old columns
+// oil_absorb / cover_rating come from migrations 20261112_ball_oil_absorb / 20261201_ball_cover_rating; until those are
+// applied the read falls back to fewer columns
 const BALL_COLS_OLD = 'id,brand,name,rg,diff,mb_diff,coverstock,cover_type,core,core_type,finish,weights,released,discontinued,updated_at';
-let BALL_COLS = BALL_COLS_OLD + ',oil_absorb';
+const BALL_COLS_TRY = [BALL_COLS_OLD + ',oil_absorb,cover_rating', BALL_COLS_OLD + ',oil_absorb', BALL_COLS_OLD];
+let BALL_COLS = BALL_COLS_TRY[0];
 export let catalog = parse(ls.get(CATALOG_CACHE), []);
 if (sb) {
   try {
     const get = () => withTimeout(sb.from('balls').select(BALL_COLS).order('brand').order('name'), 6000);
     let { data, error } = await get();
-    if (error?.code === '42703') { BALL_COLS = BALL_COLS_OLD; ({ data, error } = await get()); } // column not there yet
+    for (let i = 1; error?.code === '42703' && i < BALL_COLS_TRY.length; i++) { BALL_COLS = BALL_COLS_TRY[i]; ({ data, error } = await get()); } // column not there yet
     if (error) throw error;
     catalog = data; ls.set(CATALOG_CACHE, JSON.stringify(data));
   } catch (e) { console.warn('[cloud] ball catalog not loaded, using this device’s copy', e?.message || e); }
@@ -143,7 +145,7 @@ export const ballAdmin = {
   async save(row) {
     if (!sb || !user) throw new Error('Sign in first.');
     try {
-      if (!BALL_COLS.includes('oil_absorb')) delete row.oil_absorb; // database not migrated yet
+      for (const c of ['oil_absorb', 'cover_rating']) if (!BALL_COLS.includes(c)) delete row[c]; // database not migrated yet
       const q = row.id ? sb.from('balls').update(row).eq('id', row.id) : sb.from('balls').insert(row);
       const { data, error } = await withTimeout(q.select(BALL_COLS).single(), 10000); if (error) throw error;
       catalog = [...catalog.filter(b => b.id !== data.id), data]; ls.set(CATALOG_CACHE, JSON.stringify(catalog)); return data;

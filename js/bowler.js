@@ -33,12 +33,15 @@ export function addFit(p, { date, reason, fit }) { p.fitHistory = [...(p.fitHist
 
 /* ---------- E: next-ball suggestion ----------
    A ball's strength on one scale, in the order that matters for ball path: cover chemistry >> RG >> surface >>
-   differential (flare adds little). gritMult = the page's GRIT multiplier for the ball's surface (2000 = 1). */
+   differential (flare adds little). gritMult = the page's GRIT multiplier for the ball's surface (2000 = 1).
+   ball.cr = cover strength 1-5 inside the cover type (the maker's line tier; unrated = 3): half a cover type per 2 steps. */
 const COVER_TIER = { solid: 3, hybrid: 2.4, pearl: 1.8, urethane: 0.8, plastic: 0 };
 export function strength(ball, gritMult = 1) {
-  return (COVER_TIER[ball.cover] ?? 2) + (2.56 - (+ball.rg || 2.52)) * 10 + (gritMult - 1) * 2.5 + (+ball.diff || 0) * 10;
+  const cr = +ball.cr >= 1 && +ball.cr <= 5 ? +ball.cr : 3;
+  return (COVER_TIER[ball.cover] ?? 2) + (cr - 3) * 0.15 + (2.56 - (+ball.rg || 2.52)) * 10 + (gritMult - 1) * 2.5 + (+ball.diff || 0) * 10;
 }
-export const STRENGTH_RANGE = [1.2, 4.6]; // weakest reactive (polished pearl, high RG) to strongest (sanded solid, low RG)
+// weakest reactive (entry polished pearl, high RG) to strongest (flagship sanded solid, low RG)
+export const STRENGTH_RANGE = [0.9, 4.9];
 /** the middle of the biggest gap the bag leaves on the strength scale (ends of the range count as edges) */
 export function gapTarget(bag) {
   const xs = [...bag].filter(isFinite).sort((a, b) => a - b), [lo, hi] = STRENGTH_RANGE;
