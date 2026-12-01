@@ -49,8 +49,22 @@ it('lefties are mirrored', () => {
   assert.deepEqual(read([10], null, 'L'), ['light', 15.75]);
 });
 it('small misses get small moves', () => {
-  assert.match(leaveMove(leaveRead([10], 'R', 'ringing'), 'R'), /feet ½ board right/);
-  assert.match(leaveMove(leaveRead([7, 10], 'R'), 'R'), /2 boards light: move your feet and target 1 board right/);
+  assert.match(leaveMove(leaveRead([10], 'R', 'ringing'), 'R'), /1-and-1 right \(or just ½ board right/);
+  assert.match(leaveMove(leaveRead([7, 10], 'R'), 'R'), /2 boards light.*2-and-2 right/);
   assert.match(leaveMove(leaveRead([4], 'R'), 'R'), /stay put/);
   assert.match(leaveMove(leaveRead([9], 'R', 'pocket'), 'R'), /stay put/);
+});
+it('light early = carry down (move out), light late = roll out (move in), fresh sport = change the ball not the line', () => {
+  const ten = leaveRead([10], 'R', 'ringing'), fresh = { shape: 'house', cond: 'fresh' };
+  assert.match(leaveMove(ten, 'R', fresh), /carry down.*1-and-1 right/);
+  assert.match(leaveMove(ten, 'R', { shape: 'house', cond: 'trans' }), /roll out.*move left, 1-and-1/);
+  assert.match(leaveMove(leaveRead([2, 10], 'R'), 'R', { shape: 'house', cond: 'trans' }), /5-and-5/);
+  assert.match(leaveMove(ten, 'R', { shape: 'sport', cond: 'fresh' }), /stronger ball/);
+  assert.match(leaveMove(ten, 'L', fresh), /1-and-1 left/);   // lefty mirrored
+});
+it('high: speed, tilt or loft before a move; sport moves are parallel', () => {
+  const hi = leaveRead([4, 6], 'R');
+  assert.match(leaveMove(hi, 'R', { shape: 'house' }), /more speed.*2-and-1 or 3-and-2 left/);
+  assert.match(leaveMove(hi, 'R', { shape: 'sport', cond: 'fresh' }), /2-and-2 right/);
+  assert.match(leaveMove(hi, 'R', { shape: 'sport', cond: 'trans' }), /2-and-2 left/);
 });

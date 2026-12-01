@@ -26,14 +26,15 @@ it('fit history: entries keep the reason and show only what changed', () => {
   assert.deepEqual(BW.fitChanges(p.fitHistory[0].fit, p.fitHistory[1].fit, ['a', 'b']), [{ id: 'b', from: '2', to: '3' }]);
   assert.deepEqual(BW.fitChanges(null, { a: '1' }, ['a']), [{ id: 'a', from: '', to: '1' }]);
 });
-it('next ball: strength follows cover, then RG, surface, differential', () => {
+it('next ball: strength follows cover, then RG, then surface; differential does not count', () => {
   const solid = BW.strength({ cover: 'solid', rg: 2.48, diff: 0.05 }, 1.0), pearl = BW.strength({ cover: 'pearl', rg: 2.48, diff: 0.05 }, 1.0);
   assert.ok(solid > pearl);
   assert.ok(BW.strength({ cover: 'pearl', rg: 2.48, diff: 0.05 }, 1.18) > BW.strength({ cover: 'pearl', rg: 2.48, diff: 0.05 }, 0.76));
   assert.ok(BW.strength({ cover: 'hybrid', rg: 2.48, diff: 0.03 }) > BW.strength({ cover: 'hybrid', rg: 2.55, diff: 0.05 }));
+  assert.equal(BW.strength({ cover: 'solid', rg: 2.5, diff: 0.06 }), BW.strength({ cover: 'solid', rg: 2.5, diff: 0.02 }));
 });
 it('next ball: fills the biggest gap; empty bag gets the middle; stocked wins a near tie', () => {
-  assert.equal(BW.gapTarget([]).at, 2.9);
+  assert.equal(BW.gapTarget([]).at, 2.7);
   const g = BW.gapTarget([4.4, 4.2]); // only strong balls: the gap is at the weak end
   assert.equal(g.above, 4.2); assert.ok(g.at < 3);
   const m = BW.gapTarget([1.5, 4.4, 1.3, 4.5]); assert.equal(m.below, 1.5); assert.equal(m.above, 4.4); assert.ok(Math.abs(m.at - 2.95) < 1e-9);
