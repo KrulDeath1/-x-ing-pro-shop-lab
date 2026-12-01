@@ -33,13 +33,14 @@ it('next ball: strength follows cover, then RG, then surface; differential does 
   assert.ok(BW.strength({ cover: 'hybrid', rg: 2.48, diff: 0.03 }) > BW.strength({ cover: 'hybrid', rg: 2.55, diff: 0.05 }));
   assert.equal(BW.strength({ cover: 'solid', rg: 2.5, diff: 0.06 }), BW.strength({ cover: 'solid', rg: 2.5, diff: 0.02 }));
 });
-it('next ball: cover strength rating moves a ball inside its cover type; unrated = 3', () => {
+it('next ball: cover step (oil level beyond the specs) moves a ball inside its cover type; none = 0', () => {
   const b = { cover: 'hybrid', rg: 2.5, diff: 0.045 };
-  assert.equal(BW.strength(b), BW.strength({ ...b, cr: 3 }));
-  assert.equal(BW.strength(b), BW.strength({ ...b, cr: '' }));
-  assert.ok(BW.strength({ ...b, cr: 5 }) > BW.strength({ ...b, cr: 4 }) && BW.strength({ ...b, cr: 2 }) > BW.strength({ ...b, cr: 1 }));
-  // a flagship pearl still sits below an entry solid of the same shape: cover type first
-  assert.ok(BW.strength({ ...b, cover: 'solid', cr: 1 }) > BW.strength({ ...b, cover: 'pearl', cr: 5 }));
+  assert.equal(BW.strength(b), BW.strength({ ...b, cs: 0 }));
+  assert.equal(BW.strength(b), BW.strength({ ...b, cs: '' }));
+  assert.ok(BW.strength({ ...b, cs: 1.2 }) > BW.strength({ ...b, cs: 0.4 }) && BW.strength({ ...b, cs: -0.4 }) > BW.strength({ ...b, cs: -1.5 }));
+  assert.equal(BW.strength({ ...b, cs: 9 }), BW.strength({ ...b, cs: 2 })); // clamped
+  // the strongest pearl cover still sits below the weakest solid of the same shape: cover type first
+  assert.ok(BW.strength({ ...b, cover: 'solid', cs: -2 }) > BW.strength({ ...b, cover: 'pearl', cs: 2 }));
 });
 it('next ball: fills the biggest gap; empty bag gets the middle; stocked wins a near tie', () => {
   assert.ok(Math.abs(BW.gapTarget([]).at - 2.7) < 1e-9);

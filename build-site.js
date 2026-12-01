@@ -17,7 +17,7 @@ copy(path.join(root, 'js', 'cloud.js'), path.join(out, 'app', 'js', 'cloud.js'))
 copy(path.join(root, 'js', 'plug-color.js'), path.join(out, 'app', 'js', 'plug-color.js')); // Shop: plug color matching
 copy(path.join(root, 'js', 'shopwork.js'), path.join(out, 'app', 'js', 'shopwork.js')); // work board, weekly summary, hand marks
 copy(path.join(root, 'js', 'bowler.js'), path.join(out, 'app', 'js', 'bowler.js')); // ball care, games, next ball, event bag
-copy(path.join(root, 'js', 'cover-rating.js'), path.join(out, 'app', 'js', 'cover-rating.js')); // researched cover strength per ball
+copy(path.join(root, 'js', 'oil-level.js'), path.join(out, 'app', 'js', 'oil-level.js')); // maker oil level per ball
 
 // the front page at /
 const list = fs.readFileSync(path.join(landing, 'tools', 'loaded-files.txt'), 'utf8').split('\n').map(s => s.trim()).filter(Boolean);

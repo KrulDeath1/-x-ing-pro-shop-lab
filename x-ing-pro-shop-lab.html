@@ -630,7 +630,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <label class="f"><span>Core</span><select id="core"><option value="asym">Asymmetric</option><option value="sym">Symmetric</option></select></label>
         <label class="f"><span>Cover</span><select id="cover"><option value="solid">Solid reactive</option><option value="hybrid">Hybrid reactive</option><option value="pearl">Pearl reactive</option><option value="urethane">Urethane</option><option value="plastic">Plastic</option></select></label>
         <label class="f adv" title="How fast the cover soaks up the oil it picks up. USBC times one drop of oil on the cover: new balls must take at least 2:15, and 90 min or longer counts as slow. Auto uses the usual rate for the cover type."><span>Oil absorption</span><select id="absorb"><option value="">Auto (from cover)</option><option value="fast">Fast</option><option value="med">Medium</option><option value="slow">Slow</option></select></label>
-        <label class="f adv" title="How strong the cover chemistry is inside its type, from the maker's line-up: 5 flagship, 4 high, 3 upper-mid, 2 mid, 1 entry / control. Stronger covers grip more in the oil (and a little more on dry boards). Auto uses the ball list's rating; an unrated ball counts as 3."><span>Cover strength</span><select id="coverStr"><option value="">Auto (ball list, else 3)</option><option value="5">5 · flagship</option><option value="4">4 · high</option><option value="3">3 · upper-mid</option><option value="2">2 · mid</option><option value="1">1 · entry / control</option></select></label>
+        <label class="f adv" title="The oil the maker recommends the ball for (its spec sheet). It rates the whole ball, so the sim only gives the cover extra grip when the maker rates it heavier than its core and surface explain (less grip when lighter). Auto uses the ball list; a ball with no rating counts as Medium."><span>Oil (maker)</span><select id="oilLvl"><option value="">Auto (ball list, else Medium)</option><option value="5">Heavy</option><option value="4">Medium-heavy</option><option value="3">Medium</option><option value="2">Medium-light</option><option value="1">Light</option></select></label>
         <label class="f adv" title="Games bowled since the cover was last resurfaced or had the oil extracted. Oil soaks in over time and the cover loses grip, faster on a fast-absorbing cover. 0 = fresh."><span>Games since resurface</span><input id="wearGames" type="number" min="0" step="1" value="0"></label>
         <label class="f adv"><span>RG</span><input id="rg" type="number" step="0.001"></label>
         <label class="f adv"><span>Differential</span><input id="diff" type="number" step="0.001"></label>
@@ -851,7 +851,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <div class="row" style="margin-top:6px"><button class="btn sm primary" type="button" id="evGo" data-plan="eventprep">Plan the bag</button></div>
         <div id="evOut" aria-live="polite"></div>
       </section>
-      <p class="hint">Each ball is simulated for this bowler on the selected pattern, each on its own Auto line. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to the pocket). The number after a name is its cover strength (1-5, from the maker's line-up; 3 if not rated). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
+      <p class="hint">Each ball is simulated for this bowler on the selected pattern, each on its own Auto line. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to the pocket). The letters after a name are the maker's oil rating (H heavy, MH medium-heavy, M medium, ML medium-light, L light). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
     </div>
 
     <!-- Shop only: hidden (not shown locked) for guests, Free and Pro. Filled in by the plug color code near the end of the script. -->
@@ -929,7 +929,7 @@ const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 import { store, cloud, customers, jobs, brand, catalog, ballAdmin } from './js/cloud.js'; // per-user storage (Supabase) with a localStorage cache; guests keep plain localStorage
 import * as SW from './js/shopwork.js'; // work board, weekly summary and hand marks logic (no DOM)
-import { COVER_RATING } from './js/cover-rating.js'; // researched 1-5 cover strength per ball, with sources
+import { OIL_LEVEL, OIL_WORDS, OIL_SHORT, fitOil, coverStep } from './js/oil-level.js'; // maker oil level per ball; cover strength derived from it
 import * as BL from './js/bowler.js'; // ball care, games and spares, next ball, event bag (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
@@ -1044,7 +1044,7 @@ const catalogToDb = c => {
   const r = c.released ? new Date(c.released + 'T00:00:00') : null, w = c.weights && Object.keys(c.weights).length ? c.weights : { 15: [+c.rg, +c.diff, +c.mb_diff || 0] }, m = w[15] || Object.values(w)[0];
   return { b: c.brand, n: c.name, d: r ? `${MONTHS[r.getMonth()]} ${r.getFullYear()}` : '', cv: c.coverstock || '', ct: c.cover_type || '', c: coverKeyOf(c.cover_type || c.coverstock),
     f: c.finish || '', g: gritKeyOf(c.finish), k: c.core || '', s: c.core_type === 'asym' ? 'asym' : 'sym', rg: +m[0], df: +m[1], mb: c.core_type === 'asym' ? +m[2] || 0 : 0, i: 0, w,
-    ...(ABSORB_RATE[c.oil_absorb] ? { ab: c.oil_absorb } : {}), ...(c.cover_rating >= 1 && c.cover_rating <= 5 ? { cr: +c.cover_rating, crs: 'shop correction' } : {}),
+    ...(ABSORB_RATE[c.oil_absorb] ? { ab: c.oil_absorb } : {}), ...(c.cover_rating >= 1 && c.cover_rating <= 5 ? { ol: +c.cover_rating, ols: 'shop correction' } : {}), // column cover_rating holds the oil level
     ...(c.discontinued ? { x: 1 } : {}), cat: c.id };
 };
 const relOf = x => { const m = String(x.d || '').match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{4})/); const k = m ? MONTHS.findIndex(s => s.toLowerCase() === m[1].toLowerCase()) : -1; return k >= 0 ? new Date(+m[2], k, 1) : null; };
@@ -1053,24 +1053,16 @@ const ALL_DB = (() => {
   const added = (catalog || []).map(catalogToDb), byKey = new Map(added.map(x => [key(x), x]));
   const merged = [...BALL_DB.map(x => byKey.get(key(x)) ? { ...byKey.get(key(x)), i: x.i } : x), ...added.filter(x => !BALL_DB.some(y => key(y) === key(x)))];
   // only retired balls age out; a ball the maker still sells stays however old it is
-  // cover strength: a shop correction wins, else the researched rating (js/cover-rating.js), else unrated (= 3)
+  // maker oil level: a shop correction wins, else the researched one (js/oil-level.js), else none (counts as Medium)
   return merged.filter(x => { const d = relOf(x); return !x.x || !d || d >= cut; })
-    .map(x => x.cr || !COVER_RATING[key(x)] ? x : { ...x, cr: COVER_RATING[key(x)][0], crs: COVER_RATING[key(x)][1] });
+    .map(x => { const o = OIL_LEVEL[key(x)]; return x.ol || !o ? x : { ...x, ol: o[0], olw: o[1], ols: o[2] }; });
 })();
 const DB_BALLS = ALL_DB.map((x, i) => ({
-  id: ballKey(x), brand: x.b, name: x.n, label: x.n + (x.i ? ' (intl)' : '') + (x.x ? ' (disc.)' : ''), disc: !!x.x, core: x.s, rg: x.rg, diff: x.df, intdiff: x.mb, cover: x.c, absorb: x.ab || '', cr: x.cr || '', grit: x.g, pin2psa: '6 3/4',
+  id: ballKey(x), brand: x.b, name: x.n, label: x.n + (x.i ? ' (intl)' : '') + (x.x ? ' (disc.)' : ''), disc: !!x.x, core: x.s, rg: x.rg, diff: x.df, intdiff: x.mb, cover: x.c, absorb: x.ab || '', oil: x.ol || '', grit: x.g, pin2psa: '6 3/4',
   w: x.w || { 15: [x.rg, x.df, x.mb] }, info: x,
   color: BRAND_COLORS[nameHash(x.b + x.n) % BRAND_COLORS.length],
   note: `Pin-to-PSA uses the Dual Angle standard 6 3/4" — confirm on the ball.`,
 }));
-/* Cover strength 1-5 (5 flagship, 4 high, 3 upper-mid, 2 mid, 1 entry / control), from the maker's line-up / tier:
-   the cover chemistry inside one cover type ("Bowling Beyond the Basics": cover is by far the biggest factor). It scales
-   oil grip by CR_OIL and dry grip by CR_DRY per step from 3, so an unrated ball (3) keeps the plain cover-type numbers.
-   A ball's own pick (Advanced, or saved with an arsenal ball) wins; else the ball list's rating, found by name. */
-const CR_OIL = 0.10, CR_DRY = 0.03;
-const CR_LABEL = { 5: 'flagship', 4: 'high', 3: 'upper-mid', 2: 'mid', 1: 'entry / control' };
-const CR_BY_NAME = new Map(DB_BALLS.filter(b => b.cr).map(b => [`${b.brand} ${b.name}`.toLowerCase(), b.cr]));
-const crOf = b => b.cover === 'plastic' ? 3 : +b.cr >= 1 && +b.cr <= 5 ? Math.round(+b.cr) : CR_BY_NAME.get(String(b.name || '').toLowerCase().trim()) || 3;
 const BALL_PRESETS = [
   { id: 'a-strong', name: 'Type: strong solid asymmetric', core: 'asym', rg: 2.48, diff: 0.055, intdiff: 0.018, cover: 'solid', grit: '2000', pin2psa: '6 3/4', color: '#3b2c5e', note: 'Typical specs for this type of ball — enter your ball’s real specs in Advanced mode.' },
   { id: 'a-bench', name: 'Type: benchmark hybrid symmetric', core: 'sym', rg: 2.52, diff: 0.048, intdiff: 0, cover: 'hybrid', grit: '2000', pin2psa: '6 3/4', color: '#7a2e2e', note: 'Typical specs for this type of ball.' },
@@ -1095,6 +1087,19 @@ const GRIT = { '360': 1.35, '500': 1.3, '1000': 1.18, '1500': 1.1, '2000': 1.0, 
 const GRIT_ROUGH = { '360': .85, '500': .8, '1000': .7, '1500': .62, '2000': .55, '3000': .45, '4000': .38, '1500p': .25, 'polish': .14 };
 // Same resin: solid grips more than hybrid, hybrid more than pearl, in the oil and on the dry (mica in a pearl lowers
 // friction everywhere; user chose the book's way 2026-12-01). Pearls still skid longer and turn harder off the oil.
+/* Cover strength from the maker's oil level (js/oil-level.js): the cover chemistry inside one cover type ("Bowling
+   Beyond the Basics": cover is by far the biggest factor). The level rates the whole ball, so OIL_FIT (fitted over the
+   built-in list's box specs) says what level the core and surface alone explain, and only the rest -- the cover step,
+   in levels, +-2 -- scales oil grip by CR_OIL and dry grip by CR_DRY per level. A ball the specs fully explain, or
+   with no level, keeps the plain cover-type numbers. A ball's own pick (Advanced, or saved with an arsenal ball) wins,
+   else the list's level found by name; the box specs come from the list ball, so resurfacing doesn't change the cover. */
+const CR_OIL = 0.10, CR_DRY = 0.03;
+const boxSpecs = b => ({ cover: b.cover, gritMult: GRIT[b.grit] ?? 1, rg: +b.rg, diff: +b.diff, mb: +b.intdiff || 0 });
+const OIL_FIT = fitOil(DB_BALLS.filter(b => b.oil && b.cover !== 'plastic').map(b => ({ ...boxSpecs(b), lvl: b.oil })));
+const DB_BY_NAME = new Map(DB_BALLS.map(b => [`${b.brand} ${b.name}`.toLowerCase(), b]));
+const listBall = b => b.info ? b : DB_BY_NAME.get(String(b.name || '').toLowerCase().trim());
+const oilOf = b => b.cover === 'plastic' ? 0 : +b.oil >= 1 && +b.oil <= 5 ? Math.round(+b.oil) : listBall(b)?.oil || 0; // 0 = no maker level
+const coverStepOf = b => b.cover === 'plastic' ? 0 : coverStep(oilOf(b), boxSpecs(listBall(b) || b), OIL_FIT);
 const COVER = { solid: { oil: 1.15, dry: 1.12 }, hybrid: { oil: 1.0, dry: 1.08 }, pearl: { oil: 0.8, dry: 1.05 }, urethane: { oil: 1.35, dry: 0.7 }, plastic: { oil: 0.55, dry: 0.35 } };
 
 /* ==================== engine ==================== */
@@ -1721,7 +1726,7 @@ function makeFriction(lane, ball, L, spec) {
   const da = dualTiming(L, ball.core, spec?.intdiff);
   // calibOil: oil friction from a calibration shot that also gave the pin hit (1 = physics default)
   const absorb = (COVER_OIL[ball.cover] || COVER_OIL.solid).absorb * ABSORB_RATE[absorbOf(ball)] / ABSORB_RATE[absorbAuto(ball.cover)], wear = coverWear(ball, absorb);
-  const cr = crOf(ball) - 3; // cover strength step from the unrated middle
+  const cr = coverStepOf(ball); // cover strength in oil levels beyond what the core and surface explain
   const muO = 0.04 * cov.oil * (1 + CR_OIL * cr) * da.oil * wear * (lane.calibOil || 1), muD = 0.20 * cov.dry * (1 + CR_DRY * cr) * wear * (1 - (g - 1) * 0.15) * (lane.calib || 1);
   return {
     muO: muO * g, muD, absorb, wear, trackPen: TRACK_PEN, pre: da.pre, rev: da.rev,
@@ -2085,7 +2090,7 @@ function readBallB(ballA) {
   if (!$('B_diff').checked) return ballA;
   const b = allBalls().find(x => x.id === $('B_ball').value); if (!b) return ballA;
   const wt = +$('B_wt').value || 15, sp = specAt(b, wt);
-  return { name: (b.brand && b.brand !== TYPES && b.brand !== MINE ? b.brand + ' ' : '') + b.name, core: b.core, cover: b.cover, absorb: b.absorb || '', cr: b.cr || '', coreKey: coreKeyOf(b),
+  return { name: (b.brand && b.brand !== TYPES && b.brand !== MINE ? b.brand + ' ' : '') + b.name, core: b.core, cover: b.cover, absorb: b.absorb || '', oil: b.oil || '', coreKey: coreKeyOf(b),
     rg: sp ? sp[0] : +b.rg, diff: sp ? sp[1] : +b.diff, intdiff: sp ? sp[2] : (+b.intdiff || 0), weight: wt,
     grit: $('B_grit').value || b.grit, pin2psa: clamp(parseIn(b.pin2psa) || 6.75, 1, 6.75), color: $('B_color').value };
 }
@@ -2153,7 +2158,7 @@ function readState() {
   }
   lane.calibOil = store.get('xing.calibOil', {})[lane.calibKey] || 1; // oil friction (only set when the shot had a pin hit)
   const ball = {
-    name: $('ballName').value || $('ballPreset').selectedOptions[0]?.textContent || 'Ball', core: $('core').value, cover: $('cover').value, absorb: $('absorb').value, cr: $('coverStr').value, coreKey: coreKeyOf(allBalls().find(x => x.id === $('ballPreset').value)), games: Math.max(0, num('wearGames') || 0),
+    name: $('ballName').value || $('ballPreset').selectedOptions[0]?.textContent || 'Ball', core: $('core').value, cover: $('cover').value, absorb: $('absorb').value, oil: $('oilLvl').value, coreKey: coreKeyOf(allBalls().find(x => x.id === $('ballPreset').value)), games: Math.max(0, num('wearGames') || 0),
     rg: num('rg') || 2.5, diff: isFinite(num('diff')) ? num('diff') : 0.045, intdiff: isFinite(num('intdiff')) ? num('intdiff') : 0,
     grit: $('grit').value, pin2psa: clamp(parseIn($('pin2psa').value) || 6.75, 1, 6.75), color: $('ballColor').value, weight: +$('ballWt').value || 15,
     stat: { top: num('stTop') || 0, side: num('stSide') || 0, fing: num('stFing') || 0 },
@@ -3429,7 +3434,7 @@ function setStatic(st) { $('stTop').value = st?.top || 0; $('stSide').value = st
 function loadBall(id) {
   const b = allBalls().find(x => x.id === id); setStatic(b?.stat); $('wearGames').value = b?.games || 0; if (!b) { $('ballNote').textContent = 'Enter the ball specs in Advanced mode.'; $('ballSpecs').innerHTML = ''; fillWeights(null); return; }
   $('ballName').value = b.brand && b.brand !== TYPES && b.brand !== MINE ? `${b.brand} ${b.name}` : b.name; $('core').value = b.core; $('rg').value = b.rg; $('diff').value = b.diff; $('intdiff').value = b.intdiff;
-  $('cover').value = b.cover; $('absorb').value = b.absorb || ''; $('coverStr').value = b.cr || ''; $('grit').value = b.grit; $('pin2psa').value = b.pin2psa; $('ballColor').value = b.color || '#5b2a86';
+  $('cover').value = b.cover; $('absorb').value = b.absorb || ''; $('oilLvl').value = b.oil || ''; $('grit').value = b.grit; $('pin2psa').value = b.pin2psa; $('ballColor').value = b.color || '#5b2a86';
   $('ballNote').textContent = b.note || (b.mine ? 'Saved on this device.' : '');
   fillWeights(b, b.weight); applyWeight();
 }
@@ -3465,7 +3470,7 @@ function renderBallSpecs(b, wt) {
       ${row('Ball', `<b>${b.brand && b.brand !== TYPES && b.brand !== MINE ? b.brand + ' ' : ''}${b.name}</b>`)}
       ${x ? row('Coverstock', `${x.cv} <span class="hint">(${x.ct})</span>`) : row('Cover', b.cover)}
       ${row('Oil absorption', b.absorb ? ABSORB_LABEL[b.absorb] : `${ABSORB_LABEL[absorbAuto(b.cover)]} <span class="hint">(usual for the cover type)</span>`)}
-      ${b.cover === 'plastic' ? '' : row('Cover strength', b.cr ? `${b.cr} of 5 · ${CR_LABEL[b.cr]} <span class="hint">(${escH(x?.crs || 'your entry')})</span>` : '3 of 5 <span class="hint">(not rated yet, counts as upper-mid)</span>')}
+      ${b.cover === 'plastic' ? '' : row('Oil (maker)', b.oil ? `${OIL_WORDS[b.oil]} <span class="hint">(${x?.olw ? `“${escH(x.olw)}” · ` : ''}${escH((x?.ols || 'your entry').split(':')[0])})</span>${(s => Math.abs(s) >= 0.5 ? `<br><span class="hint">cover grips ${s > 0 ? 'more' : 'less'} than its core and surface explain</span>` : '')(coverStepOf(b))}` : 'Medium <span class="hint">(no maker rating found yet)</span>')}
       ${x ? row('Core', `${x.k} <span class="hint">(${x.s === 'asym' ? 'asymmetric' : 'symmetric'})</span>`) : row('Core', b.core === 'asym' ? 'asymmetric' : 'symmetric')}
       ${x ? row('Box finish', x.f) : ''}
       ${x ? row('Released', `${x.d}${x.i ? ' · international release' : ' · US release'}${x.x ? ' · <b>discontinued</b>' : ''}`) : ''}
@@ -3492,7 +3497,7 @@ for (const [btn, fn] of [['rc_vUse', rcVideo], ['rc_oUse', rcRings]]) $(btn).add
 $('ballSave').addEventListener('click', () => {
   const st = readState(); const mine = store.get('layoutlab.balls', []);
   const id = 'my-' + st.ball.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const rec = { id, name: st.ball.name, core: st.ball.core, rg: st.ball.rg, diff: st.ball.diff, intdiff: st.ball.intdiff, cover: st.ball.cover, absorb: st.ball.absorb, cr: st.ball.cr, grit: st.ball.grit, pin2psa: $('pin2psa').value, color: st.ball.color, weight: st.ball.weight, stat: st.ball.stat, games: st.ball.games };
+  const rec = { id, name: st.ball.name, core: st.ball.core, rg: st.ball.rg, diff: st.ball.diff, intdiff: st.ball.intdiff, cover: st.ball.cover, absorb: st.ball.absorb, oil: st.ball.oil, grit: st.ball.grit, pin2psa: $('pin2psa').value, color: st.ball.color, weight: st.ball.weight, stat: st.ball.stat, games: st.ball.games };
   const i = mine.findIndex(b => b.id === id); if (i >= 0) mine[i] = rec; else mine.push(rec);
   store.set('layoutlab.balls', mine); fillBallSelect(id); $('ballNote').textContent = 'Saved on this device.';
 });
@@ -4052,7 +4057,7 @@ function openBallAdmin() {
       <label class="f"><span>Coverstock</span><input id="baCover" maxlength="80" autocomplete="off" placeholder="e.g. HK22 Hybrid"></label>
       <label class="f"><span>Cover type</span><select id="baCt">${COVER_TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
       <label class="f" title="From the maker or USBC's oil absorption time, if you have it (90 min or longer = slow). Leave on Auto otherwise."><span>Oil absorption</span><select id="baAbs"><option value="">Auto (from cover type)</option><option value="fast">Fast</option><option value="med">Medium</option><option value="slow">Slow</option></select></label>
-      <label class="f" title="The cover's place in the maker's line-up: 5 flagship, 4 high, 3 upper-mid, 2 mid, 1 entry / control. Auto keeps the app's researched rating (unrated = 3)."><span>Cover strength</span><select id="baCr"><option value="">Auto (researched rating)</option><option value="5">5 · flagship</option><option value="4">4 · high</option><option value="3">3 · upper-mid</option><option value="2">2 · mid</option><option value="1">1 · entry / control</option></select></label>
+      <label class="f" title="The oil the maker recommends the ball for, from its spec sheet. A range like Medium to Heavy goes in the middle (Medium-heavy). Auto keeps the app's researched level (none = Medium)."><span>Oil (maker)</span><select id="baCr"><option value="">Auto (researched level)</option><option value="5">Heavy</option><option value="4">Medium-heavy</option><option value="3">Medium</option><option value="2">Medium-light</option><option value="1">Light</option></select></label>
       <label class="f"><span>Factory finish</span><input id="baFin" maxlength="80" autocomplete="off" placeholder="e.g. 3000 Abralon"></label>
       <table class="wts"><tr><th>Weight</th><th>RG</th><th>Differential</th><th>Int. diff (asym)</th></tr>
         ${ALL_WTS.map(w => `<tr><td>${w} lb${w === 15 ? ' *' : ''}</td><td><input data-w="${w}" data-k="0" inputmode="decimal" placeholder="${w === 15 ? '2.500' : ''}"></td><td><input data-w="${w}" data-k="1" inputmode="decimal" placeholder="${w === 15 ? '0.045' : ''}"></td><td><input data-w="${w}" data-k="2" inputmode="decimal"></td></tr>`).join('')}</table>
@@ -4736,7 +4741,7 @@ function loadRecord(r) {
   if (pb) fillBallSelect(pb.id);
   fillWeights(pb, b.weight || +r.weight || 15); $('arsWeight').value = $('ballWt').value; renderBallSpecs(pb, +$('ballWt').value);
   $('ballName').value = b.name; $('core').value = b.core; $('rg').value = b.rg; $('diff').value = b.diff; $('intdiff').value = b.intdiff;
-  $('cover').value = b.cover; $('absorb').value = b.absorb || ''; $('coverStr').value = b.cr || pb?.cr || ''; $('grit').value = b.grit; $('pin2psa').value = fmtIn(b.pin2psa).replace('"', ''); $('ballColor').value = b.color;
+  $('cover').value = b.cover; $('absorb').value = b.absorb || ''; $('oilLvl').value = b.oil || pb?.oil || ''; $('grit').value = b.grit; $('pin2psa').value = fmtIn(b.pin2psa).replace('"', ''); $('ballColor').value = b.color;
   setStatic(b.stat); $('wearGames').value = b.games || 0;
   setLayoutInputs('A', r.layout); compute();
 }
@@ -4808,13 +4813,13 @@ function drawCoverage(ars) {
   for (const { r, s } of shown) {
     const x = at(r.ball, s), y = Y(swing(s)), sp = spare(r.ball, s);
     g.font = '600 12px system-ui'; g.textAlign = 'left';
-    const name = r.ball.name.replace(/^(Storm|Hammer|Roto Grip|Motiv|Brunswick|Ebonite|Radical|Track|DV8|900 Global|SWAG|Pyramid|Elite) /, '') + (sp ? '' : ` · ${crOf(r.ball)}`), tw = g.measureText(name).width;
+    const name = r.ball.name.replace(/^(Storm|Hammer|Roto Grip|Motiv|Brunswick|Ebonite|Radical|Track|DV8|900 Global|SWAG|Pyramid|Elite) /, '') + (sp || !oilOf(r.ball) ? '' : ` · ${OIL_SHORT[oilOf(r.ball)]}`), tw = g.measureText(name).width;
     const lx = sp || x + 10 + tw > w - Rt ? x - 10 - tw : x + 10; let ly = y + 4; // a name that would run off the chart goes left
     while (placed.some(p => lx < p.x + p.w && p.x < lx + tw && Math.abs(ly - p.y) < 14)) ly += 14;
     placed.push({ x: lx, y: ly, w: tw });
     g.fillStyle = getCss('--ink'); g.fillText(name, lx, ly);
   }
-  const said = (b, s) => !isFinite(swing(s)) ? 'no line to the pocket' : `${spare(b, s) ? 'spare ball, ' : `cover strength ${crOf(b)} of 5, hook starts at ${s.hookStart.toFixed(0)} ft, `}${swing(s).toFixed(0)} boards of total swing from board ${s.laydown}`;
+  const said = (b, s) => !isFinite(swing(s)) ? 'no line to the pocket' : `${spare(b, s) ? 'spare ball, ' : `${oilOf(b) ? `maker oil ${OIL_WORDS[oilOf(b)].toLowerCase()}, ` : ''}hook starts at ${s.hookStart.toFixed(0)} ft, `}${swing(s).toFixed(0)} boards of total swing from board ${s.laydown}`;
   cv.setAttribute('aria-label', `Arsenal coverage chart. ${pts.length ? pts.map(({ r, s }) => `${r.ball.name}: ${said(r.ball, s)}`).join('; ') + '. ' : 'No balls in the arsenal yet. '}Ball on screen: ${said(cur.b, cur.s)}.`);
   if (isFinite(swing(cur.s))) { const x = at(cur.b, cur.s), y = Y(swing(cur.s)); g.strokeStyle = getCss('--accent'); g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.stroke(); }
 }
@@ -4823,7 +4828,7 @@ function drawCoverage(ars) {
    Every ball in the list from the brands the bowler buys, scored on one strength scale (cover >> RG >> surface; no
    differential, see js/bowler.js); the target is the middle of the biggest gap the bag leaves. The closest few are
    simulated like the coverage chart, so the bowler sees where each would land. Shops can flag balls they stock. */
-const ballStrength = b => BL.strength({ ...b, cr: crOf(b) }, GRIT[b.grit] ?? 1);
+const ballStrength = b => BL.strength({ ...b, cs: coverStepOf(b) }, GRIT[b.grit] ?? 1);
 // brands the bowler buys: saved with the bowler (all[n].nextBrands); a bowler not saved yet keeps them for this visit
 var nextBrandsTmp = []; // (var + function: renderArsenal can run at startup before this block)
 function nextBrands() { return getAll()[curBowler()]?.nextBrands || nextBrandsTmp || []; }
