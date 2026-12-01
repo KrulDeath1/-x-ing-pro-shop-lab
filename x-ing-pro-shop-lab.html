@@ -784,7 +784,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
             </div>
           </div>
             <div id="shotCard" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
-      <h2 style="margin-top:0">Shot log <span id="shotWho" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)"></span></h2>
+      <h2 style="margin-top:0">Log &amp; stats <span id="shotWho" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)"></span></h2>
       <p id="shotLast" style="margin:0 0 8px"></p>
       <div class="ctl" style="margin-bottom:6px"><button class="btn sm" id="shotClearLog" type="button">Clear log</button></div>
       <div id="gameStats" style="margin-top:10px"></div>
@@ -5322,7 +5322,7 @@ $('shotClearLog').addEventListener('click', () => {
   const key = last.state.lane.calibKey, here = shots.filter(s => s.calibKey === key);
   if (!here.length) { alert('No shots logged on this pattern.'); return; }
   const pat = last.state.lane.pat ? last.state.lane.pat.n : 'this pattern';
-  if (!confirm(`Delete ${n}’s ${here.length} logged shot${here.length > 1 ? 's' : ''} on ${pat}? This can’t be undone. (The lane tuning stays — use “Reset lane” for that.)`)) return;
+  if ((prompt(`Delete ${n}’s ${here.length} logged shot${here.length > 1 ? 's' : ''} on ${pat}? This can’t be undone. (The lane tuning stays — use “Reset lane” for that.)\n\nType CLEAR to confirm.`) || '').trim().toLowerCase() !== 'clear') return;
   all[n].shots = shots.filter(s => s.calibKey !== key); store.set(BKEY, all); renderShots(); compute();
 });
 $('shotTable').addEventListener('click', e => {
