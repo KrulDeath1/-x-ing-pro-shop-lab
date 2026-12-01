@@ -704,6 +704,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <div class="seg" id="laneSeg"><button data-v="2d" class="on">Top-down</button><button data-v="3d" data-plan="lane3d">3D</button></div>
         <button class="btn primary sm" id="play">▶ Play</button>
         <button class="btn sm" id="runMachine" title="Watch a lane machine lay this pattern (top-down view)">🛢 Run lane machine</button>
+        <label class="tog" title="Skid (faded), hook (full line), roll (thick line), with a tick where each phase starts"><input type="checkbox" id="showPhases" checked> Skid / hook / roll</label>
         <select id="slowmo" aria-label="Playback speed"><option value="1">1×</option><option value="0.5" selected>½×</option><option value="0.25">¼×</option></select>
         <select id="cam" class="hidden" aria-label="3D camera"><option value="chase">Chase cam</option><option value="behind">Behind ball (see tilt)</option><option value="pins">Pin cam</option><option value="high">High cam</option></select>
       </div>
@@ -1949,13 +1950,15 @@ function lineScore(st, run, len) {
 }
 function motionStats(run, alpha) {
   const pts = run.pts; let bp = pts[0], hookStart = null, roll = null;
-  // hook starts where the ball has made a quarter of its whole turn toward the pins: the slow drift in the oil (a degree
-  // or so) doesn't count. A ball that turns under 1 degree in all (a straight spare ball) has no hook start.
+  // skid ends / hook starts where the contact slip has dropped a quarter from its value off the hand (friction is
+  // biting; user chose this over "a quarter of the total turn" 2026-12-01). A ball that turns under 1 degree in all
+  // (a straight spare ball) has no hook start.
   const h0 = Math.atan2(pts[0].vx, pts[0].vy), turn = p => (h0 - Math.atan2(p.vx, p.vy)) * R2D;
   let full = 0; for (const p of pts) if (p.py <= 60) full = Math.max(full, turn(p));
+  let s0 = 0; for (const p of pts) if (p.py <= 15) s0 = Math.max(s0, p.slip);
   for (const p of pts) {
     if (p.b < bp.b) bp = p;
-    if (hookStart === null && full >= 1 && turn(p) >= full / 4) hookStart = p.py;
+    if (hookStart === null && full >= 1 && p.slip < 0.75 * s0) hookStart = p.py;
     if (roll === null && p.slip < 0.08) roll = p.py;
   }
   const at = interpAtY(pts, 60);
@@ -2831,9 +2834,20 @@ function drawLane2D(state) {
   // paths
   const colors = [getCss('--a'), getCss('--b')];
   state.runs.forEach((run, idx) => {
-    g.strokeStyle = colors[idx]; g.lineWidth = 2.5; g.setLineDash(idx === 1 ? [6, 4] : []);
-    g.beginPath(); run.pts.forEach((p, i) => { const x = boardX(p.b, x0, laneW, hand), y = Y(p.py); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
-    const st = state.stats[idx];
+    const st = state.stats[idx], phases = $('showPhases').checked;
+    const hs = st.hookStart;
+    const rl = st.roll != null && st.roll < 60 ? st.roll : null;
+    // skid -> hook -> roll: faded, full, thick (same layout color, so A and B stay tellable apart)
+    const seg = (y0, y1, alpha, w) => { g.globalAlpha = alpha; g.strokeStyle = colors[idx]; g.lineWidth = w; g.setLineDash(idx === 1 ? [6, 4] : []);
+      g.beginPath(); let on = false; run.pts.forEach(p => { if (p.py < y0 || p.py > y1) return; const x = boardX(p.b, x0, laneW, hand), y = Y(p.py); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; }); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
+    if (!phases) seg(-1, 1e9, 1, 2.5);
+    else { const h = hs ?? 1e9, r = rl ?? 1e9; seg(-1, h, 0.4, 2); seg(h, r, 1, 2.5); seg(r, 1e9, 1, 4.5); }
+    const tick = (ft, txt) => { const p = interpAtY(run.pts, ft); if (!p) return; const x = boardX(p.b, x0, laneW, hand), y = Y(ft), right = (hand === 'L') === (idx === 1);
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.stroke();
+      g.fillStyle = '#fff'; g.font = '600 10px system-ui'; g.textAlign = right ? 'left' : 'right'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3;
+      const tx = x + (right ? 12 : -12); g.strokeText(txt, tx, y + 3); g.fillText(txt, tx, y + 3); };
+    if (phases && hs != null && hs < 60) tick(hs, `hook ${hs.toFixed(0)} ft`);
+    if (phases && rl != null) tick(rl, `roll ${rl.toFixed(0)} ft`);
     const dot = (b, ft, txt, color) => { const x = boardX(b, x0, laneW, hand), y = Y(ft); g.fillStyle = color; g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); if (txt) { g.fillStyle = '#fff'; g.font = '600 10px system-ui'; g.textAlign = hand === 'L' ? 'right' : 'left'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; const tx = x + (hand === 'L' ? -8 : 8) * (idx ? -1 : 1); g.textAlign = (hand === 'L') !== (idx === 1) ? 'right' : 'left'; g.strokeText(txt, tx, y + 3); g.fillText(txt, tx, y + 3); } };
     if (isFinite(st.bpBoard)) dot(st.bpBoard, st.bpFt, `BP ${st.bpBoard.toFixed(1)}`, colors[idx]);
     // where the axis crosses the pin-to-spin line (the ball revs up): a purple ring on the path
@@ -2849,7 +2863,7 @@ function drawLane2D(state) {
       }
       if (isFinite(m.hit)) dot(m.hit, 60 - 6.1 / 12, `${m.call.split(' —')[0]} ${m.hit.toFixed(1)}`, colors[idx]);
     }
-    if (st.roll != null && st.roll < 60) { const p = interpAtY(run.pts, st.roll); if (p) dot(p.b, st.roll, 'roll', colors[idx]); }
+    if (!phases && st.roll != null && st.roll < 60) { const p = interpAtY(run.pts, st.roll); if (p) dot(p.b, st.roll, 'roll', colors[idx]); }
     // pocket impact: ball's path after hitting the headpin (to past the 5-pin) and the headpin's direction
     const im = st.impact;
     if (im && !im.miss) {
@@ -3320,6 +3334,7 @@ $('play').addEventListener('click', () => {
   playing = requestAnimationFrame(step);
 });
 new ResizeObserver(() => last && drawLane2D(last.laneState)).observe($('lane2d'));
+$('showPhases').addEventListener('change', () => last && drawLane2D(last.laneState));
 $('runMachine').addEventListener('click', () => {
   if (!last) return; const p = last.state.lane.pat;
   if (!p) { alert('Pick a real pattern (house shot, PBA or library pattern) to run the lane machine.'); return; }
