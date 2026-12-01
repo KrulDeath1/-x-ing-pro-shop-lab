@@ -329,6 +329,14 @@ table.ars { width: 100%; border-collapse: collapse; font-size: 13px; font-varian
 table.ars th { text-align: left; color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--line); padding: 5px 6px; white-space: nowrap; }
 table.ars td { border-bottom: 1px solid var(--line); padding: 6px; vertical-align: top; }
 table.ars td .row { flex-wrap: nowrap; }
+table.ars td.care { min-width: 150px; }
+.next-brands { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 2px 10px; padding: 6px 0; font-size: 13px; }
+.next-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.next-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.next-list li .grow { flex: 1; min-width: 180px; }
+table.ars td.care input { width: 4.2em; }
+table.ars td.care label { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-2); margin-bottom: 3px; }
+.care-due { color: var(--bad, #c0392b); font-weight: 700; }
 .shotwrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
 .pindeck { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 10px 12px; background: var(--panel-2); border-radius: 12px; }
 .pindeck .prow { display: flex; gap: 8px; }
@@ -336,6 +344,20 @@ table.ars td .row { flex-wrap: nowrap; }
 .pindeck button.up { background: #f4f1ea; border-color: #c43c2c; color: #222; box-shadow: inset 0 -4px 0 rgba(196,60,44,.35); }
 .leave { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: var(--fs-meta); font-weight: 600; background: var(--panel-2); margin: 2px 3px 2px 0; }
 .leave.x { background: #2f7d4a; color: #fff; }
+.pindeck button.left { border-color: #c43c2c; border-style: dashed; color: var(--ink); }
+.pindeck button:disabled { opacity: .25; cursor: default; }
+#logBox[data-lm="game"] .shot-only, #logBox:not([data-lm="game"]) .game-only { display: none !important; }
+.gsheet { display: grid; grid-template-columns: repeat(9, 1fr) 1.4fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.gsheet .gf { border-right: 1px solid var(--line); min-width: 0; }
+.gsheet .gf:last-child { border-right: 0; }
+.gsheet .gf.cur { background: var(--panel-2); }
+.gsheet .gn { font-size: 11px; color: var(--ink-2); text-align: center; border-bottom: 1px solid var(--line); }
+.gsheet .gm { display: flex; justify-content: flex-end; font: 600 13px var(--font-ui); min-height: 20px; }
+.gsheet .gm span { width: 18px; text-align: center; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.gsheet .gt { text-align: center; font-weight: 700; min-height: 20px; }
+.gsheet .gl { text-align: center; font-size: 10px; color: var(--ink-2); min-height: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.coach { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+.coach p { margin: 0 0 4px; } .coach .trend { color: var(--ink-2); }
 .leave.split { background: #a33a2a; color: #fff; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 dialog#papDlg { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
@@ -568,6 +590,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         </details>
         <label class="f"><span>Axis tilt (°)</span><input id="tilt" type="number" step="1" placeholder="auto"></label>
         <label class="f"><span>Axis rotation (°)</span><input id="rotation" type="number" step="1" placeholder="auto"></label>
+        <label class="f full"><span>Tilt and rotation came from</span><select id="axisSrc"><option value="guess">Guess (from the PAP and release type)</option><option value="photo">Photo or video of the PAP</option><option value="tracker">Release tracker (measured each shot)</option></select></label>
         <div class="f full adv" style="border-top:1px solid var(--line);padding-top:8px;margin-top:2px"><span><b>Tilt from the oil track (no photo)</b> — read the first oil ring on a fresh shot. Enter the <b>track crossing and ring diameter together</b> for the most accurate tilt; the app combines them and checks your PAP.</span></div>
         <label class="f full adv"><span>Where does the oil track pass the grip?</span><select id="trackSel">
           <option value="">Not checked</option>
@@ -717,6 +740,11 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <div id="logBox" style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
           <span class="simple-only"><b>Log a shot</b> — tap the pins you left and the app reads the leave and suggests your move. Every shot is saved with the bowler. (Advanced mode can also tune the lane to your shots.)</span>
           <span class="adv"><b>Log a shot</b> — calibrates the lane. Every shot with a breakpoint retunes the lane to where this bowler’s ball (the ball and Layout A on screen) really went. This is the only thing that changes the lane; every other view just simulates on it.</span>
+          <div class="row" style="margin-top:6px"><div class="seg" id="logMode" role="group" aria-label="Log mode"><button type="button" data-lm="shot" class="on" aria-pressed="true">Single shot</button><button type="button" data-lm="game" aria-pressed="false">Game</button></div><span class="hint game-only" id="gameHint" style="margin:0"></span></div>
+          <div class="game-only">
+            <div class="row" style="margin-top:6px;flex-wrap:nowrap"><label class="f" style="flex:1"><span>Ball this game</span><select id="gameBall"></select></label><label class="f" style="flex:1"><span>Ball this frame</span><select id="frameBall"></select></label></div>
+            <div class="gsheet" id="gameSheet" role="table" aria-label="Score sheet"></div>
+          </div>
           <div class="shotwrap" style="margin-top:6px">
             <div><div id="pinDeck" class="pindeck" aria-label="Tap the pins left standing"></div><p class="hint" style="text-align:center;margin:4px 0 0">Tap the pins left standing</p>
               <label class="f hidden" id="pinTypeBox" style="margin-top:6px"><span id="pinTypeLbl">That pin was</span><select id="pinType"></select></label></div>
@@ -734,20 +762,32 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
                 <label class="f" style="flex:1"><span>at (ft)</span><input id="calFt" type="number" step="1" placeholder="ft"></label>
                 <label class="f" style="flex:1"><span>Hit at pins</span><input id="calHit" type="number" step="0.5" placeholder="optional" title="Board where the ball hit the headpin (pocket = 17.5)"></label>
               </div>
+              <div class="row adv hidden" id="trkRow" style="margin-top:4px;flex-wrap:nowrap" title="What the release tracker read for this shot: the lane is tuned with these instead of the bowler's averages">
+                <label class="f" style="flex:1"><span>Tracker mph</span><input id="trkMph" type="number" step="0.1" placeholder="launch"></label>
+                <label class="f" style="flex:1"><span>rpm</span><input id="trkRpm" type="number" step="5"></label>
+                <label class="f" style="flex:1"><span>tilt °</span><input id="trkTilt" type="number" step="1"></label>
+                <label class="f" style="flex:1"><span>rotation °</span><input id="trkRot" type="number" step="1"></label>
+              </div>
               <label class="tog" style="margin-top:6px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="calBad" style="width:auto"> Bad release <span class="hint" style="margin:0">(way off speed or hand position: logged, lane not changed)</span></label>
               <div class="ctl" style="margin-top:6px">
-                <button class="btn primary sm" id="shotStrike" type="button">Strike ✕</button>
-                <button class="btn sm" id="shotLog" type="button">Log leave</button>
+                <button class="btn primary sm shot-only" id="shotStrike" type="button">Strike ✕</button>
+                <button class="btn sm shot-only" id="shotLog" type="button">Log leave</button>
+                <button class="btn primary sm game-only" id="gStrike" type="button">Strike ✕</button>
+                <button class="btn sm game-only" id="gNext" type="button">Next ball</button>
+                <button class="btn sm game-only" id="gUndo" type="button">Undo</button>
+                <button class="btn sm game-only" id="gNew" type="button">New game</button>
                 <button class="btn sm" id="shotClear" type="button">Clear pins</button>
                 <button class="btn sm adv" id="calReset" type="button" title="Back to the physics defaults for this pattern">Reset lane</button>
               </div>
               <p class="hint" id="calInfo" style="margin:6px 0 0"></p>
+              <div class="coach game-only" id="coachBox" aria-live="polite" hidden></div>
             </div>
           </div>
             <div id="shotCard" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
       <h2 style="margin-top:0">Shot log <span id="shotWho" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)"></span></h2>
       <p id="shotLast" style="margin:0 0 8px"></p>
       <div class="ctl" style="margin-bottom:6px"><button class="btn sm" id="shotClearLog" type="button">Clear log</button></div>
+      <div id="gameStats" style="margin-top:10px"></div>
       <div class="adv" id="shotSummary" style="margin-top:10px"></div>
       <div class="adv" style="overflow-x:auto"><table class="ars" id="shotTable"></table></div>
       <p class="hint">Each shot is saved with the bowler, ball, Layout A and pattern. “App expected” is what the app predicted for that line <i>before</i> the shot retuned the lane, so it shows how good the prediction really was.</p>
@@ -761,6 +801,8 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       <div id="fitHost"></div>
       <p class="hint">Laid out like a pro shop grip card, looking at the ball with the finger holes up. Type each pitch in the box on the side it points to (one per pair), and the hole size inside each circle. Each span box has a dropdown: <b>Cut to cut</b> (thumb-hole edge to finger-hole edge, measured to the drilled cut — the layout math uses this one) or <b>Full span</b> (with the inserts in, what the hand feels). Both are kept; the dropdown picks which one you're editing and which one prints. Insert style and size: pick from the list, or choose <b>Other…</b> to type your own. Saved with the bowler (press Save in the Bowler card). Fractions are rounded to the nearest 1/64".</p>
       <div class="row"><button class="btn sm" type="button" id="fitPrint" data-plan="print">Print fit card</button></div>
+      <div class="row" style="margin-top:6px"><input id="fitReason" maxlength="120" style="flex:1" placeholder="Why it changed, e.g. thumb too tight, span +1/8" aria-label="Reason for the new fit"><button class="btn sm" type="button" id="fitNew" data-plan="fithistory">Save as new fit</button></div>
+      <details id="fitHist" hidden><summary>Fit history</summary><ol class="hm-list" id="fitHistList"></ol></details>
       <section class="hm" id="hmCard" aria-labelledby="hmTitle">
         <h3 id="hmTitle"><span class="hm-t" data-plan="handmarks">Hand marks</span> <span>— tap where the hand hurts, rubs or has a callus or blister</span></h3>
         <div class="hm-views" id="hmViews"></div>
@@ -790,6 +832,23 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       <div style="overflow-x:auto"><table class="ars" id="arsTable"></table></div>
       <h2 style="margin-top:14px" data-plan="coverage">Arsenal coverage <span id="covWhere" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <canvas id="covChart" role="img" aria-label="Arsenal coverage chart" style="width:100%;height:320px;display:block;border-radius:10px;background:var(--panel-2)"></canvas>
+      <section id="nextCard" style="margin-top:12px">
+        <h3 style="margin:0 0 6px">Next ball</h3>
+        <div class="row"><details id="nextBrandsBox" style="flex:1"><summary id="nextBrandsSum">Brands: all</summary><div id="nextBrands" class="next-brands"></div></details>
+          <button class="btn sm primary" type="button" id="nextGo" data-plan="nextball">Suggest next ball</button></div>
+        <div id="nextOut" aria-live="polite"></div>
+      </section>
+      <section id="eventCard" style="margin-top:14px">
+        <h3 style="margin:0 0 6px">Event prep</h3>
+        <div class="row" style="flex-wrap:wrap">
+          <label class="f" style="flex:2;min-width:180px"><span>Pattern</span><select id="evPat1"></select></label>
+          <label class="f" style="flex:2;min-width:180px"><span>Second pattern (optional)</span><select id="evPat2"></select></label>
+          <label class="f" style="flex:1;min-width:90px"><span>Games per block</span><input id="evGames" type="number" min="1" max="20" value="6"></label>
+          <label class="f" style="flex:1;min-width:90px"><span>Bag size</span><input id="evBag" type="number" min="1" max="12" value="6"></label>
+        </div>
+        <div class="row" style="margin-top:6px"><button class="btn sm primary" type="button" id="evGo" data-plan="eventprep">Plan the bag</button></div>
+        <div id="evOut" aria-live="polite"></div>
+      </section>
       <p class="hint">Each ball is simulated for this bowler on the selected pattern (on its own best line when Auto line is on, otherwise from the laydown board). Right = more length (later breakpoint), up = more hook. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
     </div>
 
@@ -866,6 +925,7 @@ const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 import { store, cloud, customers, jobs, brand, catalog, ballAdmin } from './js/cloud.js'; // per-user storage (Supabase) with a localStorage cache; guests keep plain localStorage
 import * as SW from './js/shopwork.js'; // work board, weekly summary and hand marks logic (no DOM)
+import * as BL from './js/bowler.js'; // ball care, games and spares, next ball, event bag (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
   s = String(s).trim().replace(/["”]/g, '');
@@ -1034,8 +1094,9 @@ function throwFor(b, ball) {
   const mph = releaseSpeed(b) * m0 / m, rpm = (b.revsTrue ?? b.revs) * (m0 * rg0 * rg0) / (m * rg * rg);
   return { mph, rpm, adjusted: Math.abs(m0 - m) > 0.01 || Math.abs(rg0 - rg) > 0.0005 };
 }
+const AXIS_SRC = { photo: 'PAP photo', tracker: 'release tracker' };
 function estTilt(b) {
-  if (b.tilt != null && isFinite(b.tilt)) return { v: b.tilt, est: false };
+  if (b.tilt != null && isFinite(b.tilt)) return { v: b.tilt, est: false, src: AXIS_SRC[b.axisSrc] };
   // Geometry: the oil track is the contact ring, which sits (90 deg + tilt) from the PAP. So:
   //  - PAP -> track distance d:              tilt = d/R - 90 deg         (6 3/4" = 0 deg; a spinner's 8-9" = 17-30 deg)
   //  - ring diameter D measured over the ball: tilt = 90 - (D/2)/R deg     (13 1/2" = 0 deg)
@@ -1076,8 +1137,9 @@ function estRot(b) {
   return { v: m || 45, est: true };
 }
 function classify(b) {
-  const mph = releaseSpeed(b), rpm = b.revs;
-  const expected = 300 + 50 * (mph - 17), ratio = rpm / Math.max(expected, 60);
+  const mph = releaseSpeed(b), rpm = b.revsTrue ?? b.revs, mon = monitorSpeed(b);
+  // balanced rpm for this monitor speed, from BOOK_BALANCE (14.5 mph -> 225 rpm, +50 rpm per mph)
+  const expected = 50 * mon - 500, ratio = rpm / Math.max(expected, 60);
   const revTier = rpm < 250 ? 'Low revs' : rpm < 350 ? 'Medium revs' : rpm < 450 ? 'High revs' : 'Very high revs';
   const spdTier = mph < 15 ? 'Slow speed' : mph < 17.5 ? 'Medium speed' : mph <= 19.5 ? 'Fast speed' : 'Very fast speed';
   const cls = ratio < 0.85 ? 'Strongly speed-dominant' : ratio < 0.95 ? 'Speed-dominant' : ratio <= 1.10 ? 'Matched' : ratio <= 1.30 ? 'Rev-dominant' : 'Strongly rev-dominant';
@@ -1100,7 +1162,7 @@ function recommend(b, lane, ball) {
   if (tilt.v > 20) { adj -= 1; why.push(`High tilt (${tilt.v}°${tilt.est ? ', estimated' : ''}) adds skid, so the layout goes earlier/stronger.`); }
   else if (tilt.v < 10) { adj += 0.5; why.push(`Low tilt (${tilt.v}°) reads the lane early, so the layout adds length.`); }
   if (rot.v > 60) { adj -= 0.5; why.push('High axis rotation means extra skid, so the layout reads a bit earlier.'); }
-  else if (rot.v < 30) { adj += 0.5; why.push('Low axis rotation (forward roll) reads early, so the layout adds length.'); }
+  else if (rot.v < 30) { adj -= 0.5; why.push('Low axis rotation (near forward roll) turns less: the ball goes longer and straighter, so the layout reads a bit earlier.'); }
   if (lane.vol === 'heavy' || lane.len >= 44) { adj -= 1; why.push('Heavy / long oil, so the layout reads earlier.'); }
   else if (lane.vol === 'light' || lane.len <= 37) { adj += 1; why.push('Light / short oil, so the layout adds length.'); }
   // the lefty side breaks down far less (laneOil keeps 85% of its oil), so no length step for a lefty
@@ -1520,7 +1582,7 @@ const DRILL_CHARTS = {
    bowlers are high-rev, so the control range is the usual start) — and fingers go at least 3 1/2" deep.
    Radical gives only the pin-to-PAP ranges; the drilling and VAL angles here are the app's mid-range picks. */
 const TWO_HAND_LAYOUTS = [
-  ['2H-1', 'Two-handed: more flare', { da: 45, p2p: 4.5, val: 45, pin: 'up' }, 'pin 3 3/4"–5 1/4" from the PAP: more flare, more hook'],
+  ['2H-1', 'Two-handed: more flare', { da: 45, p2p: 4.5, val: 45, pin: 'up' }, 'pin 3 3/4"–5 1/4" from the PAP: more flare, a longer and stronger move'],
   ['2H-2', 'Two-handed: less flare (control)', { da: 60, p2p: 2, val: 45, pin: 'up' }, 'pin 3/4"–2 1/2" from the PAP: less flare, a direct, controllable line'],
 ];
 const chartFor = ball => { const n = (ball.name || '').trim(); return DRILL_CHARTS[n] || Object.values(DRILL_CHARTS).find(c => c.alias?.includes(n)) || null; };
@@ -1611,8 +1673,8 @@ function gritInOil(g, thin) { return 1 + (g - 1) * (0.25 + 1.05 * clamp(thin, 0,
 /* Share of the dry-lane grip an oil-soaked track loses. The book's Brunswick test showed little hook change with flare
    (0.35 reproduced that: ~0.5 board from 0.2" to 7.6" of flare). Blueprint (Track Flare Explained; blems post) and
    Frohlich's analysis say wider flare rings expose fresh, dry cover and raise backend friction: 5-10 boards from min to
-   max flare (~5 in Blueprint's blems example). Set between the two at the user's call: 0.9 gives ~3.5-4.5 boards. */
-const TRACK_PEN = 0.9;
+   max flare (~5 in Blueprint's blems example). User chose to follow the book (2026-11-30): flare adds little hook. */
+const TRACK_PEN = 0.35;
 /* Dual Angle timing (Mo Pinel, "The effective use of Dual Angle Layouts", 2013; empirical, not from the rigid-body
    model). Sum of drilling angle + VAL angle sets how fast the ball goes skid -> hook -> roll: 30 deg the quickest,
    160 the slowest (more grip in the oil for a small sum). Ratio: a drilling angle large next to the VAL angle gives a
@@ -2027,7 +2089,7 @@ function readState() {
     name: $('bName').value.trim(), hand: $('hand').value, style: $('style').value,
     papOver: parseIn($('papOver').value), papUp: parseIn($('papUp').value) * ($('papDir').value === 'down' ? -1 : 1),
     speed: num('speed'), speedSrc: $('speedSrc').value, revs: num('revs'), revSrc: $('revSrc').value, refWt: numOrNull('refWt'), refRg: numOrNull('refRg'), goal: $('goal').value,
-    tilt: numOrNull('tilt'), rotation: numOrNull('rotation'), relType: $('relType').value, ringDist: parseIn($('ringDist').value), ringDiam: parseIn($('ringDiam').value), trackGap: parseIn($('trackGap').value), trackDir: $('trackDir').value, trackSel: $('trackSel').value,
+    tilt: numOrNull('tilt'), rotation: numOrNull('rotation'), axisSrc: $('axisSrc').value, relType: $('relType').value, ringDist: parseIn($('ringDist').value), ringDiam: parseIn($('ringDiam').value), trackGap: parseIn($('trackGap').value), trackDir: $('trackDir').value, trackSel: $('trackSel').value,
   };
   if (!isFinite(b.papOver)) b.papOver = 5.25; if (!isFinite(b.papUp)) b.papUp = 0.5;
   if (!isFinite(b.speed)) b.speed = 16; if (!isFinite(b.revs)) b.revs = 300;
@@ -2070,7 +2132,7 @@ function readState() {
 
 /* ==================== explanations ==================== */
 function explainDA(da, sym) { if (sym) return da < 35 ? 'Symmetric ball, low drilling angle: the drilling keeps the core round (little int. diff), so the motion stays smooth and even.' : da <= 55 ? 'Symmetric ball, medium drilling angle: the drilling adds some int. diff, so it turns a bit more like an asymmetric.' : 'Symmetric ball, high drilling angle: the holes beside the core make it act asymmetric (more int. diff), so it turns later and sharper.'; return da < 35 ? 'Low drilling angle: the ball starts reading the lane early.' : da <= 55 ? 'Medium drilling angle: benchmark timing.' : 'High drilling angle: pushes the hook further down the lane.'; }
-function explainP2P(p) { return p < 2.5 ? 'Pin close to the PAP: little flare, early stable roll, very controllable.' : p < 3.2 ? 'Moderate flare, early and smooth.' : p <= 4.2 ? 'Max-flare zone: the most hook this core can give.' : p <= 5.2 ? 'Length with a strong move downlane.' : 'Long pin: maximum length, less total hook.'; }
+function explainP2P(p) { return p < 2.5 ? 'Pin close to the PAP: little flare, early stable roll, very controllable.' : p < 3.2 ? 'Moderate flare, early and smooth.' : p <= 4.2 ? 'Max-flare zone: the most flare, but flare adds little hook — this distance mostly sets timing.' : p <= 5.2 ? 'Length with a strong move downlane.' : 'Long pin: maximum length and a later move.'; }
 function explainVAL(v) { return v < 35 ? 'Low VAL angle: quick, sharp response at the breakpoint.' : v <= 55 ? 'Medium VAL angle: balanced transition.' : 'High VAL angle: smooth, gradual transition.'; }
 function explainSum(da, val, sym) {
   if (sym) return `Symmetric ball: the drilling angle sets where the holes sit around the core, which decides how asymmetric the drilled ball gets. The Rule of the N timing applies in proportion to that drilled int. diff; pin-to-PAP still sets the flare.`;
@@ -2092,12 +2154,13 @@ function targetText(s) {
 /* "Bowling Beyond the Basics" reference data (true, video-measured rev rates):
    ch. 7 Table 7.1 balanced down-lane speed (as a lane monitor reads it) for each rev range; ch. 6 Ebonite tiers. */
 const BOOK_BALANCE = [[0, 200, null, 14], [200, 250, 14, 15], [250, 300, 15, 16], [300, 350, 16, 17], [350, 400, 17, 18], [400, 1e9, 18, null]];
+function monitorSpeed(b) { return b.speedSrc === 'monitor' ? b.speed : releaseSpeed(b) - 2.5; }
 function bookCheck(b) {
-  const rpm = b.revsTrue ?? b.revs, mon = b.speedSrc === 'monitor' ? b.speed : releaseSpeed(b) - 2.5;
+  const rpm = b.revsTrue ?? b.revs, mon = monitorSpeed(b), c = classify(b);
   const row = BOOK_BALANCE.find(r => rpm >= r[0] && rpm < r[1]);
   const lo = row[2], hi = row[3], range = lo == null ? `under ${hi}` : hi == null ? `${lo}+` : `${lo}–${hi}`;
   const tier = rpm <= 270 ? 'low-rev' : rpm <= 350 ? 'medium-rev' : 'high-rev';
-  const verdict = lo != null && mon < lo - 0.25 ? 'slower than balanced (the ball will want to hook early)' : hi != null && mon > hi + 0.25 ? 'faster than balanced (flatter, more deflection)' : 'in balance';
+  const verdict = c.ratio > 1.10 ? 'slower than balanced (the ball will want to hook early)' : c.ratio < 0.95 ? 'faster than balanced (it hooks later, with less entry angle)' : 'in balance';
   return `<b>Speed check</b> (true revs ${rpm} rpm — ${tier}): balanced monitor speed is ${range} mph; this bowler is about ${mon.toFixed(1)} mph, ${verdict}.`;
 }
 function clsMeaning(c) {
@@ -2995,7 +3058,7 @@ function myLineRows(state, s, f) {
   }
   const fx = m.fix;
   const fixTxt = Math.abs(m.off) <= 0.75 ? 'In the pocket — no move needed.'
-    : !fx ? `No 2:1 move that keeps you on the lane fixes this. ${m.off > 0 ? 'Use a weaker ball, a smoother surface or more speed' : 'Use a stronger ball, a rougher surface or less speed'}.`
+    : !fx ? `No 2:1 move that keeps you on the lane fixes this. ${m.off > 0 ? 'Use a weaker ball, a smoother surface or more speed' : 'Use a stronger ball or a rougher surface (slowing down is a last resort: it costs pin action)'}.`
     : fx.feet === 0 ? `Less than one board off. Keep the line and tighten the release.`
     : `Move your feet <b>${Math.abs(fx.feet)} ${side(fx.feet)}</b> and your eyes <b>${hb(Math.abs(fx.eyes))} ${side(fx.feet)}</b> (2:1): lay down on ${fx.lay}, cross ${hb(fx.arrows)} at the arrows.`;
   return `${bp}
@@ -3025,8 +3088,8 @@ function renderStats(state, res) {
       ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span></dd>` : ''}
     </dl>
     <p class="hint" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, leave the oil near ${f(s.exit)}${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
-    ${isFinite(s.entry) && s.entry < 4 ? 'Entry is flat: more surface or an earlier layout adds angle, or move left with feet and eyes and open the angle.' : ''}
-    As the lanes break down, move left with your feet and eyes together to find more oil.</p></div>`;
+    ${isFinite(s.entry) && s.entry < 4 ? `Entry is flat: more surface or an earlier layout adds angle, or move ${state.b.hand === 'L' ? 'right' : 'left'} with feet and eyes and open the angle.` : ''}
+    As the lanes break down, move ${state.b.hand === 'L' ? 'right' : 'left'} with your feet and eyes together to find more oil.</p></div>`;
   };
   $('statsHost').innerHTML = one('A', res.A) + (res.B ? one('B', res.B) : '');
   lineUI(state); shotLineUI();
@@ -3403,7 +3466,7 @@ $('ballSave').addEventListener('click', () => {
 $('ballDel').addEventListener('click', () => { const id = $('ballPreset').value; if (!id.startsWith('my-')) return; store.set('layoutlab.balls', store.get('layoutlab.balls', []).filter(b => b.id !== id)); fillBallSelect(startBall); loadBall(startBall); schedule(); });
 
 /* ---------- saved bowlers ---------- */
-const BOWLER_FIELDS = ['bName', 'hand', 'style', 'papOver', 'papUp', 'papDir', 'speed', 'speedSrc', 'revs', 'revSrc', 'refWt', 'refRg', 'goal', 'tilt', 'rotation', 'relType', 'ringDist', 'ringDiam', 'trackGap', 'trackDir', 'trackSel'];
+const BOWLER_FIELDS = ['bName', 'hand', 'style', 'papOver', 'papUp', 'papDir', 'speed', 'speedSrc', 'revs', 'revSrc', 'refWt', 'refRg', 'goal', 'tilt', 'rotation', 'axisSrc', 'relType', 'ringDist', 'ringDiam', 'trackGap', 'trackDir', 'trackSel'];
 // the bowler's line and calibration shot (Lane panel). Bowlers saved before these existed get the defaults, not the
 // previous bowler's values.
 const LINE_DEFAULTS = { lineMode: 'auto', laydown: '22', myArrows: '12', myBpBoard: '', myBpFt: '', calLay: '', calArrows: '', calBoard: '', calFt: '', calHit: '' };
@@ -3462,7 +3525,7 @@ pc.addEventListener('click', e => {
   if (!pap.img || pap.clicks.length >= 3) return;
   const r = pc.getBoundingClientRect(); pap.clicks.push({ x: (e.clientX - r.left) * pc.width / r.width, y: (e.clientY - r.top) * pc.height / r.height }); papDraw();
 });
-$('papApply').addEventListener('click', () => { if (!pap.res) return; $('tilt').value = pap.res.tilt; $('rotation').value = pap.res.rot; $('papDlg').close(); applyRec(); });
+$('papApply').addEventListener('click', () => { if (!pap.res) return; $('tilt').value = pap.res.tilt; $('rotation').value = pap.res.rot; $('axisSrc').value = 'photo'; axisSrcUI(); $('papDlg').close(); applyRec(); });
 /* ---------- fit specs (pro shop drill sheet), 1/64" ---------- */
 const HOLES = [['th', 'Thumb'], ['mf', 'Middle'], ['rf', 'Ring']];
 /* Field keys are unchanged from the old table (fit_<hole>_<key>), so saved fits keep their values:
@@ -3599,7 +3662,7 @@ fitHandUI();
 const SP_BW = 41.5 / 39;
 const SP_PINS = { 1: [0, 0], 2: [6, 1], 3: [-6, 1], 4: [12, 2], 5: [0, 2], 6: [-12, 2], 7: [18, 3], 8: [6, 3], 9: [-6, 3], 10: [-18, 3] }; // [inches toward high boards (righty), row]
 const SP_ROWS = [[10], [6], [3, 9], [1, 5], [2, 8], [4], [7]];
-const SP_DEFAULT_ARROW = { 10: 4, 6: 4, 3: 4, 9: 4, 1: 3, 5: 3, 2: 3, 8: 3, 4: 3, 7: 3 };
+const SP_DEFAULT_ARROW = { 10: 4, 6: 4, 3: 4, 9: 4, 1: 4, 5: 4, 2: 4, 8: 4, 4: 4, 7: 4 }; // center arrow for every spare
 function spareFoulBoard(pin, arrow, hand) {
   const p = SP_PINS[hand === 'L' ? ({ 1: 1, 2: 3, 3: 2, 4: 6, 5: 5, 6: 4, 7: 10, 8: 9, 9: 8, 10: 7 })[pin] : pin];
   const pinX = 20.75 + p[0], pinY = 720 + p[1] * 10.375;          // from the bowler's gutter (righty: right gutter)
@@ -3649,6 +3712,26 @@ $('fitHost').addEventListener('change', e => { if (e.target.dataset.n !== undefi
 $('fitHost').addEventListener('input', fitBoxInput); $('fitHost').addEventListener('change', fitBoxInput); // after the 1/64 formatting above
 $('fitHost').addEventListener('input', fitPickInput); $('fitHost').addEventListener('change', fitPickInput);
 const readFit = () => Object.fromEntries(FIT_IDS.map(id => [id, $(id).value]));
+/* B: fit history (follows the Fit specs card, Pro and up). Only "Save as new fit" with a reason adds an entry. */
+const FIT_HIST_IDS = FIT_IDS.filter(id => !id.startsWith('sp_')); // spare targets aren't part of the grip
+const fitLabel = id => $(id)?.getAttribute('aria-label') || id;
+function fitHistoryUI() {
+  const h = getAll()[curBowler()]?.fitHistory || [];
+  $('fitHist').hidden = !h.length; $('fitHist').querySelector('summary').textContent = `Fit history (${h.length})`;
+  $('fitHistList').innerHTML = h.map((e, i) => { const ch = BL.fitChanges(i ? h[i - 1].fit : null, e.fit, FIT_HIST_IDS);
+    return `<li><b>${escH(e.date)}</b> — ${escH(e.reason)}<br><span class="hint" style="margin:0">${i ? (ch.length ? ch.map(c => `${escH(fitLabel(c.id))}: ${escH(c.from || '—')} → ${escH(c.to || '—')}`).join(' · ') : 'no grip change') : 'first fit on file'}</span>
+      <button class="btn sm" type="button" data-fit="${i}">Load</button></li>`; }).reverse().join('');
+}
+$('fitNew').addEventListener('click', () => {
+  if (!cloud.require('fithistory')) return;
+  const n = curBowler(), reason = $('fitReason').value.trim();
+  if (!n) { $('bName').focus(); return; }
+  if (!reason) { $('fitReason').focus(); $('fitReason').placeholder = 'Type why the fit changed first'; return; }
+  if (!saveBowler(n)) return;
+  const all = getAll(); BL.addFit(all[n], { date: SW.isoDay(), reason, fit: readFit() }); store.set(BKEY, all);
+  $('fitReason').value = ''; fitHistoryUI();
+});
+$('fitHistList').addEventListener('click', e => { const i = e.target.dataset.fit; if (i == null) return; const f = getAll()[curBowler()]?.fitHistory?.[+i]?.fit; if (f) setFit({ ...readFit(), ...f }); });
 const SP_DEFAULTS = { sp_lay: '6', sp_drift: '0', ...Object.fromEntries(Object.entries(SP_DEFAULT_ARROW).map(([p, a]) => [`sp_arrow_${p}`, String(a)])) };
 const setFit = f => { FIT_IDS.forEach(id => { $(id).value = f && f[id] != null ? f[id] : SP_DEFAULTS[id] ?? ($(id).tagName === 'SELECT' ? $(id).options[0].value : ''); }); fitBoxesFromStore(); fitSpansFromStore(f); fitPicksFromStore(); fitThumbUI(); fitHandUI(); renderSpares(); fitDerivedUI(); hmEditing = null; handMarksUI(); };
 /* Spans from the fit sheet, as pro shops define them (bowlingball.com pro shop terms; ballreviews fitting threads):
@@ -3894,12 +3977,12 @@ function saveBowler(n) {
   const all = getAll(); const prev = all[n];
   if (prev ? !canEditBowler(n) : !canAddBowler()) return false;
   const p = prev || {}, now = new Date().toISOString();
-  all[n] = { ...Object.fromEntries([...BOWLER_FIELDS, ...Object.keys(LINE_DEFAULTS)].map(f => [f, f === 'lineMode' && $(f).dataset.was === 'mine' && $(f).value === 'pocket' ? 'mine' : $(f).value])), fit: readFit(), /* Simple keeps a saved My line */ arsenal: p.arsenal || [], shots: p.shots || [], created: p.created || p.saved || now, saved: now };
+  all[n] = { ...p, ...Object.fromEntries([...BOWLER_FIELDS, ...Object.keys(LINE_DEFAULTS)].map(f => [f, f === 'lineMode' && $(f).dataset.was === 'mine' && $(f).value === 'pocket' ? 'mine' : $(f).value])), fit: readFit(), /* Simple keeps a saved My line */ arsenal: p.arsenal || [], shots: p.shots || [], created: p.created || p.saved || now, saved: now };
   store.set(BKEY, all); fillBowlers(n); renderArsenal();
   return true;
 }
 $('bSave').addEventListener('click', () => { const n = $('bName').value.trim(); if (!n) { $('bName').focus(); return; } saveBowler(n); });
-$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { if (p[f] != null) $(f).value = p[f]; }); delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ setFit(p.fit); applyRec(); renderArsenal(); });
+$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { if (p[f] != null) $(f).value = p[f]; }); delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ if (p.axisSrc == null) $('axisSrc').value = p.tilt || p.rotation ? 'photo' : 'guess'; axisSrcUI(); setFit(p.fit); applyRec(); renderArsenal(); });
 $('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; const all = getAll(); delete all[n]; store.set(BKEY, all); fillBowlers(); renderArsenal(); });
 
 /* ---------- Shop: customer list ----------
@@ -4147,6 +4230,7 @@ function openWorkBoard() {
       <button class="btn sm primary" type="button" data-a="new">New job</button>
       <button class="btn sm" type="button" data-a="prices">Price list</button>
       <button class="btn sm" type="button" data-a="week">Weekly summary</button>
+      <button class="btn sm" type="button" data-a="due">Due for service</button>
       <button class="btn sm" type="button" data-a="close">Close</button>
     </div>
     <div class="msg" id="wbMsg" role="status"></div>
@@ -4220,6 +4304,7 @@ function openWorkBoard() {
     else if (a === 'move' && j) move(j, b.dataset.to);
     else if (a === 'prices') openPriceList();
     else if (a === 'week') { if (cloud.require('weeksummary')) openWeekSummary(list); }
+    else if (a === 'due') openDueList({ onSaved, onRemoved, jobsNow: () => list });
     else if (a === 'calprev' || a === 'calnext') { const k = a === 'calprev' ? -1 : 1; calDay = calMode === 'week' ? SW.addDays(calDay, 7 * k) : SW.addMonths(calDay, k); draw(); }
     else if (a === 'caltoday') { calDay = SW.isoDay(); draw(); }
     else if (a === 'day') { calMode = 'week'; calDay = b.dataset.day; draw(); }
@@ -4239,11 +4324,11 @@ function openWorkBoard() {
 /* New / edit job: customer → one of their arsenal balls → services (ticked, price editable) → dates → status → notes.
    The ball's arsenal record and the bowler's current fit are copied into the job as it is dropped off (snapshot), so
    the drill sheet prints what was on file that day even if the arsenal changes later. */
-function openJobForm(job, { onSaved, onRemoved, jobsNow = () => [] }) {
+function openJobForm(job, { onSaved, onRemoved, jobsNow = () => [], pre = null }) {
   const d = document.createElement('dialog'); d.className = 'xd cust wbf'; d.setAttribute('aria-labelledby', 'wbfTitle');
   const today = SW.isoDay(), names = wbNames();
   d.innerHTML = `<div class="body"><form class="cust-form" novalidate>
-    <h2 id="wbfTitle" class="full">${job ? 'Edit job' : 'New job'}</h2>
+    <h2 id="wbfTitle" class="full">${job ? 'Edit job' : pre?.title || 'New job'}</h2>
     <label class="f full"><span>Customer</span><input id="wbfCust" list="wbfCustList" required maxlength="200" autocomplete="off" placeholder="Bowler name"></label>
     <datalist id="wbfCustList">${names.map(n => `<option value="${escH(n)}">`).join('')}</datalist>
     <label class="f full"><span>Ball</span><select id="wbfBall"></select></label>
@@ -4263,6 +4348,7 @@ function openJobForm(job, { onSaved, onRemoved, jobsNow = () => [] }) {
   const q = s => d.querySelector(s), form = q('form'), msg = (t, cls = '') => { const m = q('#wbfMsg'); m.textContent = t; m.className = 'msg full ' + cls; };
   // services: the price list plus anything on this job that isn't on it; a job's own price wins
   const svc = wbServices().map(s => ({ ...s, on: false }));
+  for (const nm of pre?.services || []) { const hit = svc.find(x => x.name === nm); if (hit) { hit.on = true; hit.qty = 1; } }
   for (const s of job?.services || []) { const hit = svc.find(x => x.name.toLowerCase() === s.name.toLowerCase()); if (hit) { hit.on = true; hit.price = s.price; hit.qty = SW.cleanQty(s.qty); } else svc.push({ ...s, qty: SW.cleanQty(s.qty), on: true }); }
   const drawSvc = () => {
     q('#wbfSvc').innerHTML = svc.map((s, i) => `<div class="wbf-row"><label class="tog"><input type="checkbox" data-i="${i}" ${s.on ? 'checked' : ''}> ${s.custom ? `<input class="wbf-name" data-i="${i}" value="${escH(s.name)}" placeholder="Service" maxlength="80" aria-label="Service name">` : escH(s.name)}</label>
@@ -4313,17 +4399,17 @@ function openJobForm(job, { onSaved, onRemoved, jobsNow = () => [] }) {
   q('#wbfCust').addEventListener('input', () => fillBalls(q('#wbfBall').value || null));
   q('#wbfBall').addEventListener('change', ballUI);
 
-  q('#wbfCust').value = job?.bowler_key || (getAll()[curBowler()] ? curBowler() : '');
+  q('#wbfCust').value = job?.bowler_key || pre?.bowler_key || (getAll()[curBowler()] ? curBowler() : '');
   if (job && job.ball_id && !ars().some(r => r.id === job.ball_id)) { // the record left the arsenal: keep the job's own copy
     fillBalls(null); const o = new Option(`${job.ball_name} (from the job)`, job.ball_id); q('#wbfBall').prepend(o); q('#wbfBall').value = job.ball_id; ballUI();
-  } else fillBalls(job ? job.ball_id || '' : null);
+  } else fillBalls(job ? job.ball_id || '' : pre?.ball_id ?? null);
   if (job && !job.ball_id) q('#wbfBallName').value = job.ball_name || '';
   q('#wbfDrop').value = job?.dropped_on || today;
   q('#wbfDue').value = job?.promised_on || '';
   q('#wbfDue').addEventListener('input', () => { dueAuto = false; estimate(); });
   q('#wbfDrop').addEventListener('input', estimate);
   q('#wbfStatus').value = job?.status || 'dropped_off';
-  q('#wbfNotes').value = job?.notes || '';
+  q('#wbfNotes').value = job?.notes || pre?.notes || '';
   drawSvc();
   cloud.markLocks(d);
 
@@ -4374,12 +4460,12 @@ function openJobForm(job, { onSaved, onRemoved, jobsNow = () => [] }) {
 
 /* "Your ball is ready": a message to copy, and links that open the shop's own text or mail app with it filled in.
    X-ING sends nothing. Phone and email come from the customer's contact card. */
-function openReadyMessage(job) {
+function openReadyMessage(job, own = {}) {
   const c = wbContact(job.bowler_key);
-  const m = SW.readyMessage({ name: job.bowler_key, ball: job.ball_name, shop: wbShopName(), total: SW.jobTotal(job.services), phone: c.phone, email: c.email });
+  const m = SW.readyMessage({ name: job.bowler_key, ball: job.ball_name, shop: wbShopName(), total: SW.jobTotal(job.services), phone: c.phone, email: c.email, ...own });
   const d = document.createElement('dialog'); d.className = 'xd wbr'; d.setAttribute('aria-labelledby', 'wbrTitle');
   d.innerHTML = `<div class="body">
-    <h2 id="wbrTitle">Let ${escH(job.bowler_key)} know</h2>
+    <h2 id="wbrTitle">${escH(own.title || `Let ${job.bowler_key} know`)}</h2>
     <label class="f"><span>Message</span><textarea id="wbrText" rows="4">${escH(m.text)}</textarea></label>
     <div class="row2" style="justify-content:flex-start">
       <button class="btn sm primary" type="button" data-a="copy">Copy</button>
@@ -4405,6 +4491,32 @@ function openReadyMessage(job) {
       try { await navigator.clipboard.writeText(text()); q('#wbrMsg').textContent = 'Copied.'; q('#wbrMsg').className = 'msg ok'; }
       catch { q('#wbrText').select(); q('#wbrMsg').textContent = 'Press Ctrl+C (or ⌘C) to copy the selected text.'; q('#wbrMsg').className = 'msg'; }
     }
+  });
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+}
+
+/* A (Shop): every customer's ball past its service interval -> a prefilled job or a "your ball is due" message */
+function openDueList(jobOpts) {
+  const d = document.createElement('dialog'); d.className = 'xd cust'; d.setAttribute('aria-labelledby', 'dueTitle');
+  const due = BL.dueList(getAll());
+  d.innerHTML = `<div class="body"><h2 id="dueTitle">Due for service</h2>
+    ${due.length ? `<table class="ars"><tr><th>Customer</th><th>Ball</th><th>Games</th><th></th></tr>${due.map((x, i) => `<tr>
+      <td><b>${escH(x.name)}</b></td><td>${escH(x.r.ball.name)}${x.last ? `<br><span class="hint" style="margin:0">last service ${x.last}</span>` : ''}</td>
+      <td>${x.games} <span class="hint" style="margin:0">/ every ${x.every}</span></td>
+      <td><div class="row"><button class="btn sm primary" type="button" data-a="job" data-i="${i}">New job</button><button class="btn sm" type="button" data-a="msg" data-i="${i}">Message</button></div></td></tr>`).join('')}</table>`
+      : '<p class="hint">No ball is past its interval. Bowlers set “Due every … games” per ball in the arsenal.</p>'}
+    <div class="row2"><button class="btn sm" type="button" data-a="close">Close</button></div></div>`;
+  document.body.append(d);
+  d.addEventListener('click', e => {
+    if (e.target === d) { d.close(); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const x = due[+b.dataset.i], a = b.dataset.a;
+    if (a === 'close') d.close();
+    if (a === 'job' && x) openJobForm(null, { ...jobOpts, pre: { title: 'New service job', bowler_key: x.name, ball_id: x.r.id,
+      services: wbServices().map(s => s.name).filter(n => /resurf|extract/i.test(n)), notes: `Due: ${x.games} games since last service.` } });
+    if (a === 'msg' && x) openReadyMessage({ bowler_key: x.name, ball_name: x.r.ball.name, services: [] },
+      { text: BL.dueText({ name: x.name, ball: x.r.ball.name, games: x.games, shop: wbShopName() }), subject: `${x.r.ball.name} is due for service`, title: `Tell ${x.name} the ball is due` });
   });
   d.addEventListener('close', () => d.remove());
   d.showModal();
@@ -4538,7 +4650,7 @@ $('arsAdd').addEventListener('click', () => {
   fillBowlers(n); $('arsNotes').value = ''; $('arsSerial').value = ''; renderArsenal();
 });
 function renderArsenal() {
-  renderShots();
+  renderShots(); fitHistoryUI(); eventUI(); nextBrandsUI();
   const n = curBowler(), p = getAll()[n], ars = p ? (p.arsenal || []) : [];
   const plan = cloud.plan === 'pro' ? 'Pro' : 'Free', lockB = p && bowlerLocked(n), lim = cloud.limits;
   $('arsWho').textContent = n ? `— ${n}${lockB ? ' (read-only)' : ''}` : '— (save a bowler to start an arsenal)';
@@ -4547,7 +4659,7 @@ function renderArsenal() {
     : p && ars.length === lim.balls ? `This arsenal is full on Free (${lim.balls} balls). <button class="btn sm" type="button" data-upsell="balls10">See plans</button>` : '';
   $('limitNote').classList.toggle('hidden', !$('limitNote').innerHTML);
   if (!ars.length) { $('arsTable').innerHTML = `<tr><td class="hint">No balls yet. Set up the ball and Layout A, then press “Add current ball & Layout A”.</td></tr>`; drawCoverage([]); return; }
-  $('arsTable').innerHTML = `<tr><th>Date</th><th>Ball</th><th>Layout (Dual Angle)</th><th>VLS</th><th>Surface</th><th>Pattern when drilled</th><th></th></tr>` +
+  $('arsTable').innerHTML = `<tr><th>Date</th><th>Ball</th><th>Layout (Dual Angle)</th><th>VLS</th><th>Surface</th><th>Pattern when drilled</th><th>Care</th><th></th></tr>` +
     ars.slice().reverse().map(r => `<tr>
       <td>${r.date}${r.driller ? `<br><span class="hint">${r.driller}</span>` : ''}</td>
       <td><span class="dot" style="background:${r.ball.color}"></span><b>${r.ball.name}</b><br><span class="hint">${r.ball.cover} · ${r.ball.core === 'asym' ? 'asym' : 'sym'} · ${r.weight || '?'} lb${r.serial ? ' · #' + r.serial : ''}</span>${r.notes ? `<br><span class="hint">${r.notes}</span>` : ''}</td>
@@ -4555,9 +4667,27 @@ function renderArsenal() {
       <td>${vlsTxt(r)}</td>
       <td>${GRIT_LABEL[r.ball.grit] || r.ball.grit}</td>
       <td class="hint">${r.pattern}<br>BP ${isFinite(r.pred.bpBoard) ? r.pred.bpBoard.toFixed(1) : '—'} @ ${isFinite(r.pred.bpFt) ? r.pred.bpFt.toFixed(0) : '—'} ft</td>
+      <td class="care">${careCell(r, lockB || ballLocked(p, r.id))}</td>
       <td><div class="row"><button class="btn sm" data-act="load" data-id="${r.id}">Load</button><button class="btn sm" data-act="print" data-id="${r.id}">Print</button>${lockB || ballLocked(p, r.id) ? '<span class="chip">read-only</span>' : `<button class="btn sm" data-act="dup" data-id="${r.id}">Duplicate</button>`}<button class="btn sm" data-act="del" data-id="${r.id}">✕</button></div></td></tr>`).join('');
   scheduleCoverage();
 }
+/* A: ball care. Games since service (typed now; logged games add to it) and the bowler's own interval. Pro and up. */
+function careCell(r, ro) {
+  if (!cloud.can('care')) return `<button class="btn sm locked" type="button" data-upsell="care" data-badge="Pro">Track care</button>`;
+  const c = BL.careState(r), dis = ro ? 'disabled' : '', nm = escH(r.ball.name);
+  return `<label>Games since service <input type="number" min="0" max="9999" inputmode="numeric" data-care="games" data-id="${r.id}" value="${c.games}" aria-label="${nm}: games since service" ${dis}></label>
+    <label>Due every <input type="number" min="0" max="9999" inputmode="numeric" data-care="every" data-id="${r.id}" value="${c.every || ''}" placeholder="–" aria-label="${nm}: service every so many games" ${dis}> games</label>
+    <div>${c.due ? '<span class="care-due">Due for service</span>' : c.left != null ? `<span class="hint" style="margin:0">${c.left} games to go</span>` : ''}
+    ${ro ? '' : `<button class="btn sm" type="button" data-act="serviced" data-id="${r.id}" title="Resurfaced / oil extracted today: start the count over">Serviced</button>`}</div>
+    ${c.last ? `<span class="hint" style="margin:0">Last service ${c.last}</span>` : ''}`;
+}
+$('arsTable').addEventListener('change', e => {
+  const k = e.target.dataset.care, id = e.target.dataset.id; if (!k) return;
+  const n = curBowler(), all = getAll(), r = (all[n]?.arsenal || []).find(x => x.id === id); if (!r || !canEditBowler(n)) return;
+  const v = Math.max(0, Math.min(9999, Math.round(+e.target.value) || 0));
+  if (k === 'games') r.ball.games = v; else r.dueEvery = v || undefined;
+  store.set(BKEY, all); renderArsenal();
+});
 function loadRecord(r) {
   const b = r.ball;
   // records saved before the ID change (db-<number>) or after a ball was replaced: fall back to the ball's name
@@ -4575,6 +4705,7 @@ $('arsTable').addEventListener('click', e => {
   const act = e.target.dataset.act, id = e.target.dataset.id; if (!act) return;
   const n = curBowler(), all = getAll(), ars = all[n]?.arsenal || [], r = ars.find(x => x.id === id); if (!r) return;
   if (act === 'load') loadRecord(r);
+  if (act === 'serviced' && canEditBowler(n)) { BL.markServiced(r, SW.isoDay()); store.set(BKEY, all); renderArsenal(); }
   if (act === 'print' && cloud.require('print')) printBallSheet(n, r);
   if (act === 'dup' && canEditBowler(n) && canAddBall(n)) { const c = { ...JSON.parse(JSON.stringify(r)), id: Date.now().toString(36), date: new Date().toISOString().slice(0, 10), notes: (r.notes ? r.notes + ' · ' : '') + 'duplicate of ' + r.date }; all[n].arsenal.push(c); store.set(BKEY, all); renderArsenal(); loadRecord(c); }
   if (act === 'del' && confirm(`Remove ${r.ball.name} (${r.date}) from ${n}'s arsenal?`)) { all[n].arsenal = ars.filter(x => x.id !== id); store.set(BKEY, all); fillBowlers(n); renderArsenal(); }
@@ -4591,7 +4722,7 @@ function quickMotion(state, ball, L0) {
   // same Auto line rule as the main view (best expected strike), on a coarser laydown grid to stay quick
   const r = bestStrikeLine(cfg, state.lane, +ball.weight || 15, 3);
   if (!r) return run(20);
-  const st = r.st; lineScore(st, r.run, state.lane.eff); st.ok = !r.none; st.laydown = r.c.laydown; return st;
+  const st = r.st; lineScore(st, r.run, state.lane.eff); st.ok = !r.none; st.laydown = r.c.laydown; st.exp = r.exp; return st;
 }
 let covTimer = null;
 function scheduleCoverage() { clearTimeout(covTimer); covTimer = setTimeout(() => { const p = getAll()[curBowler()]; drawCoverage(p ? p.arsenal || [] : []); }, 250); }
@@ -4628,6 +4759,102 @@ function drawCoverage(ars) {
   cv.setAttribute('aria-label', `Arsenal coverage chart. ${pts.length ? pts.map(({ r, s }) => `${r.ball.name}: ${said(s)}`).join('; ') + '. ' : 'No balls in the arsenal yet. '}Ball on screen: ${said(cur.s)}.`);
   if (isFinite(cur.s.bpFt)) { const x = X(cur.s.bpFt), y = Y(cur.s.totalHook); g.strokeStyle = getCss('--accent'); g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.stroke(); }
 }
+
+/* ---------- E: next-ball suggestion (Pro) ----------
+   Every ball in the list from the brands the bowler buys, scored on one strength scale (cover >> RG >> surface >>
+   differential, see js/bowler.js); the target is the middle of the biggest gap the bag leaves. The closest few are
+   simulated like the coverage chart, so the bowler sees where each would land. Shops can flag balls they stock. */
+const ballStrength = b => BL.strength(b, GRIT[b.grit] ?? 1);
+// brands the bowler buys: saved with the bowler (all[n].nextBrands); a bowler not saved yet keeps them for this visit
+var nextBrandsTmp = []; // (var + function: renderArsenal can run at startup before this block)
+function nextBrands() { return getAll()[curBowler()]?.nextBrands || nextBrandsTmp || []; }
+const stocked = () => new Set(store.get('xing.stock', []));
+function nextBrandsUI() {
+  const brands = [...new Set(DB_BALLS.map(b => b.brand))].sort((a, b) => a.localeCompare(b)), on = new Set(nextBrands());
+  $('nextBrands').innerHTML = brands.map(b => `<label><input type="checkbox" value="${escH(b)}" ${on.has(b) ? 'checked' : ''}> ${escH(b)}</label>`).join('');
+  $('nextBrandsSum').textContent = on.size ? `Brands: ${[...on].join(', ')}` : 'Brands: all (tick the ones this bowler buys)';
+}
+$('nextBrands').addEventListener('change', () => {
+  const v = [...$('nextBrands').querySelectorAll('input:checked')].map(i => i.value), n = curBowler(), all = getAll();
+  if (all[n] && canEditBowler(n)) { all[n].nextBrands = v; store.set(BKEY, all); } else nextBrandsTmp = v;
+  nextBrandsUI();
+});
+function suggestNext() {
+  if (!cloud.require('nextball') || !last) return;
+  const p = getAll()[curBowler()], ars = (p?.arsenal || []).filter(r => r.ball.cover !== 'plastic');
+  const brands = new Set(nextBrands()), have = new Set((p?.arsenal || []).map(r => String(r.ball.name).toLowerCase())), st = stocked();
+  const g = BL.gapTarget(ars.map(r => ballStrength(r.ball)));
+  const cands = DB_BALLS.filter(b => !b.disc && b.cover !== 'plastic' && (!brands.size || brands.has(b.brand)) && !have.has(`${b.brand} ${b.name}`.toLowerCase()) && !have.has(b.name.toLowerCase()))
+    .map(b => ({ id: b.id, b, s: ballStrength(b), stocked: st.has(b.id) }));
+  const picks = BL.rankNext(cands, g.at, 5);
+  const L0 = { da: last.res.A.L.da, p2p: last.res.A.L.p2p, val: last.res.A.L.val, pin: last.res.A.L.pin };
+  const nm = s => s == null ? null : ars.find(r => Math.abs(ballStrength(r.ball) - s) < 1e-9)?.ball.name;
+  const where = !ars.length ? 'The bag is empty, so start with a benchmark ball: medium strength, easy to read.'
+    : g.below == null ? `Your weakest reactive ball is the ${escH(nm(g.above))}. The gap is below it: a weaker, cleaner ball for drier lanes and later in a block.`
+    : g.above == null ? `Your strongest ball is the ${escH(nm(g.below))}. The gap is above it: a stronger ball for heavier or fresh oil.`
+    : `The biggest gap is between the ${escH(nm(g.below))} and the ${escH(nm(g.above))}.`;
+  const spare = (p?.arsenal || []).some(r => r.ball.cover === 'plastic') ? '' : ' <b>No plastic spare ball in the bag:</b> shoot corner pins straight with one.';
+  const sim = c => { try { const s = quickMotion(last.state, { ...c.b, weight: +last.state.ball.weight || 15 }, L0); return isFinite(s.bpFt) && isFinite(s.totalHook) && s.bpFt > 0 ? `breaks ~${s.bpFt.toFixed(0)} ft, ${s.totalHook.toFixed(0)} boards of hook` : ''; } catch { return ''; } };
+  const shop = cloud.can('stock');
+  $('nextOut').innerHTML = `<p class="hint" style="margin:8px 0 0">${where}${spare}</p>${picks.length ? `<ol class="next-list">${picks.map(c => `<li>
+      <span class="dot" style="background:${c.b.color}"></span><span class="grow"><b>${escH(c.b.brand)} ${escH(c.b.name)}</b>${c.stocked ? ' <span class="chip">in stock</span>' : ''}<br>
+      <span class="hint" style="margin:0">${escH(c.b.cover)} · ${c.b.core === 'asym' ? 'asym' : 'sym'} · RG ${c.b.rg} / ${c.b.diff} · ${GRIT_LABEL[c.b.grit] || c.b.grit} · <span data-sim>simulating…</span></span></span>
+      ${shop ? `<label class="tog"><input type="checkbox" data-stock="${escH(c.id)}" ${c.stocked ? 'checked' : ''}> We stock it</label>` : ''}
+      <button class="btn sm" type="button" data-next="${escH(c.id)}">Load</button></li>`).join('')}</ol>` : '<p class="hint">No ball from those brands is left to suggest. Tick more brands.</p>'}`;
+  // simulate one ball per tick so the list shows at once
+  const spans = [...$('nextOut').querySelectorAll('[data-sim]')];
+  picks.forEach((c, i) => setTimeout(() => { if (spans[i].isConnected) spans[i].textContent = (sim(c) || 'no clear breakpoint') + ' with Layout A'; }, 30 + i * 30));
+}
+$('nextGo').addEventListener('click', suggestNext);
+$('nextOut').addEventListener('click', e => { const id = e.target.dataset.next; if (!id) return; fillBallSelect(id); loadBall(id); schedule(); });
+$('nextOut').addEventListener('change', e => { const id = e.target.dataset.stock; if (!id || !cloud.require('stock')) return; const s = stocked(); e.target.checked ? s.add(id) : s.delete(id); store.set('xing.stock', [...s]); });
+
+/* ---------- F: event prep (Pro) ----------
+   Pick the pattern(s), games per block and bag size (kept with the bowler, all[n].event). Every ball in the arsenal is
+   simulated on each pattern fresh and transitioned, on its best strike line with its own layout; js/bowler.js picks the bag,
+   the start ball and the switch plan. Simulations run one per tick so the page stays responsive. */
+function eventUI() {
+  const opts = [...$('patPreset').options].filter(o => o.value.startsWith('k:')).map(o => `<option value="${o.value}">${escH(o.textContent)}</option>`).join('');
+  const ev = getAll()[curBowler()]?.event || {};
+  const k1 = $('evPat1').value, k2 = $('evPat2').value;
+  $('evPat1').innerHTML = opts; $('evPat2').innerHTML = '<option value="">—</option>' + opts;
+  $('evPat1').value = ev.pats?.[0] || k1 || $('patPreset').value; $('evPat2').value = ev.pats?.[1] || k2 || '';
+  if (ev.games) $('evGames').value = ev.games; if (ev.bag) $('evBag').value = ev.bag;
+}
+let evRun = 0;
+function planEvent() {
+  if (!cloud.require('eventprep') || !last) return;
+  const n = curBowler(), ars = getAll()[n]?.arsenal || [];
+  if (!ars.length) { $('evOut').innerHTML = '<p class="hint">Add the bowler’s balls to the arsenal first.</p>'; return; }
+  const pats = [...new Set([$('evPat1').value, $('evPat2').value].filter(Boolean))], gpb = clamp(+$('evGames').value || 6, 1, 20), size = clamp(Math.round(+$('evBag').value) || 6, 1, 12);
+  { const all = getAll(); if (all[n] && canEditBowler(n)) { all[n].event = { pats, games: gpb, bag: size }; store.set(BKEY, all); } }
+  const st0 = last.state, hand = st0.b.hand, run = ++evRun;
+  const laneFor = (pv, cond) => { const p = ALL_PATTERNS[+pv.slice(2)], key = p.calib || p.n;
+    return { ...st0.lane, pat: p, grid: laneSide(p.grid, hand), len: p.d, vol: p.v >= 26 ? 'heavy' : p.v <= 23 ? 'light' : 'medium', shape: p.ra >= 5 ? 'house' : 'sport', eff: p.eff, cond,
+      calibKey: key, calib: store.get('xing.calib', {})[key] || 1, calibOil: store.get('xing.calibOil', {})[key] || 1, auto: true, mode: 'auto', mine: null }; };
+  const rows = ars.map(r => ({ id: r.id, r, s: ballStrength(r.ball), spare: r.ball.cover === 'plastic', fresh: {}, trans: {} }));
+  const jobs = rows.filter(x => !x.spare).flatMap(x => pats.flatMap(pv => ['fresh', 'trans'].map(c => ({ x, pv, c }))));
+  let i = 0;
+  const step = () => {
+    if (run !== evRun) return;
+    if (i < jobs.length) {
+      const { x, pv, c } = jobs[i++];
+      try { const s = quickMotion({ ...st0, lane: laneFor(pv, c) }, { ...x.r.ball, weight: +x.r.ball.weight || +x.r.weight || 15 }, x.r.layout); x[c][pv] = isFinite(s.exp) ? s.exp : 0; } catch { x[c][pv] = 0; }
+      $('evOut').innerHTML = `<p class="hint">Simulating ${i} of ${jobs.length}…</p>`; setTimeout(step, 0); return;
+    }
+    const { bag, plan } = BL.eventBag(rows, pats, size), name = id => escH(rows.find(x => x.id === id)?.r.ball.name || '—'), pn = pv => escH(ALL_PATTERNS[+pv.slice(2)].n);
+    const sw = Math.min(gpb, Math.max(2, Math.round(gpb / 2)));
+    const pct1 = v => v ? ` <span class="hint" style="margin:0">(~${Math.round(v)}%)</span>` : '';
+    $('evOut').innerHTML = `<div style="overflow-x:auto"><table class="ars" style="margin-top:8px"><tr><th>Pattern</th><th>Start with</th><th>Lanes breaking down</th><th>Later in the block</th></tr>
+      ${plan.map(p => { const R = id => rows.find(x => x.id === id); return `<tr><td>${pn(p.pat)}</td><td><b>${name(p.start)}</b>${pct1(R(p.start)?.fresh[p.pat])}</td>
+        <td>${p.later && p.later !== p.start ? `around game ${sw}: <b>${name(p.later)}</b>${pct1(R(p.later)?.trans[p.pat])}` : `stay with it and move ${hand === 'L' ? 'right' : 'left'} as the heads dry up`}</td>
+        <td>${p.last ? `${name(p.last)}, if it still hooks early after two moves` : '—'}</td></tr>`; }).join('')}</table></div>
+      <p style="margin:8px 0 4px"><b>Bring ${bag.length} ball${bag.length > 1 ? 's' : ''}:</b> ${bag.map(name).join(', ')}.</p>
+      <p class="hint" style="margin:0">Percentages are the app’s expected strike chance on each ball’s best line. Practice: check the start ball’s line in practice, and change balls once two moves haven’t fixed the same leave.${rows.some(x => x.spare) ? '' : ' <b>No spare ball in the arsenal:</b> bring a plastic ball for corner pins.'}</p>`;
+  };
+  step();
+}
+$('evGo').addEventListener('click', planEvent);
 
 /* ---------- printing: shop letterhead (Shop plan) ---------- */
 function letterhead() {
@@ -4779,15 +5006,17 @@ function leaveMove(rd, hand) {
     high: `High: move your feet 2 ${inn} and your eyes 1 ${inn} (or a touch more speed / a weaker ball).`,
     brooklyn: `Way high: move your feet 3–4 ${inn} and your eyes 2 ${inn}, or change to a weaker ball.`,
     vlight: `Very light: move your feet 3–4 ${out} and your eyes 2 ${out}, or change to a stronger ball.`,
-    weak: `Weak hit (ball deflecting): not a line problem — more entry angle or energy: a stronger surface, a little less speed, or move ${inn} and open the angle.`,
+    weak: `Weak hit (ball deflecting): not a line problem — it needs more entry angle: a stronger surface or ball, or move ${inn} and open the angle.`,
     spare: '',
   })[rd.cls] || '';
 }
 function ruleSign(rd) { return ({ high: 1, brooklyn: 1, light: -1, vlight: -1 })[rd.cls] || 0; } // + = feet toward higher boards (inside)
 function leaveChip(pins) { const l = leaveInfo(pins); return `<span class="leave ${l.kind === 'x' ? 'x' : l.kind === 'split' || l.kind === 'washout' ? 'split' : ''}">${l.kind === 'x' ? 'X' : l.name}</span>`; };
 let shotPins = new Set();
+var deckAllow = null; // (var: renderShots can run at startup before this line) Game mode spare ball: the pins of the leave (the rest are down)
 function renderDeck() {
-  $('pinDeck').innerHTML = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]].map(r => `<div class="prow">${r.map(p => `<button type="button" data-pin="${p}" class="${shotPins.has(p) ? 'up' : ''}" aria-pressed="${shotPins.has(p)}">${p}</button>`).join('')}</div>`).join('');
+  $('pinDeck').innerHTML = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]].map(r => `<div class="prow">${r.map(p => { const off = deckAllow && !deckAllow.has(p);
+    return `<button type="button" data-pin="${p}" class="${shotPins.has(p) ? 'up' : deckAllow && !off ? 'left' : ''}" aria-pressed="${shotPins.has(p)}" ${off ? 'disabled' : ''}>${p}</button>`; }).join('')}</div>`).join('');
 }
 // a lone 10, 7, 8 or 9 (righty numbering; mirrored for a lefty) can come from different hits: ask which.
 // The first option is the most likely read, so leaving it unpicked gives the same answer.
@@ -4829,14 +5058,31 @@ function shotPredict(state, lay, arr) {
   const r = calibShot(state, lay, arr)(state.lane.calib, state.lane.calibOil), st = r.st, im = st.impact;
   return { hit: st.hit, call: pocketCall(st.hit).call, verdict: impactVerdict(im), strike: im && !im.miss ? strikeChance(im.board, st.entry) : 0, bpBoard: st.bpBoard, bpFt: st.bpFt, entry: st.entry, calib: state.lane.calib, calibOil: state.lane.calibOil };
 }
+/* G: a shot with release-tracker numbers is simulated (prediction and lane tuning) at that shot's real speed, revs,
+   tilt and rotation, so the lane tunes to what the ball really did rather than to the bowler's averages. */
+function axisSrcUI() { $('trkRow').classList.toggle('hidden', $('axisSrc').value !== 'tracker'); }
+$('axisSrc').addEventListener('change', () => { if ($('axisSrc').value === 'guess') { $('tilt').value = ''; $('rotation').value = ''; } axisSrcUI(); applyRec(); });
+for (const id of ['tilt', 'rotation']) $(id).addEventListener('input', () => { if ($(id).value.trim() && $('axisSrc').value === 'guess') $('axisSrc').value = 'photo'; axisSrcUI(); });
+axisSrcUI();
+function trkState(state, t) {
+  if (!t) return state;
+  const b = { ...state.b };
+  if (t.mph) { b.speed = t.mph; b.speedSrc = 'release'; }
+  if (t.rpm) { b.revs = t.rpm; b.revsTrue = t.rpm; }               // a release tracker measures the ball itself
+  if (t.tilt != null) b.tilt = t.tilt; if (t.rot != null) b.rotation = t.rot;
+  return { ...state, b };
+}
 const lineTxt = s => `${s.lay} → ${s.arr}${s.missBoards ? ` (aimed ${s.target}, missed ${s.missBoards} ${s.missDir})` : ''}`;
 function logShot(strike) {
   if (!cloud.require('shotlog')) return; // Pro / Shop plans only
   if (!last) return;
   const n = curBowler(); if (!n) { alert('Enter the bowler’s name (and Save) first.'); $('bName').focus(); return; }
   if (getAll()[n] ? !canEditBowler(n) : !saveBowler(n)) return;
-  const state = last.state, L = last.res.A.L, ln = screenLine() || {};
+  const L = last.res.A.L, ln = screenLine() || {};
   const opt = id => { const v = numOrNull(id); return v != null && isFinite(v) ? v : null; };
+  const trk = $('axisSrc').value === 'tracker' && ['trkMph', 'trkRpm', 'trkTilt', 'trkRot'].some(id => opt(id) != null)
+    ? { mph: opt('trkMph'), rpm: opt('trkRpm'), tilt: opt('trkTilt'), rot: opt('trkRot') } : null;
+  const state = trkState(last.state, trk);
   const lay = opt('calLay') ?? ln.lay, target = opt('calArrows') ?? ln.arr;
   if (!isFinite(lay) || !isFinite(target)) { alert('Enter the laydown and target arrows boards.'); return; }
   const missBoards = Math.abs(opt('calMiss') || 0), missDir = $('calMissDir').value, arr = actualArrows(target, missBoards, missDir, state.b.hand);
@@ -4848,11 +5094,12 @@ function logShot(strike) {
     bp: opt('calBoard'), ft: opt('calFt'), hit: opt('calHit'), bad: $('calBad').checked,
     leave: strike ? [] : [...shotPins].sort((a, b) => a - b), pinType: $('pinType').value || null,
     pred: shotPredict(state, lay, arr),                 // what the app expected BEFORE this shot retunes the lane
+    ...(trk ? { trk } : {}),
   };
   rec.read = leaveRead(rec.leave, state.b.hand, rec.pinType);
   const all = getAll(); all[n].shots = [...(all[n].shots || []), rec]; store.set(BKEY, all);
   shotPins.clear(); renderDeck(); pinTypeUI(); $('pinType').value = '';
-  for (const id of ['calMiss', 'calBoard', 'calFt', 'calHit']) $(id).value = ''; $('calBad').checked = false;
+  for (const id of ['calMiss', 'calBoard', 'calFt', 'calHit', 'trkMph', 'trkRpm', 'trkTilt', 'trkRot']) $(id).value = ''; $('calBad').checked = false;
   renderShots();
   const what = `${rec.read.label} on ${lineTxt(rec)}.`, move = leaveMove(rec.read, state.b.hand);
   if (rec.bad) { $('calInfo').textContent = `${what} Bad release — lane not changed.`; return; }
@@ -4904,8 +5151,132 @@ function physMove(state, lay, arr, kb, ko, hitNow) {
 }$('shotStrike').addEventListener('click', () => logShot(true));
 $('shotLog').addEventListener('click', () => { if (!shotPins.size && !confirm('No pins selected — log it as a strike?')) return; logShot(!shotPins.size); });
 function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '—'; }
+/* ---------- D: Game mode (frame by frame) ----------
+   Free: the score sheet and pins left. Pro: leave details, the line (a first ball with a typed laydown/target is also a
+   shot record and tunes the lane like a single shot), coach tips per ball, after each game and when a leave keeps
+   coming back, and game stats. Games are saved with the bowler (all[n].games); a finished game adds one to the
+   arsenal ball's games since service. Logic in js/bowler.js. */
+var logMode = 'shot';
+const leaveOf = key => key ? key.split('-').map(Number) : [];
+const openGame = p => { const g = p?.games?.at(-1); return g && BL.nextBall(g.frames) ? g : null; };
+$('logMode').addEventListener('click', e => {
+  const b = e.target.closest('[data-lm]'); if (!b) return; logMode = b.dataset.lm;
+  [...$('logMode').children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  $('logBox').dataset.lm = logMode; shotPins.clear(); gameUI();
+});
+function gameUI() {
+  if (logMode !== 'game') { deckAllow = null; renderDeck(); pinTypeUI(); return; }
+  const n = curBowler(), p = getAll()[n], g = openGame(p), shown = g || p?.games?.at(-1), ars = (p?.arsenal || []).slice().reverse();
+  const keep = $('gameBall').value, fb = $('frameBall').value;
+  $('gameBall').innerHTML = `<option value="">Ball on screen${last ? ': ' + escH(last.state.ball.name) : ''}</option>` + ars.map(r => `<option value="${r.id}">${escH(r.ball.name)} (${r.date})</option>`).join('');
+  $('gameBall').value = g ? g.ballId || '' : [...$('gameBall').options].some(o => o.value === keep) ? keep : '';
+  $('gameBall').disabled = !!g;
+  $('frameBall').innerHTML = '<option value="">Same ball</option>' + ars.map(r => `<option>${escH(r.ball.name)}</option>`).join('') + (last ? `<option>${escH(last.state.ball.name)}</option>` : '');
+  $('frameBall').value = [...$('frameBall').options].some(o => o.value === fb) ? fb : '';
+  const nb = g ? BL.nextBall(g.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS }, spare = nb.standing.length < 10;
+  const tot = shown ? BL.scoreFrames(shown.frames) : [];
+  $('gameSheet').innerHTML = Array.from({ length: 10 }, (_, i) => { const fr = shown?.frames[i], mk = fr ? BL.marks(fr) : [], lv = fr && fr.balls[0]?.length ? leaveInfo(fr.balls[0]).name : '';
+    return `<div class="gf${g && i === nb.frame ? ' cur' : ''}" role="cell"><div class="gn">${i + 1}</div><div class="gm">${Array.from({ length: i === 9 ? 3 : 2 }, (_, k) => `<span>${mk[k] || ''}</span>`).join('')}</div>
+      <div class="gt">${tot[i] ?? ''}</div><div class="gl" title="${escH(lv)}">${escH(lv)}</div></div>`; }).join('');
+  $('gameHint').textContent = !n ? 'Save the bowler first.' : g ? `Frame ${nb.frame + 1}, ball ${nb.ball + 1}${spare ? ': tap the pins still standing, or Spare' : ': tap the pins left, or Strike'}` : shown ? `Last game: ${BL.gameScore(shown.frames)}. Tap pins or Strike to start a new one.` : 'Tap the pins left after the first ball, or Strike.';
+  deckAllow = spare ? new Set(nb.standing) : null;
+  $('gStrike').textContent = spare ? 'Spare /' : 'Strike ✕'; $('gNext').textContent = spare ? 'Missed' : 'Next ball';
+  for (const id of ['gUndo', 'gNew']) $(id).disabled = !g;
+  renderDeck(); pinTypeUI(); if (!cloud.can('coach')) $('pinTypeBox').classList.add('hidden'); // leave details are Pro
+}
+function newGame() {
+  const st = last.state, id = $('gameBall').value, r = (getAll()[curBowler()]?.arsenal || []).find(x => x.id === id);
+  return { id: Date.now().toString(36), date: SW.isoDay(), pattern: st.lane.pat ? st.lane.pat.n : 'generic', calibKey: st.lane.calibKey,
+    ballId: r ? r.id : null, ball: r ? r.ball.name : st.ball.name, color: r ? r.ball.color : st.ball.color, frames: [] };
+}
+function gameBall(standing) {
+  if (!last) return;
+  const n = curBowler(); if (!n) { alert('Enter the bowler’s name (and Save) first.'); $('bName').focus(); return; }
+  if (getAll()[n] ? !canEditBowler(n) : !saveBowler(n)) return;
+  const p0 = getAll()[n], g0 = openGame(p0), nb = g0 ? BL.nextBall(g0.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS };
+  const fresh = nb.standing.length === 10, spareMiss = !fresh && standing.length, pinType = $('pinType').value || null;
+  // a first ball with a typed line is also a shot record (Pro): it reads the leave and tunes the lane like a single shot
+  if (fresh && cloud.can('shotlog') && ($('calLay').value.trim() || $('calArrows').value.trim())) logShot(!standing.length);
+  const all = getAll(), p = all[n]; p.games = p.games || [];
+  let g = openGame(p); if (!g) { g = newGame(); p.games.push(g); }
+  if (!BL.addBall(g.frames, standing)) { $('calInfo').textContent = 'Those pins weren’t standing.'; return; }
+  const fr = g.frames[nb.frame];
+  if ($('frameBall').value && $('frameBall').value !== g.ball) fr.ball = $('frameBall').value;
+  if (fresh && standing.length && pinType) fr.types = { ...fr.types, [nb.ball]: pinType };
+  const done = !BL.nextBall(g.frames);
+  if (done && g.ballId) { const r = (p.arsenal || []).find(x => x.id === g.ballId); if (r) r.ball.games = (+r.ball.games || 0) + 1; } // ball care count
+  store.set(BKEY, all);
+  shotPins.clear(); $('frameBall').value = '';
+  coach(p, g, { fresh, standing, before: nb.standing, pinType, done, spareMiss });
+  gameUI(); if (done) renderArsenal();
+}
+$('gStrike').addEventListener('click', () => gameBall([]));
+$('gNext').addEventListener('click', () => { if (deckAllow && !shotPins.size) { $('calInfo').textContent = 'Tap the pins still standing, or press Spare.'; return; } gameBall([...shotPins]); });
+$('gUndo').addEventListener('click', () => {
+  const n = curBowler(), all = getAll(), g = openGame(all[n]); if (!g) return;
+  BL.undoBall(g.frames); if (!g.frames.length) all[n].games.pop(); store.set(BKEY, all); $('coachBox').hidden = true; gameUI();
+});
+$('gNew').addEventListener('click', () => {
+  const n = curBowler(), all = getAll(), g = openGame(all[n]); if (!g) return;
+  if (!confirm('Drop the game in progress and start a new one?')) return;
+  all[n].games.pop(); store.set(BKEY, all); $('coachBox').hidden = true; gameUI();
+});
+/* spare system: stand board and target arrow from the Spares card. Key pin = the front pin; a leave across the lane
+   stands halfway between its outside pins' boards. Corner pins: a straight spare ball. */
+function spareTip(pins) {
+  const rows = spareData(), row = p => rows.find(r => r.pins.split(' or ').map(Number).includes(p));
+  const ps = [...pins].map(Number).sort((a, b) => a - b), split = leaveInfo(ps).kind === 'split' || leaveInfo(ps).kind === 'washout';
+  const use = split ? [ps[0]] : ps, st = use.map(p => row(p).stand), stand = spRound((Math.min(...st) + Math.max(...st)) / 2), arrow = row(ps[0]).arrow;
+  const corner = ps.length <= 2 && ps.some(p => p === 7 || p === 10);
+  return `stand on <b>${stand}</b>, eyes on the ${arrow}${arrow === 2 ? 'nd' : arrow === 3 ? 'rd' : 'th'} arrow${corner ? ', straight with your spare ball' : ''}${split ? ' (a split: make the front pin and take the count)' : ''}.`;
+}
+const leaveName = key => leaveInfo(leaveOf(key)).name;
+// a stronger or weaker ball from this bowler's bag than the one in play
+function bagSwap(p, g, stronger) {
+  const cur = (p.arsenal || []).find(r => r.id === g.ballId)?.ball || last?.state.ball, s0 = cur ? ballStrength(cur) : null;
+  if (s0 == null) return '';
+  const opts = (p.arsenal || []).filter(r => r.ball.cover !== 'plastic').map(r => ({ r, s: ballStrength(r.ball) })).filter(x => stronger ? x.s > s0 + 0.1 : x.s < s0 - 0.1).sort((a, b) => Math.abs(a.s - s0) - Math.abs(b.s - s0));
+  return opts.length ? ` From your bag: the ${escH(opts[0].r.ball.name)} is ${stronger ? 'stronger' : 'weaker'}.` : '';
+}
+function trendTips(p, g) {
+  const hand = $('hand').value;
+  return BL.leaveTrends(p.games).slice(0, 2).map(t => {
+    const rd = leaveRead(leaveOf(t.leave), hand, null), mv = leaveMove(rd, hand), swap = rd.cls === 'light' || rd.cls === 'vlight' ? bagSwap(p, g, true) : rd.cls === 'high' || rd.cls === 'brooklyn' ? bagSwap(p, g, false) : '';
+    return `<p class="trend"><b>${escH(leaveName(t.leave))} in ${t.count} of your last ${t.of} games.</b> ${mv} If two moves don’t fix it, change balls.${swap}${rd.cls === 'weak' ? ' A pro shop can add surface or an earlier layout for more entry angle.' : ' If it keeps up, ask your pro shop about the surface or layout.'}</p>`;
+  }).join('');
+}
+function coach(p, g, x) {
+  const box = $('coachBox'); box.hidden = false;
+  if (!cloud.can('coach')) { box.innerHTML = `<p>Coach tips, leave details and game stats are part of Pro. <button class="btn sm locked" type="button" data-upsell="coach" data-badge="Pro">See plans</button></p>`; return; }
+  const hand = $('hand').value, out = [];
+  if (x.fresh) {
+    const rd = leaveRead(x.standing, hand, x.pinType);
+    out.push(x.standing.length ? `<p><b>${escH(rd.label)}.</b> ${leaveMove(rd, hand)}</p>${x.done ? '' : `<p>Spare: ${spareTip(x.standing)}</p>`}` : '<p><b>Strike.</b> Repeat it.</p>');
+  } else {
+    const key = x.before.join('-'), tries = p.games.flatMap(BL.spareTries).filter(t => t.leave === key), made = tries.filter(t => t.made).length;
+    out.push(x.spareMiss ? `<p><b>Missed:</b> ${escH(leaveInfo(x.standing).name)} still standing. Next time ${spareTip(x.before)} Check your laydown and drift in the Spares card if you miss the same way twice.</p>` : '<p><b>Spare.</b></p>');
+    out.push(`<p class="trend">${escH(leaveName(key))}: ${made} of ${tries.length} made (${pct(made, tries.length)}).</p>`);
+  }
+  if (x.done) {
+    const s = BL.gameStats([g]);
+    out.push(`<p><b>Game: ${BL.gameScore(g.frames)}.</b> ${s.strikes} strikes, spares ${s.spares} of ${s.spareTries}.${s.spareTries - s.spares > 1 ? ' Missed spares cost the most pins: practise the ones in the stats below.' : ''}</p>`);
+  }
+  out.push(trendTips(p, g));
+  box.innerHTML = out.join('');
+}
+function renderGameStats(p) {
+  const games = p?.games || [], done = games.filter(g => !BL.nextBall(g.frames));
+  if (!done.length) { $('gameStats').innerHTML = ''; return; }
+  if (!cloud.can('gamestats')) { $('gameStats').innerHTML = `<p class="hint">${done.length} game${done.length > 1 ? 's' : ''} logged. <button class="btn sm locked" type="button" data-upsell="gamestats" data-badge="Pro">See game stats</button></p>`; return; }
+  const s = BL.gameStats(games);
+  $('gameStats').innerHTML = `<h3 style="margin:0 0 4px;font-size:13px">Games</h3>
+    <p class="hint" style="margin:0 0 6px">${s.games} games · average ${s.avg.toFixed(1)} · strikes ${pct(s.strikes, s.firstBalls)} of first balls · spares ${s.spares} of ${s.spareTries} (${pct(s.spares, s.spareTries)})</p>
+    <div style="overflow-x:auto"><table class="ars"><tr><th>Spare leave</th><th>Made</th><th>%</th></tr>${s.byLeave.slice(0, 10).map(e => `<tr><td>${escH(leaveName(e.leave))}</td><td>${e.made} / ${e.tries}</td><td><b>${pct(e.made, e.tries)}</b></td></tr>`).join('')}</table></div>
+    ${s.best.length ? `<p class="hint" style="margin:6px 0 0"><b>Best ball per pattern:</b> ${s.best.map(e => `${escH(e.pattern)}: ${escH(e.ball)} (${e.avg.toFixed(0)} avg, ${e.games} game${e.games > 1 ? 's' : ''})`).join(' · ')}</p>` : ''}`;
+}
 function renderShots() {
   const n = curBowler(), shots = (n && getAll()[n]?.shots) || [];
+  gameUI(); renderGameStats(n && getAll()[n]);
   $('shotWho').textContent = n ? `— ${n}` : '— (save a bowler to start logging)';
   shotLineUI();
   const key = last ? last.state.lane.calibKey : null, here = shots.filter(s => s.calibKey === key);
@@ -4928,7 +5299,7 @@ function renderShots() {
     shots.slice().reverse().slice(0, 60).map(s => `<tr>
       <td>${s.t.slice(0, 10)}<br><span class="hint">${s.t.slice(11, 16)} · ${s.pattern}</span></td>
       <td><span class="dot" style="background:${s.color}"></span>${s.ball}<br><span class="hint">${s.layout}</span></td>
-      <td>${lineTxt(s)}${s.bp != null ? `<br><span class="hint">BP ${s.bp}${s.ft != null ? ' @ ' + s.ft + ' ft' : ''}</span>` : ''}${s.hit != null ? `<br><span class="hint">hit ${s.hit}</span>` : ''}${s.bad ? '<br><span class="hint">bad release</span>' : ''}${s.calib ? `<br><span class="hint">lane → ${s.calib.ko !== 1 ? `oil ${Math.round(s.calib.ko * 100)}%, ` : ''}backend ${Math.round(s.calib.kb * 100)}%</span>` : ''}</td>
+      <td>${lineTxt(s)}${s.bp != null ? `<br><span class="hint">BP ${s.bp}${s.ft != null ? ' @ ' + s.ft + ' ft' : ''}</span>` : ''}${s.hit != null ? `<br><span class="hint">hit ${s.hit}</span>` : ''}${s.bad ? '<br><span class="hint">bad release</span>' : ''}${s.trk ? `<br><span class="hint">tracker: ${[s.trk.mph && s.trk.mph + ' mph', s.trk.rpm && s.trk.rpm + ' rpm', s.trk.tilt != null && s.trk.tilt + '° tilt', s.trk.rot != null && s.trk.rot + '° rot'].filter(Boolean).join(', ')}</span>` : ''}${s.calib ? `<br><span class="hint">lane → ${s.calib.ko !== 1 ? `oil ${Math.round(s.calib.ko * 100)}%, ` : ''}backend ${Math.round(s.calib.kb * 100)}%</span>` : ''}</td>
       <td>${leaveChip(s.leave)}${s.read && s.read.cls !== 'strike' ? `<br><span class="hint">${s.read.label}</span>` : ''}</td>
       <td>${s.pred.call} <span class="hint">(board ${f1(s.pred.hit)})</span><br><span class="hint">${s.pred.verdict || ''}${s.pred.strike ? ` · ~${Math.round(s.pred.strike)}% strike` : ''}</span></td>
       <td><div class="row">${!s.bad && (s.bp != null || s.hit != null || leaveRead(s.leave, $('hand').value, s.pinType).hit != null) ? `<button class="btn sm" data-shot="cal" data-id="${s.id}" title="Retune the lane to this shot again">Retune lane</button>` : ''}<button class="btn sm" data-shot="del" data-id="${s.id}">✕</button></div></td></tr>`).join('');
@@ -4952,7 +5323,7 @@ $('shotTable').addEventListener('click', e => {
     const st = last.state, pat = st.lane.pat ? st.lane.pat.n : 'generic';
     if (s.calibKey !== st.lane.calibKey || s.ball !== st.ball.name) { alert(`This shot was thrown with ${s.ball} on ${s.pattern}. Load that ball and pattern first${s.ball === st.ball.name ? '' : ' (and its layout as Layout A)'}.`); return; }
     $('calInfo').scrollIntoView({ block: 'center', behavior: 'smooth' });
-    calibrateFromShot(st, s, n, `Shot from ${s.t.slice(0, 16).replace('T', ' ')} (${pat}):`);
+    calibrateFromShot(trkState(st, s.trk), s, n, `Shot from ${s.t.slice(0, 16).replace('T', ' ')} (${pat}):`);
   }
 });
 renderDeck();

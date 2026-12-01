@@ -181,11 +181,11 @@ export function jobsByDay(jobs, { pickedUp = false } = {}) {
 /* ---------- "your ball is ready" message ---------- */
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 /** text + sms: / mailto: links. The app only opens the bowler's own text or mail app; it sends nothing. */
-export function readyMessage({ name, ball, shop, total, phone, email }) {
+export function readyMessage({ name, ball, shop, total, phone, email, text: own, subject: subj }) {
   const who = firstName(name), what = ball ? `your ${ball}` : 'your ball';
-  const text = `Hi${who ? ' ' + who : ''}, ${what} is ready to pick up${shop ? ` at ${shop}` : ''}.${total > 0 ? ` Total: ${money(total)}.` : ''} Thanks!`;
+  const text = own || `Hi${who ? ' ' + who : ''}, ${what} is ready to pick up${shop ? ` at ${shop}` : ''}.${total > 0 ? ` Total: ${money(total)}.` : ''} Thanks!`;
   const tel = String(phone || '').replace(/[^\d+]/g, '');
-  const subject = `${ball || 'Your ball'} is ready`;
+  const subject = subj || `${ball || 'Your ball'} is ready`;
   return {
     text,
     sms: tel ? `sms:${tel}?&body=${encodeURIComponent(text)}` : '',   // "?&body=" works on both iPhone and Android

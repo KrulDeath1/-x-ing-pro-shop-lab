@@ -17,7 +17,8 @@ const AUTH_STORAGE_KEY = 'sb-yeoraqksuvaohauxvvgt-auth-token';
 
 export const KEYS = ['layoutlab.bowlers', 'layoutlab.balls', 'xing.calib', 'xing.calibOil', 'layoutlab.mode', 'xing.shop',
   'xing.plug.recipes', 'xing.plug.tints', 'xing.plug.settings', 'xing.plug.ballColors', // Shop: plug color recipes, tint calibration, batch, remembered ball colors
-  'xing.services']; // Shop: the work board's service price list [{ name, price }]
+  'xing.services', // Shop: the work board's service price list [{ name, price }]
+  'xing.stock']; // Shop: balls flagged as in stock for the next-ball suggestion [id] (needs migration 20261201_stock_key)
 const PAID_PLANS = ['pro', 'shop'];
 const PAID_STATUS = ['trialing', 'active', 'past_due'];
 
@@ -513,16 +514,23 @@ const FEATURES = {
   plugcolor: { label: 'Plug color matching', tier: 'shop' },
   workboard: { label: 'The work board (drill and service jobs)', tier: 'shop' },
   weeksummary: { label: 'The weekly summary', tier: 'shop' },
-  handmarks: { label: 'Hand marks (sore spots, calluses, blisters)', tier: 'pro' }
+  handmarks: { label: 'Hand marks (sore spots, calluses, blisters)', tier: 'pro' },
+  nextball: { label: 'Next-ball suggestions', tier: 'pro' },
+  eventprep: { label: 'Event prep (which balls to bring and when to switch)', tier: 'pro' },
+  coach:    { label: 'Coach tips and leave details in games', tier: 'pro' },
+  gamestats: { label: 'Game stats (spares by leave, best ball per pattern)', tier: 'pro' },
+  stock:    { label: 'Flagging balls you stock', tier: 'shop' },
+  care:     { label: 'Ball care (games since service, due reminders)', tier: 'pro' },
+  fithistory: { label: 'Fit history (each new fit with the reason)', tier: 'pro' }
 };
 function openUpsell(feature) {
   const f = FEATURES[feature], plan = f?.tier === 'shop' ? 'Shop' : 'Pro';
   const d = dialog(`<div class="body">
     <h2>${f ? `${esc(f.label)} is part of ${plan}` : 'X-ING plans'}</h2>
     <ul>
-      <li><b>Free</b>: one bowler with up to 9 balls in the arsenal, every ball in the database, layout recommendations, PAP, ball motion, the 3D drilled ball, the top-down lane, and import.</li>
-      <li><b>Pro</b> (bowlers): up to 5 bowlers with unlimited arsenals, plus Advanced mode (ball specs, track and rev measuring, My line, lane calibration), Auto line and strike chance, the 3D lane, Compare A / B, arsenal coverage, printing drill and spec sheets, export, hand marks on the fit, and the shot log with lane calibration.</li>
-      <li><b>Shop</b> (pro shops): everything in Pro with unlimited bowlers, plus the customer list, the work board with a weekly summary, your shop’s name and logo on printouts, and plug color matching.</li>
+      <li><b>Free</b>: one bowler with up to 9 balls in the arsenal, a game score sheet, every ball in the database, layout recommendations, PAP, ball motion, the 3D drilled ball, the top-down lane, and import.</li>
+      <li><b>Pro</b> (bowlers): up to 5 bowlers with unlimited arsenals, plus Advanced mode (ball specs, track and rev measuring, My line, lane calibration), Auto line and strike chance, the 3D lane, Compare A / B, arsenal coverage, printing drill and spec sheets, export, hand marks and fit history, ball care reminders, next-ball suggestions, event prep, game coach tips and stats, and the shot log with lane calibration.</li>
+      <li><b>Shop</b> (pro shops): everything in Pro with unlimited bowlers, plus the customer list, the work board with a weekly summary and a due-for-service list, your shop’s name and logo on printouts, and plug color matching.</li>
     </ul>
     <div class="hint">${user ? 'Online checkout is coming soon.' : 'Create a free account first, then upgrade.'}</div>
     <div class="row2">
