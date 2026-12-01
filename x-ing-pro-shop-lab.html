@@ -1204,7 +1204,7 @@ function gripHoles(b, grip) {
   return holes;
 }
 function flare(b, ball, geo, tiltDeg) {
-  const a0 = llToV(geo.pap), N0 = llToV(geo.pin);
+  const a0 = llToV(estTilt(b).both?.papFix ?? geo.pap), N0 = llToV(geo.pin);
   const n0 = V.dot(a0, N0) >= 0 ? N0 : V.sc(N0, -1);
   const theta0 = Math.acos(clamp(V.dot(a0, n0), -1, 1));
   const diffF = clamp(ball.diff / 0.05, 0.1, 1.6), revF = Math.sqrt(clamp(b.revs / 300, 0.3, 1.8));
@@ -1652,7 +1652,7 @@ function makeFriction(lane, ball, L, spec) {
   };
 }
 function releaseOrientation(b, geo, axis) { // local -> lane quaternion at release
-  const p = llToV(geo.pap);
+  const p = llToV(estTilt(b).both?.papFix ?? geo.pap); // ring size + track crossing locate the PAP the ball really rolls on
   let q = qFromTo(p, axis);
   const g1 = mv(qToM(q), [0, 0, 1]), want = V.norm([0, -1, 0.6]); // grip faces back toward the bowler
   const gp = V.sub(g1, V.sc(axis, V.dot(axis, g1))), dp = V.sub(want, V.sc(axis, V.dot(axis, want)));
