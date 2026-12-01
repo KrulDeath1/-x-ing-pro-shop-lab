@@ -1381,6 +1381,26 @@ function laneSide(g, hand) {
   for (let b = 1; b <= 39; b++) m.set(g.subarray((40 - b) * NF, (41 - b) * NF), b * NF);
   return m;
 }
+/* Before laneSide (live 2026-12-01 00:10 UTC) righties played the wrong side of asymmetric patterns, so their lane
+   calibrations there are wrong. Calibrations are per pattern, not per hand, so use the logged shots to tell: clear a
+   pattern's calibration when a righty shot tuned it before the fix (or no shot explains it, most likely a righty) and
+   no shot has tuned it since. Calibrations only lefties made are kept. Safe to run on every load. */
+const SIDE_FIX_T = '2026-12-01T00:10:00Z';
+function clearWrongSideCalibs() {
+  const asym = new Set(ALL_PATTERNS.filter(p => [...p.f, ...p.r].some(([s, e]) => s !== e)).map(p => p.calib || p.n));
+  const shots = Object.values(store.get('layoutlab.bowlers', {}) || {}).flatMap(b => (b.shots || []).filter(s => s.calib).map(s => ({ ...s, hand: b.hand })));
+  for (const key of ['xing.calib', 'xing.calibOil']) {
+    const all = store.get(key, {}) || {};
+    const drop = Object.keys(all).filter(k => {
+      if (!asym.has(k)) return false;
+      const on = shots.filter(s => s.calibKey === k);
+      if (on.some(s => s.t >= SIDE_FIX_T)) return false;
+      return !on.length || on.some(s => s.hand !== 'L');
+    });
+    if (drop.length) { drop.forEach(k => delete all[k]); store.set(key, all); }
+  }
+}
+clearWrongSideCalibs();
 function laneOilUL(lane, y, b) { // µL per board-foot at a spot (Kegel patterns only)
   if (!lane.grid) return null;
   const bb = clamp(Math.round(b), 1, 39), f = clamp(y, 0, NF - 1.001), f0 = Math.floor(f), t = f - f0;
