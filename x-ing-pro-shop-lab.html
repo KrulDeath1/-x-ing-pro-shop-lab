@@ -738,8 +738,8 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       </div>
       <p class="hint" id="lineHint">The app aims each ball for the pocket (board 17.5) from your laydown board.</p>
         <div id="logBox" style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
-          <span class="simple-only"><b>Log a shot</b> — tap the pins you left and the app reads the leave and suggests your move. Every shot is saved with the bowler. (Advanced mode can also tune the lane to your shots.)</span>
-          <span class="adv"><b>Log a shot</b> — calibrates the lane. Every shot with a breakpoint retunes the lane to where this bowler’s ball (the ball and Layout A on screen) really went. This is the only thing that changes the lane; every other view just simulates on it.</span>
+          <span class="simple-only"><b>Shots &amp; games</b> — tap the pins you left and the app reads the leave and suggests your move. Every shot is saved with the bowler. (Advanced mode can also tune the lane to your shots.)</span>
+          <span class="adv"><b>Shots &amp; games</b> — log single shots or score a whole game, and calibrate the lane. Every shot with a breakpoint retunes the lane to where this bowler’s ball (the ball and Layout A on screen) really went. This is the only thing that changes the lane; every other view just simulates on it.</span>
           <div class="row" style="margin-top:6px"><div class="seg" id="logMode" role="group" aria-label="Log mode"><button type="button" data-lm="shot" class="on" aria-pressed="true">Single shot</button><button type="button" data-lm="game" aria-pressed="false">Game</button></div><span class="hint game-only" id="gameHint" style="margin:0"></span></div>
           <div class="game-only">
             <div class="row" style="margin-top:6px;flex-wrap:nowrap"><label class="f" style="flex:1"><span>Ball this game</span><select id="gameBall"></select></label><label class="f" style="flex:1"><span>Ball this frame</span><select id="frameBall"></select></label></div>
@@ -3100,7 +3100,7 @@ function lineUI(state) {
   $('myLineBox').classList.toggle('hidden', mode !== 'mine');
   $('laydown').closest('label').classList.toggle('hidden', mode === 'auto');
   $('lineHint').textContent = mode === 'auto'
-      ? `Auto line: the line most likely to strike on this lane as it’s tuned now — aimed at the pocket, scored on pocket board and entry angle, and forgiving of a 1-board miss at the arrows. ${simpleMode() ? '' : state.lane.nTuned ? `The lane has been tuned by ${state.lane.nTuned} logged shot${state.lane.nTuned > 1 ? 's' : ''}, so Auto moves as you log more.` : 'Log shots in “Log a shot” and Auto moves as the lane is tuned to them.'}`
+      ? `Auto line: the line most likely to strike on this lane as it’s tuned now — aimed at the pocket, scored on pocket board and entry angle, and forgiving of a 1-board miss at the arrows. ${simpleMode() ? '' : state.lane.nTuned ? `The lane has been tuned by ${state.lane.nTuned} logged shot${state.lane.nTuned > 1 ? 's' : ''}, so Auto moves as you log more.` : 'Log shots in “Shots & games” and Auto moves as the lane is tuned to them.'}`
     : mode === 'pocket' ? 'The app aims each ball for the pocket (board 17.5) from your laydown board.'
     : 'My line: the ball leaves your laydown and crosses your arrows board, then goes wherever the physics takes it on this pattern (with its saved calibration). A breakpoint you enter is compared with the sim; it doesn’t change the lane.';
 }
@@ -4626,7 +4626,7 @@ function openWeekSummary(list) {
 function makeRecord() {
   const { state, rec, res } = last, r = res.A;
   return {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), date: new Date().toISOString().slice(0, 10),
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), date: SW.isoDay(),
     driller: $('arsDriller').value.trim(), weight: $('arsWeight').value, serial: $('arsSerial').value.trim(), notes: $('arsNotes').value.trim(),
     presetId: $('ballPreset').value, ball: { ...state.ball },
     layout: { da: Math.round(r.L.da), p2p: r.L.p2p, val: Math.round(r.L.val), pin: r.L.pin },
@@ -4707,7 +4707,7 @@ $('arsTable').addEventListener('click', e => {
   if (act === 'load') loadRecord(r);
   if (act === 'serviced' && canEditBowler(n)) { BL.markServiced(r, SW.isoDay()); store.set(BKEY, all); renderArsenal(); }
   if (act === 'print' && cloud.require('print')) printBallSheet(n, r);
-  if (act === 'dup' && canEditBowler(n) && canAddBall(n)) { const c = { ...JSON.parse(JSON.stringify(r)), id: Date.now().toString(36), date: new Date().toISOString().slice(0, 10), notes: (r.notes ? r.notes + ' · ' : '') + 'duplicate of ' + r.date }; all[n].arsenal.push(c); store.set(BKEY, all); renderArsenal(); loadRecord(c); }
+  if (act === 'dup' && canEditBowler(n) && canAddBall(n)) { const c = { ...JSON.parse(JSON.stringify(r)), id: Date.now().toString(36), date: SW.isoDay(), notes: (r.notes ? r.notes + ' · ' : '') + 'duplicate of ' + r.date }; all[n].arsenal.push(c); store.set(BKEY, all); renderArsenal(); loadRecord(c); }
   if (act === 'del' && confirm(`Remove ${r.ball.name} (${r.date}) from ${n}'s arsenal?`)) { all[n].arsenal = ars.filter(x => x.id !== id); store.set(BKEY, all); fillBowlers(n); renderArsenal(); }
 });
 
@@ -4901,7 +4901,7 @@ $('arsSpec').addEventListener('click', () => {
 
 /* ---------- export / import ---------- */
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-$('arsExport').addEventListener('click', () => cloud.require('export') && download(`x-ing-bowlers-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'X-ING Pro Shop Lab', version: 1, bowlers: getAll(), myBalls: store.get('layoutlab.balls', []) }, null, 1), 'application/json'));
+$('arsExport').addEventListener('click', () => cloud.require('export') && download(`x-ing-bowlers-${SW.isoDay()}.json`, JSON.stringify({ app: 'X-ING Pro Shop Lab', version: 1, bowlers: getAll(), myBalls: store.get('layoutlab.balls', []) }, null, 1), 'application/json'));
 $('arsCsv').addEventListener('click', () => {
   const n = curBowler(), ars = getAll()[n]?.arsenal || []; if (!ars.length) { alert('No arsenal to export for this bowler.'); return; }
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
@@ -5039,7 +5039,7 @@ function pinTypeUI() {
 }
 $('pinDeck').addEventListener('click', e => { const p = +e.target.dataset.pin; if (!p) return; shotPins.has(p) ? shotPins.delete(p) : shotPins.add(p); renderDeck(); pinTypeUI(); });
 $('shotClear').addEventListener('click', () => { shotPins.clear(); renderDeck(); pinTypeUI(); });
-// the line on screen: fills the Log a shot laydown/arrows boxes when they're left blank
+// the line on screen: fills the Shots & games laydown/arrows boxes when they're left blank
 function screenLine() {
   const s = last && last.res.A.stats; if (!s) return null;
   return { lay: s.laydown, arr: isFinite(s.arrows) ? Math.round(s.arrows * 2) / 2 : NaN };
@@ -5150,6 +5150,9 @@ function physMove(state, lay, arr, kb, ko, hitNow) {
   return { feet: Math.round((lo + hi) / 2) };
 }$('shotStrike').addEventListener('click', () => logShot(true));
 $('shotLog').addEventListener('click', () => { if (!shotPins.size && !confirm('No pins selected — log it as a strike?')) return; logShot(!shotPins.size); });
+// shots keep a UTC timestamp; show it in the bowler's own day and time
+function shotDay(t) { return SW.isoDay(new Date(t)); }
+function shotTime(t) { return new Date(t).toTimeString().slice(0, 5); }
 function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '—'; }
 /* ---------- D: Game mode (frame by frame) ----------
    Free: the score sheet and pins left. Pro: leave details, the line (a first ball with a typed laydown/target is also a
@@ -5297,7 +5300,7 @@ function renderShots() {
   const f1 = v => v != null && isFinite(v) ? (+v).toFixed(1) : '—';
   $('shotTable').innerHTML = !shots.length ? '' : `<tr><th>When</th><th>Ball / layout</th><th>Line</th><th>Left</th><th>App expected</th><th></th></tr>` +
     shots.slice().reverse().slice(0, 60).map(s => `<tr>
-      <td>${s.t.slice(0, 10)}<br><span class="hint">${s.t.slice(11, 16)} · ${s.pattern}</span></td>
+      <td>${shotDay(s.t)}<br><span class="hint">${shotTime(s.t)} · ${s.pattern}</span></td>
       <td><span class="dot" style="background:${s.color}"></span>${s.ball}<br><span class="hint">${s.layout}</span></td>
       <td>${lineTxt(s)}${s.bp != null ? `<br><span class="hint">BP ${s.bp}${s.ft != null ? ' @ ' + s.ft + ' ft' : ''}</span>` : ''}${s.hit != null ? `<br><span class="hint">hit ${s.hit}</span>` : ''}${s.bad ? '<br><span class="hint">bad release</span>' : ''}${s.trk ? `<br><span class="hint">tracker: ${[s.trk.mph && s.trk.mph + ' mph', s.trk.rpm && s.trk.rpm + ' rpm', s.trk.tilt != null && s.trk.tilt + '° tilt', s.trk.rot != null && s.trk.rot + '° rot'].filter(Boolean).join(', ')}</span>` : ''}${s.calib ? `<br><span class="hint">lane → ${s.calib.ko !== 1 ? `oil ${Math.round(s.calib.ko * 100)}%, ` : ''}backend ${Math.round(s.calib.kb * 100)}%</span>` : ''}</td>
       <td>${leaveChip(s.leave)}${s.read && s.read.cls !== 'strike' ? `<br><span class="hint">${s.read.label}</span>` : ''}</td>
@@ -5317,13 +5320,13 @@ $('shotClearLog').addEventListener('click', () => {
 $('shotTable').addEventListener('click', e => {
   const act = e.target.dataset.shot, id = e.target.dataset.id; if (!act) return;
   const n = curBowler(), all = getAll(), shots = all[n]?.shots || [], s = shots.find(x => x.id === id); if (!s) return;
-  if (act === 'del' && confirm(`Remove this shot (${s.t.slice(0, 16).replace('T', ' ')})?`)) { all[n].shots = shots.filter(x => x.id !== id); store.set(BKEY, all); renderShots(); }
+  if (act === 'del' && confirm(`Remove this shot (${shotDay(s.t)} ${shotTime(s.t)})?`)) { all[n].shots = shots.filter(x => x.id !== id); store.set(BKEY, all); renderShots(); }
   if (act === 'cal') {
     // the shot is simulated with the ball and pattern on screen, so they have to match the shot's
     const st = last.state, pat = st.lane.pat ? st.lane.pat.n : 'generic';
     if (s.calibKey !== st.lane.calibKey || s.ball !== st.ball.name) { alert(`This shot was thrown with ${s.ball} on ${s.pattern}. Load that ball and pattern first${s.ball === st.ball.name ? '' : ' (and its layout as Layout A)'}.`); return; }
     $('calInfo').scrollIntoView({ block: 'center', behavior: 'smooth' });
-    calibrateFromShot(trkState(st, s.trk), s, n, `Shot from ${s.t.slice(0, 16).replace('T', ' ')} (${pat}):`);
+    calibrateFromShot(trkState(st, s.trk), s, n, `Shot from ${shotDay(s.t)} ${shotTime(s.t)} (${pat}):`);
   }
 });
 renderDeck();
