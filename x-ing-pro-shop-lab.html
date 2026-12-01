@@ -1092,8 +1092,8 @@ const GRIT_ROUGH = { '360': .85, '500': .8, '1000': .7, '1500': .62, '2000': .55
    in levels from Medium (-2 Light .. +2 Heavy), scales oil grip by CR_OIL and dry grip by CR_DRY per level. A ball with
    no level counts as Medium. A ball's own pick (Advanced, or saved with an arsenal ball) wins, else the list's level
    found by name. Calibrated 2026-12-01 to the user's house-shot ladder (Light about half the hook of Heavy for the same
-   bowler; Heavy reads the midlane at ~30-36 ft): mostly backend grip, a little earlier read in the oil. */
-const CR_OIL = 0.05, CR_DRY = 0.3;
+   bowler; Light skids to ~43+ ft, Heavy reads the midlane at ~30-36 ft): +-30% backend grip and +-15% oil grip per level. */
+const CR_OIL = 0.15, CR_DRY = 0.3;
 const DB_BY_NAME = new Map(DB_BALLS.map(b => [`${b.brand} ${b.name}`.toLowerCase(), b]));
 const listBall = b => b.info ? b : DB_BY_NAME.get(String(b.name || '').toLowerCase().trim());
 const oilOf = b => b.cover === 'plastic' ? 0 : +b.oil >= 1 && +b.oil <= 5 ? Math.round(+b.oil) : listBall(b)?.oil || 0; // 0 = no maker level
@@ -1398,22 +1398,21 @@ function effectiveLength(p) {
      lays the reverse loads; oil still in the bristles comes off where the brush drops.
    Machine speed for a loaded row comes from its distance per load (Kegel sheets: ~1.96 ft per load at 14 in/s, 2.52 ft at
    18 in/s -> speed ≈ 7.14 x ft per load); buff-only rows use typical Ikon speeds (forward ~20 in/s, reverse ~30 in/s). */
-const MDY = 0.25, MNY = Math.round(NF / MDY), BRUSH_PICK = 0.5, BRUSH_LAY = 0.12, BURN_LANES = 2;
+// BRUSH_LAY 0.05 (was 0.12, which emptied the brush ~2 ft past the last load): a saturated brush wipes its oil out
+// gradually through the buff-only zone and runs dry about where it lifts at the pattern length (Kegel)
+const MDY = 0.25, MNY = Math.round(NF / MDY), BRUSH_PICK = 0.5, BRUSH_LAY = 0.05, BURN_LANES = 2;
 function machineLay(p, keepFrames = false) {
   const lane = new Float32Array(41 * MNY), R = new Float32Array(41);
   const cell = (b, yi) => b * MNY + yi;
   const prep = (rows, dir) => rows.map(([s, e, loads, mics, a, z, sheetSpeed]) => {
     // the load sheet's own speed when given (matters most for buff-only rows: a slow reverse buff lays more brush oil)
     const len = Math.abs(z - a), speed = sheetSpeed ? clamp(sheetSpeed, 6, 40) : loads > 0 && len > 0.05 ? clamp(7.14 * len / loads, 10, 30) : (dir > 0 ? 20 : 30);
-    // deposits: one diagonal crossing per load, alternating direction, mics µL on each board crossed
-    const deps = [], b0 = s, b1 = 40 - e, nb = Math.max(1, b1 - b0 + 1);
-    for (let i = 0; i < loads; i++) {
-      for (let k = 0; k < nb; k++) {
-        const frac = (k + 0.5) / nb, b = i % 2 === 0 ? b0 + k : b1 - k;
-        const y = len < 0.05 ? Math.min(a, z) + 0.1 : a + Math.sign(z - a) * len * (i + frac) / loads;
-        deps.push([b, y, mics]);
-      }
-    }
+    // deposits: loads x mics µL on each board, spread evenly over the row's travel. Each load really is a diagonal stripe,
+    // but the spinning buffer brush right behind the head smears it out (Kegel's own graphs show rows as even blocks);
+    // laying stripes left near-dry gaps every ~2.5 ft inside the pattern
+    const deps = [], b0 = s, b1 = 40 - e, steps = len < 0.05 ? 1 : Math.max(1, Math.round(len / MDY)), per = loads * mics / steps;
+    if (loads > 0) for (let b = b0; b <= b1; b++) for (let j = 0; j < steps; j++)
+      deps.push([b, len < 0.05 ? Math.min(a, z) + 0.1 : a + Math.sign(z - a) * len * (j + 0.5) / steps, per]);
     return { lo: Math.min(a, z), hi: Math.max(a, z), speed, deps };
   });
   const F = prep(p.f, 1), Rv = prep(p.r, -1), frames = [];
@@ -1697,8 +1696,12 @@ function gritInOil(g, thin) { return 1 + (g - 1) * (0.25 + 1.05 * clamp(thin, 0,
 /* Share of the dry-lane grip an oil-soaked track loses. The book's Brunswick test showed little hook change with flare
    (0.35 reproduced that: ~0.5 board from 0.2" to 7.6" of flare). Blueprint (Track Flare Explained; blems post) and
    Frohlich's analysis say wider flare rings expose fresh, dry cover and raise backend friction: 5-10 boards from min to
-   max flare (~5 in Blueprint's blems example). User chose to follow the book (2026-11-30): flare adds little hook. */
-const TRACK_PEN = 0.35;
+   max flare (~5 in Blueprint's blems example). User chose to follow the book (2026-11-30): flare adds little hook.
+   2026-12-01: the film a ball carries off the oil lubricates almost like the oil until it's wiped off over a few
+   revolutions on the dry, so the ball doesn't grab the instant it leaves the pattern (TRACK_PEN 0.85, was 0.35). A sanded
+   cover squeegees it off fast (~3 revs at 500 grit), a polished pearl hydroplanes on it longer (~7 revs): FILM_W0 + FILM_W1
+   x surface roughness per contact step. Flare still adds little: the high- vs low-flare gap didn't grow (6.9 -> 4.7 boards). */
+const TRACK_PEN = 0.85, FILM_W0 = 0.05, FILM_W1 = 0.1;
 /* Dual Angle timing (Mo Pinel, "The effective use of Dual Angle Layouts", 2013; empirical, not from the rigid-body
    model). Sum of drilling angle + VAL angle sets how fast the ball goes skid -> hook -> roll: 30 deg the quickest,
    160 the slowest (more grip in the oil for a small sum). Ratio: a drilling angle large next to the VAL angle gives a
@@ -1732,7 +1735,7 @@ function makeFriction(lane, ball, L, spec) {
   const cr = coverStepOf(ball); // cover strength in oil levels beyond what the core and surface explain
   const muO = MU_OIL * cov.oil * (1 + CR_OIL * cr) * da.oil * wear * (lane.calibOil || 1), muD = MU_DRY * cov.dry * (1 + CR_DRY * cr) * wear * (1 - (g - 1) * 0.15) * (lane.calib || 1);
   return {
-    muO: muO * g, muD, absorb, wear, trackPen: TRACK_PEN, pre: da.pre, rev: da.rev,
+    muO: muO * g, muD, absorb, wear, trackPen: TRACK_PEN, pre: da.pre, rev: da.rev, wipe: 1 - (FILM_W0 + FILM_W1 * (GRIT_ROUGH[ball.grit] ?? 0.5)),
     // oil film is thickest in the heads and thins toward the end of the pattern, so friction in the oil rises downlane
     at(y, b) { const o = laneOil(lane, y, b); let d = muD; if (lane.cond === 'trans' && y > lane.len && y < lane.len + 8) d *= 0.88; // real pattern: friction in the oil depends on how thick the oil is there (thin = grippier); generic: thins toward the end
       const ul = laneOilUL(lane, y, b);
@@ -1789,7 +1792,7 @@ function simulate(cfg, alphaDeg, record = false) {
     const mu = muLane0 > fr.muO ? muLane - (muLane0 - fr.muO) * bo * fr.trackPen : muLane;
     // pick up oil in the pattern (the contact patch is ~1" wide, so neighbouring bins load too); wipe a little off on dry boards
     if (o > 0.05) { ballOil[bin] = Math.min(1, bo + 0.2 * o); const l = bi * NLON + (bj + 1) % NLON, r = bi * NLON + (bj + NLON - 1) % NLON; ballOil[l] = Math.min(1, ballOil[l] + 0.1 * o); ballOil[r] = Math.min(1, ballOil[r] + 0.1 * o); }
-    else ballOil[bin] = bo * 0.96;
+    else ballOil[bin] = bo * fr.wipe;
     if (i % 50 === 0) for (let k = 0; k < ballOil.length; k++) ballOil[k] *= absorbStep;
     // contact slip and exact Coulomb friction (stick if the needed impulse is within the friction cone)
     // r = contact point from the center of mass. Level ball: straight down one radius. With static weight the center of
