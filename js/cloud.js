@@ -123,7 +123,7 @@ if (user) {
    Table public.balls: everyone reads, only an admin writes (enforced by the database). Loaded before the app starts
    and cached on this device, so the list still works offline. */
 const CATALOG_CACHE = 'xing.catalogCache';
-// oil_absorb / cover_rating come from migrations 20261112_ball_oil_absorb / 20261201_ball_cover_rating; until those are
+// cover_rating holds the maker's oil level 1-5 (5 heavy .. 1 light), a shop correction. oil_absorb / cover_rating come from migrations 20261112_ball_oil_absorb / 20261201_ball_cover_rating; until those are
 // applied the read falls back to fewer columns
 const BALL_COLS_OLD = 'id,brand,name,rg,diff,mb_diff,coverstock,cover_type,core,core_type,finish,weights,released,discontinued,updated_at';
 const BALL_COLS_TRY = [BALL_COLS_OLD + ',oil_absorb,cover_rating', BALL_COLS_OLD + ',oil_absorb', BALL_COLS_OLD];
