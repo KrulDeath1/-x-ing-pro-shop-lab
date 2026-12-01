@@ -65,7 +65,7 @@ try {
     set('bName', 'Sample bowler'); set('speed', '16.5'); set('revs', '360'); set('papOver', '5 1/4'); set('papUp', '1/2');
     $('bSave')?.click(); document.querySelector('button#bSave, [id$="Save"]');
     const save = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save'); save?.click(); await wait(400);
-    const pick = async (q) => { const o = [...document.querySelectorAll('#ballSearchList option')].map(o => o.value).find(v => v.toLowerCase().includes(q)); if (!o) return 'missing ' + q; const e = $('ballSearch'); e.value = o; e.dispatchEvent(new Event('input', {bubbles:true})); await wait(700); return o; };
+    const pick = async (q) => { const e = $('ballSearch'); e.focus(); e.value = q; e.dispatchEvent(new Event('input', {bubbles:true})); await wait(400); const o = document.querySelector('#ballSearchList .bs-opt'); if (!o) return 'missing ' + q; const t = o.textContent.trim(); o.click(); await wait(700); return t; };
     const added = [];
     for (const q of ['zero mercy pearl', 'phaze ii', 'hy-road pearl', 'black widow 3.0']) { const t = await pick(q); $('btnRec').click(); await wait(500); $('arsAdd').click(); await wait(500); added.push(t); }
     await pick('zero mercy pearl'); $('btnRec').click(); await wait(800);
@@ -112,8 +112,8 @@ try {
   `));
   await shot('log-a-shot', '#logBox', 0);
 
-  // Driller mode
-  await ev(`document.querySelector('[data-mode=driller]').click(); await new Promise(r=>setTimeout(r,1200));`);
+  // Advanced mode (was "Driller")
+  await ev(`document.querySelector('button[data-mode=advanced]').click(); await new Promise(r=>setTimeout(r,1200));`);
   await shot('driller-layout', '#layCard', 0);
   await shot('fit', '#fitCard', 0);
   fs.unlinkSync(path.join(OUT, 'app-top.png'));
