@@ -1312,7 +1312,7 @@ function effectiveLength(p) {
      lays the reverse loads; oil still in the bristles comes off where the brush drops.
    Machine speed for a loaded row comes from its distance per load (Kegel sheets: ~1.96 ft per load at 14 in/s, 2.52 ft at
    18 in/s -> speed ≈ 7.14 x ft per load); buff-only rows use typical Ikon speeds (forward ~20 in/s, reverse ~30 in/s). */
-const MDY = 0.25, MNY = Math.round(NF / MDY), BRUSH_PICK = 0.5, BRUSH_LAY = 0.12;
+const MDY = 0.25, MNY = Math.round(NF / MDY), BRUSH_PICK = 0.5, BRUSH_LAY = 0.12, BURN_LANES = 2;
 function machineLay(p, keepFrames = false) {
   const lane = new Float32Array(41 * MNY), R = new Float32Array(41);
   const cell = (b, yi) => b * MNY + yi;
@@ -1339,22 +1339,27 @@ function machineLay(p, keepFrames = false) {
   const rowAt = (rows, y) => rows.find(r => y >= r.lo && y < r.hi + 1e-6) || rows[rows.length - 1];
   const snap = (y, dir) => { if (keepFrames) frames.push({ y, dir, grid: toFeet() }); };
   const toFeet = () => { const g = new Float32Array(41 * NF); for (let b = 1; b <= 39; b++) for (let yi = 0; yi < MNY; yi++) g[b * NF + Math.floor(yi * MDY)] += lane[cell(b, yi)]; return g; };
+  const fDeps = F.flatMap(r => r.deps).sort((a, b) => a[1] - b[1]), rDeps = Rv.flatMap(r => r.deps).sort((a, b) => b[1] - a[1]);
+  // burn lanes: a dry buffer brush soaks up oil until it saturates, so centers condition a burn pair first. Lay the
+  // pattern BURN_LANES times with the brush oil carried over and keep only the last lane (a dry-brush lane loses ~6%
+  // of the oil, mostly the outside oil laid near the foul line, so it plays with a higher crown ratio than the sheet).
+  for (let lap = 0; lap <= BURN_LANES; lap++) {
+  lane.fill(0); frames.length = 0; let di = 0;
   // forward
-  const fDeps = F.flatMap(r => r.deps).sort((a, b) => a[1] - b[1]); let di = 0;
   for (let yi = 0; yi * MDY < p.d; yi++) {
     const y = yi * MDY, r = rowAt(F, y);
     while (di < fDeps.length && fDeps[di][1] < y + MDY) { lay(fDeps[di][0], yi, fDeps[di][2]); di++; }
     brush(yi, r.speed);
     if (yi % 8 === 0) snap(y, 1);
   }
-  const keptOnBrush = R.reduce((a, b) => a + b, 0);
   // reverse: head lays reverse loads on the way back; brush is down from the drop distance to the foul line
-  const rDeps = Rv.flatMap(r => r.deps).sort((a, b) => b[1] - a[1]); di = 0;
+  di = 0;
   for (let yi = Math.ceil(p.d / MDY); yi >= 0; yi--) {
     const y = yi * MDY, r = rowAt(Rv, y);
     while (di < rDeps.length && rDeps[di][1] >= y) { lay(rDeps[di][0], yi, rDeps[di][2]); di++; }
     if (p.b && y <= p.b) brush(yi, r.speed);
     if (yi % 8 === 0) snap(y, -1);
+  }
   }
   const grid = toFeet(); snap(0, 0);
   const total = grid.reduce((a, b) => a + b, 0) / 1000, applied = (F.concat(Rv)).reduce((a, r) => a + r.deps.reduce((s, d) => s + d[2], 0), 0) / 1000;
@@ -1365,11 +1370,21 @@ function playSpread(g) { // balls smear the oil a little sideways once bowling s
   for (let b = 1; b <= 39; b++) for (let f = 0; f < NF; f++) out[b * NF + f] = 0.15 * at(b - 1, f) + 0.7 * at(b, f) + 0.15 * at(b + 1, f);
   return out;
 }
-ALL_PATTERNS.forEach(p => { const m = machineLay(p); p.grid = playSpread(m.grid); p.machine = { total: m.total, applied: m.applied }; p.eff = effectiveLength(p); });function laneOilUL(lane, y, b) { // µL per board-foot at a spot (Kegel patterns only)
+ALL_PATTERNS.forEach(p => { const m = machineLay(p); p.grid = playSpread(m.grid); p.machine = { total: m.total, applied: m.applied }; p.eff = effectiveLength(p); });
+// the grid counts boards from the left gutter like the load sheet (Start 2L … Stop 8R); the sim counts from the bowler's
+// own gutter, so a righty reads it mirrored. Matters only on asymmetric patterns.
+function laneSide(g, hand) {
+  if (hand === 'L') return g;
+  const m = new Float32Array(g.length);
+  for (let b = 1; b <= 39; b++) m.set(g.subarray((40 - b) * NF, (41 - b) * NF), b * NF);
+  return m;
+}
+function laneOilUL(lane, y, b) { // µL per board-foot at a spot (Kegel patterns only)
   if (!lane.grid) return null;
   const bb = clamp(Math.round(b), 1, 39), f = clamp(y, 0, NF - 1.001), f0 = Math.floor(f), t = f - f0;
   let v = lane.grid[bb * NF + f0] * (1 - t) + lane.grid[bb * NF + Math.min(NF - 1, f0 + 1)] * t;
-  if (lane.cond === 'trans' && y > 18 && y < lane.len && b >= 5 && b <= 15) v *= 0.45;
+  // few lefties on a pair, so their side of a transitioned lane stays close to fresh
+  if (lane.cond === 'trans' && y > 18 && y < lane.len && b >= 5 && b <= 15) v *= lane.hand === 'L' ? 0.85 : 0.45;
   return v;
 }
 function laneOil(lane, y, b) { // relative oil coverage 0..1
@@ -1380,7 +1395,7 @@ function laneOil(lane, y, b) { // relative oil coverage 0..1
   let o = y < lane.len - 3 ? 1 : clamp((lane.len + 1 - y) / 4, 0, 1);
   const edge = Math.min(b, 40 - b);
   if (lane.shape === 'house') o *= edge < 5 ? 0.45 : edge < 8 ? 0.6 : edge < 12 ? 0.8 : 1; else o *= edge < 5 ? 0.85 : 1;
-  if (lane.cond === 'trans' && y > 18 && y < lane.len && ((b >= 5 && b <= 15))) o *= 0.5;
+  if (lane.cond === 'trans' && y > 18 && y < lane.len && ((b >= 5 && b <= 15))) o *= lane.hand === 'L' ? 0.85 : 0.5;
   if (lane.vol === 'heavy') o = Math.min(1, o * 1.15); if (lane.vol === 'light') o *= 0.7;
   return o;
 }
@@ -1996,7 +2011,7 @@ function readState() {
   if (!isFinite(b.speed)) b.speed = 16; if (!isFinite(b.revs)) b.revs = 300;
   // "Bowling Beyond the Basics" ch. 6: tracking-system / TV rev rates run ~50% high (true ≈ 2/3 of reported)
   b.revsTrue = Math.round(b.revs * (b.revSrc === 'tracking' ? 2 / 3 : 1));
-  const lane = { len: num('patLen') || 40, vol: $('patVol').value, shape: $('patShape').value, cond: $('patCond').value, laydown: isFinite(num('laydown')) ? num('laydown') : 20 };
+  const lane = { len: num('patLen') || 40, vol: $('patVol').value, shape: $('patShape').value, cond: $('patCond').value, hand: $('hand').value, laydown: isFinite(num('laydown')) ? num('laydown') : 20 };
   if ($('lineMode').value === 'auto' && !cloud.can('autoline')) $('lineMode').value = 'pocket'; // Auto line is Pro (a loaded bowler may carry it)
   { const o = $('lineMode').querySelector('option[value=mine]'); o.hidden = o.disabled = simpleMode(); } // My line is Advanced
   // Simple shows My line as the pocket line; back in Advanced it comes back (unless the line was changed meanwhile)
@@ -2010,7 +2025,7 @@ function readState() {
   const pv = $('patPreset').value;
   if (pv.startsWith('k:')) {
     const p = ALL_PATTERNS[+pv.slice(2)];
-    Object.assign(lane, { pat: p, grid: p.grid, len: p.d, vol: p.v >= 26 ? 'heavy' : p.v <= 23 ? 'light' : 'medium', shape: p.ra >= 5 ? 'house' : 'sport' });
+    Object.assign(lane, { pat: p, grid: laneSide(p.grid, $('hand').value), len: p.d, vol: p.v >= 26 ? 'heavy' : p.v <= 23 ? 'light' : 'medium', shape: p.ra >= 5 ? 'house' : 'sport' });
   }
   lane.eff = lane.pat ? lane.pat.eff : lane.len;           // where the oil really ends (Rule of 31 uses this)
   lane.calibKey = lane.pat ? (lane.pat.calib || lane.pat.n) : 'generic:' + pv;
@@ -3048,7 +3063,7 @@ function patternUI() {
   for (const id of ['patLen', 'patVol', 'patShape']) $(id).disabled = real;
   if (real) {
     const p = ALL_PATTERNS[+v.slice(2)]; $('patLen').value = p.d;
-    $('patInfo').textContent = `${p.house ? 'Your house shot' : p.pba ? `PBA ${p.n.slice(0, 4)}` : 'Pattern library'} · ${p.d} ft${p.eff < p.d ? ` (plays like ~${p.eff} ft: oil ends at ${p.eff - 4} ft, the rest is brush buff → Rule of 31 board ${p.eff - 31})` : ''} · ratio ${p.ra}:1 · ${p.v} mL total · brush drop ${p.b} ft. Oil is laid by a simulated lane machine (head crossings + buffer brush): ${p.machine.total.toFixed(1)} mL on the lane of ${p.machine.applied.toFixed(1)} mL applied (the rest stays in the brush).`;
+    $('patInfo').textContent = `${p.house ? 'Your house shot' : p.pba ? `PBA ${p.n.slice(0, 4)}` : 'Pattern library'} · ${p.d} ft${p.eff < p.d ? ` (plays like ~${p.eff} ft: oil ends at ${p.eff - 4} ft, the rest is brush buff → Rule of 31 board ${p.eff - 31})` : ''} · ratio ${p.ra}:1 · ${p.v} mL total · brush drop ${p.b} ft. Oil is laid by a simulated lane machine (head crossings + buffer brush, run after a burn pair so the brush is saturated): ${p.machine.total.toFixed(1)} mL on the lane of ${p.machine.applied.toFixed(1)} mL applied.`;
   } else $('patInfo').textContent = 'Generic shape (not a real load sheet).';
 }
 $('patPreset').addEventListener('change', e => { const p = PATTERNS[e.target.value]; if (p) { $('patLen').value = p.len; $('patVol').value = p.vol; $('patShape').value = p.shape; } patternUI(); schedule(); });
@@ -3191,7 +3206,7 @@ $('runMachine').addEventListener('click', () => {
   const step = now => {
     i = Math.min(frames.length - 1, Math.floor((now - t0) / 90));
     const f = frames[i];
-    drawLane2D({ ...last.laneState, runs: [], stats: [], lane: { ...last.laneState.lane, grid: f.grid }, machine: { y: f.y, dir: f.dir } });
+    drawLane2D({ ...last.laneState, runs: [], stats: [], lane: { ...last.laneState.lane, grid: laneSide(f.grid, last.laneState.hand) }, machine: { y: f.y, dir: f.dir } });
     if (i < frames.length - 1) playing = requestAnimationFrame(step); else setTimeout(() => drawLane2D(last.laneState), 900);
   };
   playing = requestAnimationFrame(step);
@@ -3862,7 +3877,7 @@ function saveBowler(n) {
   return true;
 }
 $('bSave').addEventListener('click', () => { const n = $('bName').value.trim(); if (!n) { $('bName').focus(); return; } saveBowler(n); });
-$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { if (p[f] != null) $(f).value = p[f]; }); delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = p[f] != null ? p[f] : d; setFit(p.fit); applyRec(); renderArsenal(); });
+$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { if (p[f] != null) $(f).value = p[f]; }); delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ setFit(p.fit); applyRec(); renderArsenal(); });
 $('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; const all = getAll(); delete all[n]; store.set(BKEY, all); fillBowlers(); renderArsenal(); });
 
 /* ---------- Shop: customer list ----------
