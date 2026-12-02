@@ -20,22 +20,23 @@ export const PIN_SPOTS = [ // pin number -> [x, y] in inches (righty view: 2, 4,
   null, [0, 0], [-6, ROW_IN], [6, ROW_IN], [-12, 2 * ROW_IN], [0, 2 * ROW_IN], [12, 2 * ROW_IN],
   [-18, 3 * ROW_IN], [-6, 3 * ROW_IN], [6, 3 * ROW_IN], [18, 3 * ROW_IN]];
 export const PIN_LB = 3.5, BALL_R = 8.595 / 2, PIN_R = 4.72 / 2;
-/* Tuned 2026-12-01 (coordinate search, 60 runs a board at 4 and 5 deg, 14 mph at the pins, 15 lb) to the USBC 2014
-   strike rates by entry board: 15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 -> got 48 / 53 / 57 / 77 / 81 / 72
-   (200 runs), with the study's typical leaves (5 and 7 light, 10 at 16-17, 4 and 7 high). Re-tuned after adding
-   ball-pin friction and the pin's tipping mass, which cut the headpin's knock on the ball from ~9.7 to ~7.5 deg at the
-   pocket. Known gap: the pocket 9 (headpin wedging behind the ball, a 3D effect) hardly shows. */
+/* Tuned 2026-12-02 (coordinate search, 60 runs a board at 4 and 5 deg, 14 mph at the pins, 15 lb) to the USBC 2014
+   strike rates by entry board: 15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 -> got 50 / 55 / 62 / 74 / 82 / 68
+   (200 runs), with the study's typical leaves (5 and 7 light, 10 at 16-17, 4 and 7 high). Ball-pin friction, the
+   pin's tipping mass and the ball not re-catching pins it sent keep it driving: from 16 mph at the pocket it is knocked
+   ~6 deg off line and still does ~6.5 mph at the back row (it used to stall near 4). Known gap: the pocket 9 (headpin
+   wedging behind the ball, a 3D effect) hardly shows. */
 export const TUNE = {
-  fall: 14,        // in/s a standing pin must be sent off at to topple
-  len: 12.5,       // in: how far a toppling pin's body reaches along its fall direction
-  body: 2.925,     // in: radius of a lying pin's body
-  eBall: 0.938, ePin: 0.641, eWall: 0.95, // restitution: ball-pin, pin-pin, pin-kickback
+  fall: 13,        // in/s a standing pin must be sent off at to topple
+  len: 14.75,      // in: how far a knocked pin's body reaches along its fall direction (pin plus its bounce)
+  body: 3.125,     // in: radius of a lying pin's body
+  eBall: 0.85, ePin: 0.701, eWall: 0.85, // restitution: ball-pin, pin-pin, pin-kickback
   bMu: 0.15,       // ball-pin friction at the contact (ball cover on a coated pin)
   pinEff: 0.86,    // standing pin's effective mass where the ball hits it (pin units): d = 1.5 in, k^2 = 14 in^2
-  pinMu: 0.155,    // pins sliding / tumbling on the deck
+  pinMu: 0.225,    // pins sliding / tumbling on the deck
   wall: 30,        // in: kickbacks this far either side of the headpin
   pit: 3 * ROW_IN + 14, // in: past this the pit swallows pins and ball
-  jitter: 0.35,    // in: spread of pins around their spots (spot tolerance, wobble, off-spot pins)
+  jitter: 0.45,    // in: spread of pins around their spots (spot tolerance, wobble, off-spot pins)
 };
 
 const G = 386.09; // in/s^2
@@ -54,7 +55,7 @@ function nearestOnSeg(ax, ay, bx, by, px, py) {
  * One shot through the deck.
  * shot: { board: ball's board when it first touches the headpin (17.5 = pocket), entry: deg toward the high boards,
  *         mph: ball speed at the pins, weight: lb, spin?: { w: [wx, wy, wz] lane-frame rad/s, k2: k^2/R^2, mu: deck grip } }
- * opts: { seed, record } -> { standing: [pin numbers], frames?: [{ t, ball: [x, y], pins: [[x, y, state, ang], ...] }],
+ * opts: { seed, record } -> { standing: [pin numbers], frames?: [{ t, ball: [x, y], w: ball spin, pins: [[x, y, state, ang], ...] }],
  *   hit1: ball [vx, vy] just after the headpin, fall: per pin the time it was knocked over (null = stayed up) }
  */
 export function simulateDeck(shot, opts = {}) {
@@ -73,7 +74,7 @@ export function simulateDeck(shot, opts = {}) {
   let wx = sp ? sp.w[0] : -v * uy / R, wy = sp ? sp.w[1] : v * ux / R, wz = sp?.w[2] ?? 0; // default: rolling, no side spin
   let hit1 = null; // ball velocity just after its first touch of the headpin
   const frames = [], dt = 0.0002;
-  const snap = t => frames.push({ t, ball: [ball.x, ball.y], pins: pins.map(p => [p.x, p.y, p.st, Math.atan2(p.dx, p.dy)]) });
+  const snap = t => frames.push({ t, ball: [ball.x, ball.y], w: [wx, wy, wz], pins: pins.map(p => [p.x, p.y, p.st, Math.atan2(p.dx, p.dy)]) });
   const knock = (p, nx, ny, jn, from) => { // impulse jn (pin units * in/s) along n into pin p
     p.vx += jn * nx; p.vy += jn * ny;
     const s = Math.hypot(p.vx, p.vy);
@@ -114,7 +115,9 @@ export function simulateDeck(shot, opts = {}) {
       const sx = ball.vx / 12 - (R / 12) * wy, sy = ball.vy / 12 + (R / 12) * wx, s = Math.hypot(sx, sy); // ft/s
       if (s > 0.05) { const ax = -mu * G * sx / s, ay = -mu * G * sy / s; ball.vx += ax * dt; ball.vy += ay * dt; wx += R * ay / k2 * dt; wy -= R * ax / k2 * dt; }
       ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-      for (const p of pins) if (p.st !== 3) hit(ball, R, mb, p, T.eBall);
+      // a pin the ball has sent leaves faster than the ball and somersaults up off the deck, so the ball runs on under
+      // it rather than catching it again (until it lies still); pins sent by other pins it still meets
+      for (const p of pins) if (p.st !== 3 && !(p.byBall && p.st === 1) && hit(ball, R, mb, p, T.eBall)) p.byBall = true;
     }
     // moving pins
     let moving = ball.y < T.pit;

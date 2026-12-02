@@ -1926,18 +1926,8 @@ function fixMove(cfg, lay, arrows, alpha, k = 0.5) {
 }
 /* Auto line = the line most likely to strike on the lane as tuned. Every logged shot retunes the lane, so Auto moves
    with it. Each laydown is aimed at the pocket; its expected strike chance counts the aimed shot (half) and a
-   one-board miss either way at the arrows (a quarter each), so a forgiving line beats a knife-edge one. A small
-   tie-break leans toward the textbook line (Rule of 31 exit, breakpoint just past the oil, 4-6 deg entry). */
-/* Tight lines (user 2026-12-01: bowlers don't swing the ball out to the dry, they play a tighter line): besides the
-   strike chance, the Auto line costs R31_K % per board the ball is off the Rule of 31 board at the end of the pattern, and
-   DRY_K % per foot it rolls on dry boards before the oil ends. Without these, strike chance alone sent balls out to the dry. */
-const DRY_K = 1, R31_K = 2.5;
-// feet the ball travels on dry boards before the end of the oil (0 = it stays in the oil until the pattern ends)
-function dryFeet(run, lane) {
-  const end = lane.eff || lane.len, pts = run.pts; let d = 0;
-  for (let i = 1; i < pts.length && pts[i].py < end; i++) d += (1 - laneOil(lane, pts[i].py, pts[i].b)) * (pts[i].py - pts[i - 1].py);
-  return d;
-}
+   one-board miss either way at the arrows (a quarter each), so a forgiving line beats a knife-edge one. Nothing else
+   counts (user 2026-12-02): the breakpoint, the exit board and the entry angle are whatever the physics gives. */
 function bestStrikeLine(cfg, lane, weight, step = 2) {
   const dA = Math.atan2(BW, 15.5) * R2D;                   // one board at the arrows, as a launch-angle change
   const sOf = run => { const im = pocketImpact(run, weight); return im && !im.miss ? strikeChance(im.board, im.entry, weight) : 0; };
@@ -1949,9 +1939,7 @@ function bestStrikeLine(cfg, lane, weight, step = 2) {
     const r = tryLay(lay);
     if (playable(r)) {
       const exp = 0.5 * sOf(r.run) + 0.25 * sOf(simulate(r.c, r.a.alpha + dA)) + 0.25 * sOf(simulate(r.c, r.a.alpha - dA));
-      const ls = lineScore(r.st, r.run, lane);
-      const score = exp + 0.5 * ls - DRY_K * dryFeet(r.run, lane) - R31_K * (isFinite(r.st.exit) ? Math.abs(r.st.exit - r.st.exitTarget) : 6);
-      if (!best || score > best.score) best = { r, score, exp };
+      if (!best || exp > best.exp) best = { r, exp };
       return;
     }
     // nothing playable? keep the try that gets closest to the pocket without the gutter
@@ -1961,21 +1949,13 @@ function bestStrikeLine(cfg, lane, weight, step = 2) {
   for (let lay = 4; lay <= 39; lay += step) consider(lay);
   if (best) { const b0 = best.r.c.laydown; for (const k of step > 2 ? [-2, -1, 1, 2] : [-1, 1]) consider(b0 + k); }
   return best ? { ...best.r, exp: best.exp } : fallback ? { ...fallback.r, exp: 0, none: true } : null;
-}/* How good players pick a line (used by Auto line):
-   - Rule of 31: programmed pattern length - 31 = the board the ball should be on at the end of the pattern
-     (45 ft -> board 14). User 2026-12-01: the rule goes off the pattern's end, not where the oil really ends.
-   - The breakpoint usually sits a few feet past the end of the oil (the "plays like" length).
-   - Pocket at board 17.5; USBC pin-carry research: 4-6 deg entry is the normal good range, ~6 deg carries best
-     (most bowlers actually get 3-4 deg). Rolling out well before the pins costs carry. */
+}
+/* Where the ball is at the end of the pattern, shown next to the Rule of 31 board (pattern length - 31, e.g. 45 ft ->
+   board 14; user 2026-12-01: off the pattern's end, not where the oil really ends). A guide for the bowler only. */
 function lineScore(st, run, lane) {
-  const len = lane.len, eff = lane.eff || len, target = clamp(len - 31, 2, 20);
+  const len = lane.len;
   if (run) { const p = interpAtY(run.pts, Math.min(len, 59)); st.exit = p ? p.b : NaN; }
-  st.exitTarget = target; st.patLen = len;
-  const ex = isFinite(st.exit) ? Math.abs(st.exit - target) : 6;
-  const bpEarly = Math.max(0, (eff - 2) - st.bpFt), bpLate = Math.max(0, st.bpFt - (eff + 9));
-  const entry = Math.max(0, 4 - st.entry);   // more angle never costs carry
-  const rollEarly = st.roll != null && st.roll < 50 ? (50 - st.roll) * 0.08 : 0;
-  return -0.55 * ex - 0.25 * (bpEarly + bpLate) - 1.0 * entry - rollEarly;
+  st.exitTarget = clamp(len - 31, 2, 20); st.patLen = len;
 }
 function motionStats(run, alpha) {
   const pts = run.pts; let bp = pts[0], hookStart = null, roll = null;
@@ -2744,6 +2724,12 @@ class LaneView {
         const m4 = new THREE.Matrix4().set(A[0][0], A[0][1], A[0][2], 0, A[1][0], A[1][1], A[1][2], 0, A[2][0], A[2][1], A[2][2], 0, 0, 0, 0, 1);
         return new THREE.Quaternion().setFromRotationMatrix(m4);
       });
+      // through the pin deck the ball keeps turning with the deck run's spin: cumulative turn from its first frame
+      const dk = idx === 0 && d.stats?.[0]?.deck, deckQs = dk ? [new THREE.Quaternion()] : null;
+      if (dk) for (let j = 1; j < dk.frames.length; j++) {
+        const w = this.toWorldW(dk.frames[j].w, hs), wl = w.length();
+        deckQs.push(wl ? new THREE.Quaternion().setFromAxisAngle(w.divideScalar(wl), wl * (dk.frames[j].t - dk.frames[j - 1].t)).multiply(deckQs[j - 1]) : deckQs[j - 1].clone());
+      }
       // oil track laid down on the cover as the ball travels (revealed with time)
       const tpos = [], tcol = [], oc = new THREE.Color(0x8fd3ff), dc = new THREE.Color(0xffa94d);
       run.pts.forEach(p => { tpos.push(hs * p.c[0] * Rf * 1.01, p.c[1] * Rf * 1.01, p.c[2] * Rf * 1.01); const c = p.oil > 0.05 ? oc : dc; tcol.push(c.r, c.g, c.b); });
@@ -2760,7 +2746,7 @@ class LaneView {
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, Rf * 3.2, 8), new THREE.MeshBasicMaterial({ color: 0x3ddc84 }));
       const papEnd = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0x3ddc84 }));
       const axisG = new THREE.Group(); axisG.add(rod); papEnd.position.y = Rf * 1.6; axisG.add(papEnd); g.add(axisG);
-      this.dyn.add(g); this.balls.push({ g, run, qs, hs, Rf, track, trackDots, migDots, axisG });
+      this.dyn.add(g); this.balls.push({ g, run, qs, hs, Rf, track, trackDots, migDots, axisG, deckQs });
       // path line on the lane
       const pts = run.pts.map(p => new THREE.Vector3(hs * p.px, 0.01, -p.py));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: idx === 0 ? 0x6b9cf0 : 0xe070b6, transparent: true, opacity: 0.85 }));
@@ -2789,8 +2775,13 @@ class LaneView {
       const a = pts[i - 1], c = pts[i], f = clamp((t - a.t) / ((c.t - a.t) || 1), 0, 1);
       b.g.position.set(b.hs * (a.px + (c.px - a.px) * f), b.Rf, -(a.py + (c.py - a.py) * f));
       // layout A carries on through the pin deck
-      if (k === 0 && dk && t > dk.t0 + dk.frames[0].t && t > pts.at(-1).t - 0.02) { const df = deckFrame(dk, t); b.g.position.set(b.hs * df.ball[0] / 12, b.Rf, -(60 + df.ball[1] / 12)); }
       b.g.quaternion.copy(b.qs[i - 1]).slerp(b.qs[i], f);
+      if (k === 0 && dk && t > dk.t0 + dk.frames[0].t && t > pts.at(-1).t - 0.02) {
+        const df = deckFrame(dk, t), F = dk.frames; b.g.position.set(b.hs * df.ball[0] / 12, b.Rf, -(60 + df.ball[1] / 12));
+        // spin on from the lane's last orientation by the deck run's turn since the hand-over
+        const jh = Math.max(0, F.findIndex(f => f.t >= pts.at(-1).t - dk.t0)), j = Math.max(jh, F.indexOf(df));
+        if (b.deckQs && jh >= 0) b.g.quaternion.copy(b.qs.at(-1)).premultiply(b.deckQs[j].clone().multiply(b.deckQs[jh].clone().invert()));
+      }
       b.track.geometry.setDrawRange(0, t > 0 ? i + 1 : 0);
       b.migDots.geometry.setDrawRange(0, t > 0 ? i + 1 : 1);
       const wl = pts[i].wl || pts[0].wl;
@@ -3448,7 +3439,7 @@ $('laneSeg').addEventListener('click', e => {
   if (v === '3d' && !cloud.require('lane3d')) return;
   [...$('laneSeg').children].forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === '3d' && !laneView) { alert('The 3D view needs an internet connection to load three.js.'); return; }
-  $('lane2d').classList.toggle('hidden', v === '3d'); $('lane3dHost').classList.toggle('hidden', v !== '3d'); $('cam').classList.toggle('hidden', v !== '3d');
+  $('lane2d').classList.toggle('hidden', v === '3d'); $('lane3dHost').classList.toggle('hidden', v !== '3d'); $('cam').classList.toggle('hidden', v !== '3d'); document.querySelector('.deckwrap').classList.toggle('hidden', v === '3d'); // 3D shows the pins itself
   document.querySelector('.lanewrap').classList.toggle('wide', v === '3d');
   if (v === '3d') { laneView.resize(); laneView.setTime(lane2d.t); }
 });
