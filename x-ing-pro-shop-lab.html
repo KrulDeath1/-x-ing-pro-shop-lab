@@ -287,6 +287,10 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .lanewrap.wide { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 @media (max-width: 1100px) { .lanewrap, .lanewrap.wide { grid-template-columns: 1fr; } }
 #lane2d { width: 100%; height: 640px; display: block; border-radius: 10px; background: var(--stage); }
+.deckwrap { margin-top: 10px; }
+.deckhead { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.deckhead .btn { margin-left: auto; }
+#deck2d { width: 100%; height: 300px; display: block; border-radius: 10px; background: var(--stage); }
 #lane3dHost { height: 520px; }
 .stats { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0,1fr)); gap: 12px; }
 .stat h3 { margin: 0 0 6px; font: 700 var(--fs-mark)/1.1 var(--font-shop); font-variant-numeric: tabular-nums; display: flex; gap: 8px; align-items: center; }
@@ -712,10 +716,14 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <div>
           <canvas id="lane2d" role="img" aria-label="Top-down lane: the oil pattern and the simulated path of each layout" aria-describedby="statsHost"></canvas>
           <div class="stage hidden" id="lane3dHost"><span class="lbl" id="axisLbl"></span></div>
+          <div class="deckwrap">
+            <div class="deckhead"><b>Pin deck</b> <span class="hint" id="deckOut"></span> <button class="btn sm" id="playPins" type="button">▶ Pins</button></div>
+            <canvas id="deck2d" role="img" aria-label="Close-up of the pin deck: the ball and the ten pins colliding, layout A"></canvas>
+          </div>
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint">Rigid-body physics: Coulomb friction at the contact point (oil ≈ 0.04, dry ≈ 0.20), Euler rigid-body rotation using the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), and the rev-up where the axis crosses the pin-to-spin line. Not modeled: lane topography, CG offset, pin action. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint">Rigid-body physics: Coulomb friction at the contact point (oil ≈ 0.02, dry ≈ 0.20), Euler rigid-body rotation using the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), and the rev-up where the axis crosses the pin-to-spin line. Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, CG offset, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
@@ -932,6 +940,8 @@ import { store, cloud, customers, jobs, brand, catalog, ballAdmin } from './js/c
 import * as SW from './js/shopwork.js'; // work board, weekly summary and hand marks logic (no DOM)
 import { OIL_LEVEL, OIL_WORDS, OIL_SHORT, coverStep } from './js/oil-level.js'; // maker oil level per ball; cover strength derived from it
 import * as BL from './js/bowler.js'; // ball care, games and spares, next ball, event bag (no DOM)
+import { simulateDeck, carryFromTable, PIN_SPOTS, BOARD_IN as PIN_BOARD_IN } from './js/pin-deck.js'; // ball + 10 pins on the deck
+import { PIN_CARRY } from './js/pin-carry-table.js'; // strike % / leaves tabled from the pin-deck sim
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
   s = String(s).trim().replace(/["”]/g, '');
@@ -1930,7 +1940,7 @@ function dryFeet(run, lane) {
 }
 function bestStrikeLine(cfg, lane, weight, step = 2) {
   const dA = Math.atan2(BW, 15.5) * R2D;                   // one board at the arrows, as a launch-angle change
-  const sOf = run => { const im = pocketImpact(run, weight); return im && !im.miss ? strikeChance(im.board, im.entry) : 0; };
+  const sOf = run => { const im = pocketImpact(run, weight); return im && !im.miss ? strikeChance(im.board, im.entry, weight) : 0; };
   const tryLay = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), run = simulate(c, a.alpha), st = motionStats(run, a.alpha); return { c, a, run, st }; };
   const playable = r => r.a.status === 'ok' && (r.st.gutter == null || r.st.gutter >= 60) && r.st.bpBoard >= 3;
   let best = null, fallback = null; const tried = new Set();
@@ -2034,31 +2044,37 @@ function pocketImpact(run, weightLb) {
   return { ...res, contact: [cx, cy], pinAngle: Math.atan2(-nx, ny) * R2D, pinMph: up, ballMph: ub,
     deflect: headAfter - headBefore, heading: headAfter, x5, hits5: Math.abs(x5) <= D, bx, by, path };
 }
-/* Strike chance = peak carry for this entry angle x a bell across the pocket.
-   - Width: USBC pin-carry study as shown in "Bowling Beyond the Basics" ch. 4 (Fig. 4.5): the best-carry zone is centred
-     near board 17 3/4 and is ~1 board wide at 2 deg entry, ~1 1/2 at 4 deg and ~2 at 6 deg.
-   - Height: that lab zone is 90%+ at every angle, but real lanes carry less, and less at flat angles. USBC's "I Left What
-     Where?" data (real league shots, mostly 3-5 deg) gives ~85% strikes at board 17.5; USBC's Bowl Expo 2009 carry study
-     names ~6 deg as the best entry angle and cites the 1990s Bowl Score studies: more entry angle, more strikes. So the
-     peak rises with angle: ~53% at 2 deg, ~74% at 3, ~85% at 4, ~90% at 5, ~93% at 6, and keeps rising (there is no
-     "too much angle").
-   - Shape across the pocket: USBC 2014 "I Left What Where?" strike % by board (real shots, ~4 deg): 15.5: 49, 16: 51,
-     16.5: 58, 17: 76, 17.5: 85, 18: 74. Board 18 (high flush) carries worse than 17, and the light side has a fat tail
-     (swishes and messengers). Past the study's boards the curve falls off to the misses. Other angles stretch the
-     curve around 17.5 by the zone width above (narrower at 2 deg: ~30% on 16.5, as the study's text says).
-   A guide, not a promise (pin setting, deck, pin weight and ball speed all matter); the shot log shows the real carry. */
-function strikePeak(entry) {
-  return 96 * (1 - Math.exp(-Math.max(0, Math.max(0, entry) - 0.8) / 1.5));
+/* Strike chance and likely leaves come from the pin-deck sim (js/pin-deck.js): the ball and all 10 pins colliding,
+   run many times with the pins jittered on their spots, tabled by entry board x entry angle x ball weight
+   (js/pin-carry-table.js; rebuild with node js/pin-carry-build.mjs). Tuned to USBC's 2014 strike rates by board
+   (15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 at ~4 deg) and their typical leaves. More entry angle carries
+   more, mostly on light hits; speed barely matters; a lighter ball deflects a little more. A guide, not a promise. */
+const pinCarry = (board, entry, weight = 15) => carryFromTable(PIN_CARRY, board, entry, weight);
+function strikeChance(board, entry, weight = 15) { return pinCarry(board, entry, weight).strike; }
+// the sim numbers pins for a righty; a lefty's 10 is the righty 7, and so on
+const LEFTY_PIN = { 1: 1, 2: 3, 3: 2, 4: 6, 5: 5, 6: 4, 7: 10, 8: 9, 9: 8, 10: 7 };
+const leaveLabel = (k, hand) => hand === 'L' ? k.split('-').map(p => LEFTY_PIN[p]).sort((a, b) => a - b).join('-') : k;
+/* One recorded pass through the deck for the pictures, with this shot's speed and spin. It shows the likeliest outcome
+   (a strike if the table says over half strike, else its top leave): the first of a few jittered runs that ends that
+   way. t0 = when the ball reaches the headpin's row on the lane, so the lane animation can hand over to the deck. */
+function deckRun(im, run) {
+  if (!im) return null;
+  const shot = { board: im.board, entry: im.entry, mph: im.mph, weight: im.weight, spin: run.spin };
+  const c = pinCarry(im.board, im.entry, im.weight), want = c.strike >= 50 || !c.leaves.length ? '' : c.leaves[0][0];
+  let r = null;
+  for (let seed = 1; seed <= 12; seed++) { r = simulateDeck(shot, { seed, record: true }); if (r.standing.join('-') === want) break; }
+  // the deck run starts a little before the headpin row; line its clock up with the lane's
+  const at = interpAtY(run.pts, 60), lead = -r.frames[0].ball[1] / (im.mph * 17.6);
+  return { ...r, t0: (at ? at.t : run.pts.at(-1).t) - lead, tEnd: r.frames.at(-1).t };
 }
-const CARRY_4DEG = [[13, 0], [14, 5], [14.5, 15], [15, 30], [15.5, 49], [16, 51], [16.5, 58], [17, 76], [17.5, 85], [18, 74], [18.5, 55], [19, 30], [19.5, 15], [20, 5], [21, 0]];
-function strikeChance(board, entry) {
-  if (!isFinite(board) || !isFinite(entry)) return NaN;
-  const w = clamp(0.25 + 0.125 * Math.max(0, entry), 0.25, 1.15) / 0.75;   // zone width vs 4 deg
-  const b = 17.5 + (board - 17.5) / w, T = CARRY_4DEG;
-  if (b <= T[0][0] || b >= T.at(-1)[0]) return 0;
-  const i = T.findIndex(p => p[0] >= b), [b0, v0] = T[i - 1], [b1, v1] = T[i];
-  return strikePeak(entry) * (v0 + (v1 - v0) * (b - b0) / (b1 - b0)) / 85;
+// the deck at lane time t: standing pins before the ball gets there, the end result when nothing is playing (t = 0)
+function deckFrame(deck, t) {
+  if (!deck) return null;
+  const F = deck.frames; if (!(t > 0)) return F.at(-1);
+  const tau = t - deck.t0; if (tau <= F[0].t) return F[0];
+  return F.find(f => f.t >= tau) || F.at(-1);
 }
+const likelyLeaves = (board, entry, weight, hand) => pinCarry(board, entry, weight).leaves.filter(([, p]) => p >= 2).slice(0, 3).map(([k, p]) => `${leaveLabel(k, hand)} (${p}%)`).join(', ');
 function impactVerdict(im) {
   if (!im) return '';
   if (im.miss) return 'misses the headpin';
@@ -2678,7 +2694,19 @@ class LaneView {
     const geo = new THREE.LatheGeometry(prof, 24), mat = new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.35 });
     const spacing = 1.0, rowD = 0.866;
     const rows = [[0], [-0.5, 0.5], [-1, 0, 1], [-1.5, -0.5, 0.5, 1.5]];
-    rows.forEach((r, i) => r.forEach(x => { const m = new THREE.Mesh(geo, mat); m.position.set(x * spacing, 0, -60 - i * rowD); this.static.add(m); }));
+    this.pinMeshes = []; // in pin order 1-10 (the rows run 1 | 2 3 | 4 5 6 | 7 8 9 10)
+    rows.forEach((r, i) => r.forEach(x => { const m = new THREE.Mesh(geo, mat); m.position.set(x * spacing, 0, -60 - i * rowD); this.static.add(m); this.pinMeshes.push(m); }));
+  }
+  // pins from layout A's pin-deck run at lane time t: standing ones on their spots, knocked ones lying the way they fell
+  placePins(t) {
+    const dk = this.d?.stats?.[0]?.deck, fr = dk && t > 0 ? deckFrame(dk, t) : null, hs = this.d?.hand === 'L' ? -1 : 1;
+    this.pinMeshes.forEach((m, i) => {
+      const [x, y, st, ang] = fr ? fr.pins[i] : [PIN_SPOTS[i + 1][0], PIN_SPOTS[i + 1][1], 0, 0];
+      m.visible = st !== 3;
+      m.position.set(hs * x / 12, st === 0 ? 0 : 0.17, -(60 + y / 12));
+      if (st === 0) m.rotation.set(0, 0, 0);
+      else m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(hs * Math.sin(ang), 0, -Math.cos(ang)));
+    });
   }
   setData(d) {
     this.d = d;
@@ -2762,10 +2790,14 @@ class LaneView {
   setTime(t) {
     this.t = t;
     if (!this.balls) return;
-    for (const b of this.balls) {
+    this.placePins(t);
+    const dk = this.d?.stats?.[0]?.deck;
+    for (const [k, b] of this.balls.entries()) {
       const pts = b.run.pts; let i = pts.findIndex(p => p.t >= t); if (i < 0) i = pts.length - 1; if (i === 0) i = 1;
       const a = pts[i - 1], c = pts[i], f = clamp((t - a.t) / ((c.t - a.t) || 1), 0, 1);
       b.g.position.set(b.hs * (a.px + (c.px - a.px) * f), b.Rf, -(a.py + (c.py - a.py) * f));
+      // layout A carries on through the pin deck
+      if (k === 0 && dk && t > dk.t0 + dk.frames[0].t && t > pts.at(-1).t - 0.02) { const df = deckFrame(dk, t); b.g.position.set(b.hs * df.ball[0] / 12, b.Rf, -(60 + df.ball[1] / 12)); }
       b.g.quaternion.copy(b.qs[i - 1]).slerp(b.qs[i], f);
       b.track.geometry.setDrawRange(0, t > 0 ? i + 1 : 0);
       b.migDots.geometry.setDrawRange(0, t > 0 ? i + 1 : 1);
@@ -2822,10 +2854,17 @@ function drawLane2D(state) {
   g.fillStyle = '#7a2e1d';
   [5, 10, 15, 20, 25, 30, 35].forEach(b => { const ft = arrowFt(b), x = boardX(b, x0, laneW, hand); g.beginPath(); g.moveTo(x, Y(ft)); g.lineTo(x - 3.5, Y(ft - 1.4)); g.lineTo(x + 3.5, Y(ft - 1.4)); g.closePath(); g.fill(); });
   g.fillRect(x0, Y(0), laneW, 2);
-  // pins
-  g.fillStyle = '#fff'; g.strokeStyle = '#999';
-  const prow = [[20], [14.36, 25.64], [8.72, 20, 31.28], [3.08, 14.36, 25.64, 36.92]];
-  prow.forEach((r, i) => r.forEach(b => { g.beginPath(); g.arc(boardX(b, x0, laneW, hand), Y(60 + i * 0.866), 3.2, 0, Math.PI * 2); g.fill(); g.stroke(); }));
+  // pins: where the pin-deck run has them at this moment (standing at the start, the end result when not playing)
+  {
+    const fr = deckFrame(state.stats?.[0]?.deck, lane2d.t), PX = x => boardX(20 - x / PIN_BOARD_IN, x0, laneW, hand), PY = y => Y(60 + y / 12);
+    const pinsNow = fr ? fr.pins : PIN_SPOTS.slice(1).map(([x, y]) => [x, y, 0, 0]);
+    pinsNow.forEach(([x, y, st, ang]) => {
+      if (st === 3) return;
+      if (st === 0) { g.fillStyle = '#fff'; g.strokeStyle = '#999'; g.lineWidth = 1; g.beginPath(); g.arc(PX(x), PY(y), 3.2, 0, Math.PI * 2); g.fill(); g.stroke(); return; }
+      g.strokeStyle = 'rgba(235,235,235,.85)'; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(PX(x), PY(y)); g.lineTo(PX(x + Math.sin(ang) * 12.5), PY(y + Math.cos(ang) * 12.5)); g.stroke(); g.lineCap = 'butt';
+    });
+  }
   // labels
   g.fillStyle = getComputedStyle(document.body).getPropertyValue('--ink-2') || '#888'; g.font = '11px system-ui'; g.textAlign = 'right';
   [0, 15, 30, 45, 60].forEach(ft => g.fillText(ft + ' ft', x0 - 14, Y(ft) + 4));
@@ -2913,12 +2952,66 @@ function drawLane2D(state) {
     // animated ball
     const t = lane2d.t;
     if (t > 0) {
-      const pts = run.pts; let i = pts.findIndex(p => p.t >= t); if (i < 0) i = pts.length - 1; const p = pts[Math.max(0, i)];
-      g.fillStyle = (state.balls && state.balls[idx] || state.ball).color; g.strokeStyle = colors[idx]; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(boardX(p.b, x0, laneW, hand), Y(p.py), 7, 0, Math.PI * 2); g.fill(); g.stroke();
+      const pts = run.pts; let i = pts.findIndex(p => p.t >= t); if (i < 0) i = pts.length - 1; let p = pts[Math.max(0, i)];
+      // past the headpin the ball goes on through the deck (layout A's pin-deck run)
+      const dk = idx === 0 && st.deck, df = dk && t > dk.t0 + dk.frames[0].t ? deckFrame(dk, t) : null;
+      if (df) p = { b: 20 - df.ball[0] / PIN_BOARD_IN, py: 60 + df.ball[1] / 12 };
+      if (p.py < 62.5) {
+        g.fillStyle = (state.balls && state.balls[idx] || state.ball).color; g.strokeStyle = colors[idx]; g.lineWidth = 2.5;
+        g.beginPath(); g.arc(boardX(p.b, x0, laneW, hand), Y(p.py), 7, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
     }
   });
+  drawDeck2D(state);
 }
+/* Close-up of the pin deck, true to scale, seen from above with the pins at the top like the lane view: the ball and
+   the ten pins of layout A's deck run at lane time lane2d.t (the end result when nothing is playing). */
+function drawDeck2D(state) {
+  const cv = $('deck2d'); if (!cv) return;
+  const dpr = Math.min(devicePixelRatio, 2), cw = cv.clientWidth, ch = cv.clientHeight; if (!cw) return;
+  const tw = Math.round(cw * dpr), th = Math.round(ch * dpr);
+  if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+  const st = state.stats?.[0], dk = st?.deck, im = st?.impact, hand = state.hand, sx = hand === 'L' ? -1 : 1;
+  const yMin = -22, yMax = 47, xHalf = 32, s = Math.min(cw / (2 * xHalf), ch / (yMax - yMin));
+  const X = x => cw / 2 + sx * x * s, Yd = y => ch - (y - yMin) * s;
+  // lane end, gutters, kickbacks, pit
+  g.fillStyle = '#c9a678'; g.fillRect(cw / 2 - 20.75 * s, 0, 41.5 * s, ch);
+  g.fillStyle = '#3a3f46'; for (const e of [-1, 1]) { const a = X(e * 20.75), b = X(e * 30); g.fillRect(Math.min(a, b), Yd(yMax), Math.abs(b - a), ch); }
+  g.fillStyle = '#23272d'; g.fillRect(0, 0, cw, Yd(3 * ROW_IN + 14)); // pit
+  g.strokeStyle = '#8a929c'; g.lineWidth = 3; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(X(e * 30), Yd(yMax)); g.lineTo(X(e * 30), Yd(-6)); g.stroke(); }
+  g.fillStyle = 'rgba(80,50,20,.25)'; for (let b = 5; b < 39; b += 5) g.fillRect(X((20 - b) * PIN_BOARD_IN), Yd(yMax), 1, ch);
+  // pin spots
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; PIN_SPOTS.slice(1).forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Yd(y), 1.2 * s, 0, Math.PI * 2); g.stroke(); });
+  const fr = deckFrame(dk, lane2d.t);
+  if (!fr) { $('deckOut').textContent = ''; return; }
+  // ball trail up to now, then the ball
+  const upTo = dk.frames.filter(f => f.t <= fr.t);
+  g.strokeStyle = getCss('--a'); g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath();
+  upTo.forEach((f, i) => i ? g.lineTo(X(f.ball[0]), Yd(f.ball[1])) : g.moveTo(X(f.ball[0]), Yd(f.ball[1]))); g.stroke(); g.setLineDash([]);
+  // pins: standing = white disc with its number (the bowler's own numbering), down = a pin lying the way it was knocked
+  fr.pins.forEach(([x, y, ps, ang], i) => {
+    if (ps === 3) return;
+    const n = hand === 'L' ? LEFTY_PIN[i + 1] : i + 1;
+    if (ps === 0) {
+      g.fillStyle = '#fbfbf8'; g.strokeStyle = '#8a8a8a'; g.lineWidth = 1; g.beginPath(); g.arc(X(x), Yd(y), PIN_R_DRAW * s, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#c62828'; g.font = `700 ${Math.max(9, 2.4 * s)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, X(x), Yd(y) + 0.5);
+      return;
+    }
+    const ex = x + Math.sin(ang) * 15, ey = y + Math.cos(ang) * 15;
+    g.strokeStyle = 'rgba(245,245,240,.9)'; g.lineCap = 'round'; g.lineWidth = 2.4 * s; g.beginPath(); g.moveTo(X(x), Yd(y)); g.lineTo(X(ex), Yd(ey)); g.stroke();
+    g.strokeStyle = '#c62828'; g.lineWidth = 0.5 * s; const nx = x + Math.sin(ang) * 10.5, ny = y + Math.cos(ang) * 10.5; g.beginPath(); g.moveTo(X(nx), Yd(ny)); g.lineTo(X(nx + Math.sin(ang) * 1.2), Yd(ny + Math.cos(ang) * 1.2)); g.stroke(); g.lineCap = 'butt';
+  });
+  if (fr.ball[1] < 3 * ROW_IN + 14) {
+    const bb = (state.balls && state.balls[0]) || state.ball;
+    g.fillStyle = bb.color; g.strokeStyle = getCss('--a'); g.lineWidth = 2; g.beginPath(); g.arc(X(fr.ball[0]), Yd(fr.ball[1]), 8.595 / 2 * s, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  // outcome under the heading: what this run left, and the odds from all the runs
+  const left = dk.standing.map(n => hand === 'L' ? LEFTY_PIN[n] : n).sort((a, b) => a - b);
+  const p = im && !im.miss ? strikeChance(im.board, im.entry, im.weight) : NaN;
+  $('deckOut').textContent = `${lane2d.t > 0 && fr !== dk.frames.at(-1) ? '' : left.length ? `This run leaves ${left.join('-')}` : 'This run strikes'}${isFinite(p) ? ` · strikes ~${Math.round(p)}% of the time from board ${im.board.toFixed(1)} at ${im.entry.toFixed(1)}°` : ''}`;
+}
+const PIN_R_DRAW = 2.36;
 function getCss(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'; }
 
 /* ==================== main compute ==================== */
@@ -2987,6 +3080,7 @@ function analyze(state, X, rec) {
   stats.rgPap = rgAlong(llToV(geo.pap)); stats.rgPins = rgAlong(axP);
   stats.rgLow = spec.rg; stats.rgHigh = spec.rg + spec.diff * FLARE_K;
   stats.impact = pocketImpact(run, +state.ball.weight || 15);
+  stats.deck = deckRun(stats.impact, run);
   stats.thr = thr;
   if (mine) {
     const hitB = stats.impact && !stats.impact.miss ? stats.impact.board : stats.pins;
@@ -3170,7 +3264,7 @@ function renderStats(state, res) {
       <dt>Headpin goes</dt><dd>${f(s.impact.pinAngle)}° left at ${f(s.impact.pinMph)} mph</dd>
       <dt>Ball after the hit</dt><dd>knocked ${f(s.impact.deflect)}° right, ${f(s.impact.ballMph)} mph</dd>
       <dt>At the 5-pin</dt><dd>${impactVerdict(s.impact)}</dd>
-      <dt>Strike chance</dt><dd>${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const p = strikeChance(s.impact.board, s.entry); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikePeak(s.entry))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>` : '—'; })()}</dd>` : ''}
+      <dt>Strike chance</dt><dd>${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
       ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span></dd>` : ''}
     </dl>
     <p class="hint" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
@@ -3357,18 +3451,24 @@ $('laneSeg').addEventListener('click', e => {
 });
 $('cam').addEventListener('change', e => { if (laneView) { laneView.cam = e.target.value; laneView.setTime(lane2d.t); } });
 let playing = null;
-$('play').addEventListener('click', () => {
+// plays lane time from `from` to the end of the shot (through the pin deck) at `slow` x real time
+function playFrom(from, slow) {
   if (!last) return; cancelAnimationFrame(playing);
-  const tMax = Math.max(...last.laneState.runs.map(r => r.pts.at(-1).t)) + 0.4, slow = parseFloat($('slowmo').value);
+  const dk = last.laneState.stats[0]?.deck;
+  const tMax = Math.max(...last.laneState.runs.map(r => r.pts.at(-1).t), dk ? dk.t0 + dk.tEnd : 0) + 0.4;
   const t0 = performance.now();
   const step = now => {
-    const t = Math.min(tMax, (now - t0) / 1000 * slow); lane2d.t = Math.max(0.0001, t);
+    const t = Math.min(tMax, from + (now - t0) / 1000 * slow); lane2d.t = Math.max(0.0001, t);
     drawLane2D(last.laneState); laneView?.setTime(lane2d.t);
     if (t < tMax) playing = requestAnimationFrame(step);
   };
   playing = requestAnimationFrame(step);
-});
+}
+$('play').addEventListener('click', () => playFrom(0, parseFloat($('slowmo').value)));
+// just the hit, slowly: from a moment before the ball reaches the headpin
+$('playPins').addEventListener('click', () => { const dk = last?.laneState.stats[0]?.deck; if (dk) playFrom(dk.t0, 0.15); });
 new ResizeObserver(() => last && drawLane2D(last.laneState)).observe($('lane2d'));
+new ResizeObserver(() => last && drawDeck2D(last.laneState)).observe($('deck2d'));
 $('showPhases').addEventListener('change', () => last && drawLane2D(last.laneState));
 $('runMachine').addEventListener('click', () => {
   if (!last) return; const p = last.state.lane.pat;
@@ -5194,7 +5294,7 @@ function actualArrows(target, miss, dir, hand) {
 }
 function shotPredict(state, lay, arr) {
   const r = calibShot(state, lay, arr)(state.lane.calib, state.lane.calibOil), st = r.st, im = st.impact;
-  return { hit: st.hit, call: pocketCall(st.hit).call, verdict: impactVerdict(im), strike: im && !im.miss ? strikeChance(im.board, st.entry) : 0, bpBoard: st.bpBoard, bpFt: st.bpFt, entry: st.entry, calib: state.lane.calib, calibOil: state.lane.calibOil };
+  return { hit: st.hit, call: pocketCall(st.hit).call, verdict: impactVerdict(im), strike: im && !im.miss ? strikeChance(im.board, st.entry, im.weight) : 0, bpBoard: st.bpBoard, bpFt: st.bpFt, entry: st.entry, calib: state.lane.calib, calibOil: state.lane.calibOil };
 }
 /* G: a shot with release-tracker numbers is simulated (prediction and lane tuning) at that shot's real speed, revs,
    tilt and rotation, so the lane tunes to what the ball really did rather than to the bowler's averages. */
