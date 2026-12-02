@@ -1380,7 +1380,7 @@ function buildOilGrid(p) { // µL of oil per board per foot, boards 1..39 x feet
 const ALL_PATTERNS = [...MY_HOUSE.map(p => ({ ...p, group: 'My house shot' })), ...PBA_PATTERNS.map(p => ({ ...p, group: 'PBA 2026 season', pba: true })), ...PBA_ANIMALS.map(p => ({ ...p, group: 'PBA animal patterns (2025)', pba: true })), ...KEGEL_PATTERNS.map(p => ({ ...p, group: 'Pattern library' })), { ...PREV_HOUSE, group: 'My house shot' }];
 // "Plays like" length: the farthest point where the machine actually lays oil, plus ~4 ft the buffer brush carries it.
 // The programmed distance includes a buff-only tail with very little oil, so lanes play shorter than the number
-// (BEP House 26: oil ends at 36.9 ft -> plays like ~41 ft -> Rule of 31 says board 10).
+// (BEP House 26: oil ends at 36.9 ft -> plays like ~41 ft). The Rule of 31 still uses the programmed length.
 function effectiveLength(p) {
   let far = 0;
   for (const rows of [p.f, p.r]) for (const [, , loads, , a, z] of rows) if (loads > 0) far = Math.max(far, a, z);
@@ -1825,7 +1825,9 @@ function simulate(cfg, alphaDeg, record = false) {
     if (vy <= 0.5) break;
   }
   pts.push({ t, px, py, b: 20 - px / BW, vx, vy, slip: 0, q: q.slice(), c: mtv(qToM(q), [0, 0, -1]), oil: 0, wl: V.norm(mtv(qToM(q), mv(rart(qToM(q), cfg.inert.Inv), Lw))) });
-  return { pts, gutter, cross };
+  // what the pin hit needs to let the ball's spin pull it back after it deflects: spin (lane frame, rad/s), k^2/R^2, grip
+  const Ie = cfg.inert.I, k2 = (Ie[0][0] + Ie[1][1] + Ie[2][2]) / 3 / Rf2;
+  return { pts, gutter, cross, spin: { w: mv(rart(qToM(q), cfg.inert.Inv), Lw), k2, mu: fr.muD } };
 }
 /* Oil rings as they really form. A flare ring is laid down over one whole revolution of the ball, so its axis is the
    spin axis averaged over that revolution — not the instantaneous axis. Under strong friction (skid on dry boards) the
@@ -1916,6 +1918,16 @@ function fixMove(cfg, lay, arrows, alpha, k = 0.5) {
    with it. Each laydown is aimed at the pocket; its expected strike chance counts the aimed shot (half) and a
    one-board miss either way at the arrows (a quarter each), so a forgiving line beats a knife-edge one. A small
    tie-break leans toward the textbook line (Rule of 31 exit, breakpoint just past the oil, 4-6 deg entry). */
+/* Tight lines (user 2026-12-01: bowlers don't swing the ball out to the dry, they play a tighter line): besides the
+   strike chance, the Auto line costs R31_K % per board the ball is off the Rule of 31 board at the end of the pattern, and
+   DRY_K % per foot it rolls on dry boards before the oil ends. Without these, strike chance alone sent balls out to the dry. */
+const DRY_K = 1, R31_K = 2.5;
+// feet the ball travels on dry boards before the end of the oil (0 = it stays in the oil until the pattern ends)
+function dryFeet(run, lane) {
+  const end = lane.eff || lane.len, pts = run.pts; let d = 0;
+  for (let i = 1; i < pts.length && pts[i].py < end; i++) d += (1 - laneOil(lane, pts[i].py, pts[i].b)) * (pts[i].py - pts[i - 1].py);
+  return d;
+}
 function bestStrikeLine(cfg, lane, weight, step = 2) {
   const dA = Math.atan2(BW, 15.5) * R2D;                   // one board at the arrows, as a launch-angle change
   const sOf = run => { const im = pocketImpact(run, weight); return im && !im.miss ? strikeChance(im.board, im.entry) : 0; };
@@ -1927,7 +1939,8 @@ function bestStrikeLine(cfg, lane, weight, step = 2) {
     const r = tryLay(lay);
     if (playable(r)) {
       const exp = 0.5 * sOf(r.run) + 0.25 * sOf(simulate(r.c, r.a.alpha + dA)) + 0.25 * sOf(simulate(r.c, r.a.alpha - dA));
-      const score = exp + 0.5 * lineScore(r.st, r.run, lane.eff);
+      const ls = lineScore(r.st, r.run, lane);
+      const score = exp + 0.5 * ls - DRY_K * dryFeet(r.run, lane) - R31_K * (isFinite(r.st.exit) ? Math.abs(r.st.exit - r.st.exitTarget) : 6);
       if (!best || score > best.score) best = { r, score, exp };
       return;
     }
@@ -1939,16 +1952,17 @@ function bestStrikeLine(cfg, lane, weight, step = 2) {
   if (best) { const b0 = best.r.c.laydown; for (const k of step > 2 ? [-2, -1, 1, 2] : [-1, 1]) consider(b0 + k); }
   return best ? { ...best.r, exp: best.exp } : fallback ? { ...fallback.r, exp: 0, none: true } : null;
 }/* How good players pick a line (used by Auto line):
-   - Rule of 31: pattern length - 31 = the board the ball should be on as it leaves the oil (41 ft -> board 10).
-   - The breakpoint usually sits a few feet past the end of the oil.
+   - Rule of 31: programmed pattern length - 31 = the board the ball should be on at the end of the pattern
+     (45 ft -> board 14). User 2026-12-01: the rule goes off the pattern's end, not where the oil really ends.
+   - The breakpoint usually sits a few feet past the end of the oil (the "plays like" length).
    - Pocket at board 17.5; USBC pin-carry research: 4-6 deg entry is the normal good range, ~6 deg carries best
      (most bowlers actually get 3-4 deg). Rolling out well before the pins costs carry. */
-function lineScore(st, run, len) {
-  const target = clamp(len - 31, 2, 20);
+function lineScore(st, run, lane) {
+  const len = lane.len, eff = lane.eff || len, target = clamp(len - 31, 2, 20);
   if (run) { const p = interpAtY(run.pts, Math.min(len, 59)); st.exit = p ? p.b : NaN; }
   st.exitTarget = target; st.patLen = len;
   const ex = isFinite(st.exit) ? Math.abs(st.exit - target) : 6;
-  const bpEarly = Math.max(0, (len - 2) - st.bpFt), bpLate = Math.max(0, st.bpFt - (len + 9));
+  const bpEarly = Math.max(0, (eff - 2) - st.bpFt), bpLate = Math.max(0, st.bpFt - (eff + 9));
   const entry = Math.max(0, 4 - st.entry);   // more angle never costs carry
   const rollEarly = st.roll != null && st.roll < 50 ? (50 - st.roll) * 0.08 : 0;
   return -0.55 * ex - 0.25 * (bpEarly + bpLate) - 1.0 * entry - rollEarly;
@@ -1978,7 +1992,7 @@ function motionStats(run, alpha) {
    App. A, extended to a ball arriving at its entry angle). The headpin always leaves along the line joining the two
    centers at contact; the ball keeps the cross component of its velocity and gives up part of the component along that
    line. Lighter ball (bigger pin/ball mass ratio) = more deflection; more entry angle = less deflection off its line.
-   Ignores ball spin / friction at the pin, so the real deflection is somewhat less. Distances in inches, lane frame:
+   The impact itself ignores spin / friction at the pin; what the spin does after it is traced below. Inches, lane frame:
    x = toward the low boards (right for a righty), y = down lane, headpin center at (0, 0). */
 const PIN_LB = 3.5, PIN_D_CONTACT = 4.72, ROW_IN = 10.39, PIN_SP = 12;
 function pocketImpact(run, weightLb) {
@@ -1998,9 +2012,27 @@ function pocketImpact(run, weightLb) {
   const bx = mph * ux - m * up * nx, by = mph * uy - m * up * ny, ub = Math.hypot(bx, by);
   const headBefore = Math.atan2(ux, uy) * R2D, headAfter = Math.atan2(bx, by) * R2D;
   // where the deflected ball's center passes the 5-pin row (5-pin is straight behind the headpin, two rows back)
-  const y5 = 2 * ROW_IN, x5 = cx + bx / by * (y5 - cy);
+  const y5 = 2 * ROW_IN, yEnd = y5 + 14;
+  let x5 = cx + bx / by * (y5 - cy);
+  const path = [[cx, cy]];
+  // After the hit the ball keeps its spin but its direction has changed, so the contact slips again and the deck's
+  // friction pulls the ball back toward its roll: a ball with more revs left drives through instead of deflecting.
+  // Same contact-slip / friction-torque model as simulate(), on dry boards; the pins in the way are ignored.
+  const spin = run.spin;
+  if (spin && by > 0) {
+    const Rf = Rb / 12, g = 32.174, k2 = spin.k2 * Rf * Rf, mu = spin.mu, dt = 0.0005;
+    let vx = bx * 1.46667, vy = by * 1.46667, wx = spin.w[0], wy = spin.w[1], x = cx / 12, y = cy / 12;
+    for (let i = 0; i < 4000 && y < yEnd / 12 && vy > 0.5; i++) {
+      const sx = vx - Rf * wy, sy = vy + Rf * wx, s = Math.hypot(sx, sy);
+      if (s > 0.05) { const ax = -mu * g * sx / s, ay = -mu * g * sy / s; vx += ax * dt; vy += ay * dt; wx += Rf * ay / k2 * dt; wy -= Rf * ax / k2 * dt; }
+      const xp = x, yp = y; x += vx * dt; y += vy * dt;
+      if (yp < y5 / 12 && y >= y5 / 12) x5 = (xp + (x - xp) * (y5 / 12 - yp) / (y - yp)) * 12;
+      if (i % 20 === 0) path.push([x * 12, y * 12]);
+    }
+    path.push([x * 12, y * 12]);
+  } else path.push([cx + bx / by * (yEnd - cy), yEnd]);
   return { ...res, contact: [cx, cy], pinAngle: Math.atan2(-nx, ny) * R2D, pinMph: up, ballMph: ub,
-    deflect: headAfter - headBefore, heading: headAfter, x5, hits5: Math.abs(x5) <= D, bx, by };
+    deflect: headAfter - headBefore, heading: headAfter, x5, hits5: Math.abs(x5) <= D, bx, by, path };
 }
 /* Strike chance = peak carry for this entry angle x a bell across the pocket.
    - Width: USBC pin-carry study as shown in "Bowling Beyond the Basics" ch. 4 (Fig. 4.5): the best-carry zone is centred
@@ -2156,7 +2188,7 @@ function readState() {
     const p = ALL_PATTERNS[+pv.slice(2)];
     Object.assign(lane, { pat: p, grid: laneSide(p.grid, $('hand').value), len: p.d, vol: p.v >= 26 ? 'heavy' : p.v <= 23 ? 'light' : 'medium', shape: p.ra >= 5 ? 'house' : 'sport' });
   }
-  lane.eff = lane.pat ? lane.pat.eff : lane.len;           // where the oil really ends (Rule of 31 uses this)
+  lane.eff = lane.pat ? lane.pat.eff : lane.len;           // where the oil really ends (breakpoint window uses this)
   lane.calibKey = lane.pat ? (lane.pat.calib || lane.pat.n) : 'generic:' + pv;
   lane.calib = store.get('xing.calib', {})[lane.calibKey] || 1; // backend friction calibrated to real shots
   // how many of this bowler's logged shots have tuned this pattern (shown in the Auto line hint)
@@ -2717,8 +2749,7 @@ class LaneView {
       const im = d.stats && d.stats[idx] && d.stats[idx].impact;
       if (im && !im.miss) {
         const P = (xin, yin) => new THREE.Vector3(hs * xin / 12, 0.02, -(60 + yin / 12));
-        const [cx, cy] = im.contact, yEnd = 2 * ROW_IN + 14;
-        const after = new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(cx, cy), P(cx + im.bx / im.by * (yEnd - cy), yEnd)]),
+        const after = new THREE.Line(new THREE.BufferGeometry().setFromPoints(im.path.map(([x, y]) => P(x, y))),
           new THREE.LineDashedMaterial({ color: idx === 0 ? 0x6b9cf0 : 0xe070b6, dashSize: 0.12, gapSize: 0.08 }));
         after.computeLineDistances(); this.dyn.add(after);
         const pa = im.pinAngle * D2R;
@@ -2821,7 +2852,7 @@ function drawLane2D(state) {
   }
   // Rule of 31 exit target (where the ball should leave the oil) and the pocket (board 17.5)
   if (!state.machine) {
-    const el = lane.eff || lane.len, tb = clamp(el - 31, 2, 20), tx = boardX(tb, x0, laneW, hand), ty = Y(Math.min(el, 59));
+    const el = lane.len, tb = clamp(el - 31, 2, 20), tx = boardX(tb, x0, laneW, hand), ty = Y(Math.min(el, 59));
     g.fillStyle = '#ffd23f'; g.strokeStyle = '#3a2a00'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(tx, ty - 7); g.lineTo(tx + 7, ty); g.lineTo(tx, ty + 7); g.lineTo(tx - 7, ty); g.closePath(); g.fill(); g.stroke();
     // with My line on, the breakpoint labels sit to the right of their dots, so put this label on the other side
@@ -2873,9 +2904,8 @@ function drawLane2D(state) {
     const im = st.impact;
     if (im && !im.miss) {
       const bwIn = 41.5 / 39, P = (xin, yin) => [boardX(20 - xin / bwIn, x0, laneW, hand), Y(60 + yin / 12)];
-      const [cx, cy] = im.contact, yEnd = 2 * ROW_IN + 14, xe = cx + im.bx / im.by * (yEnd - cy);
       g.strokeStyle = colors[idx]; g.lineWidth = 2; g.setLineDash([3, 3]);
-      g.beginPath(); g.moveTo(...P(cx, cy)); g.lineTo(...P(xe, yEnd)); g.stroke(); g.setLineDash([]);
+      g.beginPath(); im.path.forEach(([x, y], i) => i ? g.lineTo(...P(x, y)) : g.moveTo(...P(x, y))); g.stroke(); g.setLineDash([]);
       const pa = im.pinAngle * D2R, pl = 22; // headpin: 22" arrow along its deflection line
       g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(...P(0, 0)); g.lineTo(...P(-Math.sin(pa) * pl, Math.cos(pa) * pl)); g.stroke();
@@ -2938,7 +2968,7 @@ function analyze(state, X, rec) {
       const r = tryLay(lay); if (playable(r)) { pick = r; moved = lay; break; }
     }
   }
-  const a = pick.a, run = simulate(pick.c, a.alpha, true), stats = motionStats(run, a.alpha); lineScore(stats, run, state.lane.eff); stats.aimStatus = a.status; stats.laydown = pick.c.laydown; stats.moved = moved; stats.autoExp = autoExp;
+  const a = pick.a, run = simulate(pick.c, a.alpha, true), stats = motionStats(run, a.alpha); lineScore(stats, run, state.lane); stats.aimStatus = a.status; stats.laydown = pick.c.laydown; stats.moved = moved; stats.autoExp = autoExp;
   Object.assign(cfg, { laydown: pick.c.laydown, fr: pick.c.fr });
   // simulated track flare, measured the way Blueprint reports it: how far the spin axis migrated across the cover (inches)
   // in the oil (release -> end of the pattern) plus in the dry (end of pattern -> pins). Each end is averaged over about
@@ -3129,7 +3159,7 @@ function renderStats(state, res) {
     <dl class="kv">
       <dt>Laydown → arrows</dt><dd>${s.laydown}${state.lane.auto ? ' (auto line)' : s.mine ? ' (my line)' : s.moved != null ? ' (moved)' : ''} → ${f(s.arrows)}${s.mine ? ` <span class="hint">at ${f(s.mine.arrowFt)} ft</span>` : ''}${s.autoExp != null ? `<br><span class="hint">Best strike line on this lane: ~${Math.round(s.autoExp)}% expected, counting a 1-board miss either way at the arrows</span>` : ''}</dd>
       ${s.mine ? myLineRows(state, s, f) : ''}
-      <dt>Exit the oil (${s.patLen} ft${state.lane.eff !== state.lane.len ? ', where it really ends' : ''})</dt><dd>board ${f(s.exit)} <span class="hint">· Rule of 31: ${s.exitTarget}</span></dd>
+      <dt>End of the pattern (${s.patLen} ft)</dt><dd>board ${f(s.exit)} <span class="hint">· Rule of 31: ${s.exitTarget}</span></dd>
       <dt>Breakpoint</dt><dd>board ${f(s.bpBoard)} at ${f(s.bpFt)} ft</dd>
       <dt>Hook starts</dt><dd>${s.hookStart != null ? f(s.hookStart) + ' ft' : '—'}</dd>
       <dt>Into a roll</dt><dd>${s.roll != null && s.roll < 60 ? f(s.roll) + ' ft' : 'still hooking at the pins'}</dd>
@@ -3143,7 +3173,7 @@ function renderStats(state, res) {
       <dt>Strike chance</dt><dd>${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const p = strikeChance(s.impact.board, s.entry); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikePeak(s.entry))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>` : '—'; })()}</dd>` : ''}
       ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span></dd>` : ''}
     </dl>
-    <p class="hint" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, leave the oil near ${f(s.exit)}${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
+    <p class="hint" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
     ${isFinite(s.entry) && s.entry < 4 ? `Entry is flat: more surface or an earlier layout adds angle, or move ${state.b.hand === 'L' ? 'right' : 'left'} with feet and eyes and open the angle.` : ''}
     As the lanes break down, move ${state.b.hand === 'L' ? 'right' : 'left'} with your feet and eyes together to find more oil.</p></div>`;
   };
@@ -3204,7 +3234,7 @@ function patternUI() {
   for (const id of ['patLen', 'patVol', 'patShape']) $(id).disabled = real;
   if (real) {
     const p = ALL_PATTERNS[+v.slice(2)]; $('patLen').value = p.d;
-    $('patInfo').textContent = `${p.house ? 'Your house shot' : p.pba ? `PBA ${p.n.slice(0, 4)}` : 'Pattern library'} · ${p.d} ft${p.eff < p.d ? ` (plays like ~${p.eff} ft: oil ends at ${p.eff - 4} ft, the rest is brush buff → Rule of 31 board ${p.eff - 31})` : ''} · ratio ${p.ra}:1 · ${p.v} mL total · brush drop ${p.b} ft. Oil is laid by a simulated lane machine (head crossings + buffer brush, run after a burn pair so the brush is saturated): ${p.machine.total.toFixed(1)} mL on the lane of ${p.machine.applied.toFixed(1)} mL applied.`;
+    $('patInfo').textContent = `${p.house ? 'Your house shot' : p.pba ? `PBA ${p.n.slice(0, 4)}` : 'Pattern library'} · ${p.d} ft${p.eff < p.d ? ` (plays like ~${p.eff} ft: oil ends at ${p.eff - 4} ft, the rest is brush buff)` : ''} · Rule of 31: board ${p.d - 31} · ratio ${p.ra}:1 · ${p.v} mL total · brush drop ${p.b} ft. Oil is laid by a simulated lane machine (head crossings + buffer brush, run after a burn pair so the brush is saturated): ${p.machine.total.toFixed(1)} mL on the lane of ${p.machine.applied.toFixed(1)} mL applied.`;
   } else $('patInfo').textContent = 'Generic shape (not a real load sheet).';
 }
 $('patPreset').addEventListener('change', e => { const p = PATTERNS[e.target.value]; if (p) { $('patLen').value = p.len; $('patVol').value = p.vol; $('patShape').value = p.shape; } patternUI(); schedule(); });
@@ -4783,12 +4813,12 @@ function quickMotion(state, ball, L0) {
   const tilt = estTilt(state.b), rot = estRot(state.b), spec = drilledSpecs(ball, L, geo);
   const th = tilt.v * D2R, ph = rot.v * D2R, axis = [-Math.cos(th) * Math.cos(ph), -Math.cos(th) * Math.sin(ph), Math.sin(th)];
   const cfg = { ...throwFor(state.b, ball), tilt: tilt.v, rot: rot.v, laydown: state.lane.laydown, inert: inertia(spec, geo), fr: makeFriction(state.lane, ball, L, spec), q0: releaseOrientation(state.b, geo, axis) };
-  const run = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane.eff); st.ok = a.status === 'ok' && (st.gutter == null || st.gutter >= 60) && st.bpBoard >= 3; st.laydown = lay; return st; };
+  const run = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane); st.ok = a.status === 'ok' && (st.gutter == null || st.gutter >= 60) && st.bpBoard >= 3; st.laydown = lay; return st; };
   if (!state.lane.auto) return run(state.lane.laydown);
   // same Auto line rule as the main view (best expected strike), on a coarser laydown grid to stay quick
   const r = bestStrikeLine(cfg, state.lane, +ball.weight || 15, 3);
   if (!r) return run(20);
-  const st = r.st; lineScore(st, r.run, state.lane.eff); st.ok = !r.none; st.laydown = r.c.laydown; st.exp = r.exp; return st;
+  const st = r.st; lineScore(st, r.run, state.lane); st.ok = !r.none; st.laydown = r.c.laydown; st.exp = r.exp; return st;
 }
 let covTimer = null;
 function scheduleCoverage() { clearTimeout(covTimer); covTimer = setTimeout(() => { const p = getAll()[curBowler()]; drawCoverage(p ? p.arsenal || [] : []); }, 250); }
