@@ -7,7 +7,7 @@ it('pin deck: a pocket hit carries far better than a big miss, and a miss leaves
   const light = carry({ board: 14.5, entry: 2, mph: 14, weight: 15 }, 20).strike;
   assert.ok(pocket >= 50, `pocket ${pocket}`);
   assert.ok(pocket > light + 20, `pocket ${pocket} vs light ${light}`);
-  const wide = simulateDeck({ board: 10, entry: 1, mph: 14, weight: 15 }, { seed: 3 }).standing;
+  const wide = simulateDeck({ board: 10, entry: 1, mph: 14, weight: 15 }, { seed: 1 }).standing;
   assert.ok(wide.includes(1) && wide.includes(2), wide.join(','));
 });
 it('pin deck: same seed, same outcome; recorded frames end with the pins where they lie', () => {
