@@ -1998,12 +1998,11 @@ function motionStats(run, alpha) {
   };
 }
 
-/* Ball-to-headpin collision (two-body elastic impact, momentum + energy conserved; as in "Bowling Beyond the Basics",
-   App. A, extended to a ball arriving at its entry angle). The headpin always leaves along the line joining the two
-   centers at contact; the ball keeps the cross component of its velocity and gives up part of the component along that
-   line. Lighter ball (bigger pin/ball mass ratio) = more deflection; more entry angle = less deflection off its line.
-   The impact itself ignores spin / friction at the pin; what the spin does after it is traced below. Inches, lane frame:
-   x = toward the low boards (right for a righty), y = down lane, headpin center at (0, 0). */
+/* Where the ball meets the headpin, and the headpin's send-off (two-body elastic impact along the line of centers,
+   momentum + energy conserved, extended to a ball arriving at its entry angle). What the ball does after the hit (how
+   far it is knocked off line, where it passes the 5-pin) comes from the pin-deck run, which also has contact friction,
+   the pin tipping as it is hit, the 3-pin, and the spin pulling the ball back: see impactFromDeck(). Inches, lane
+   frame: x = toward the low boards (right for a righty), y = down lane, headpin center at (0, 0). */
 const PIN_LB = 3.5, PIN_D_CONTACT = 4.72, ROW_IN = 10.39, PIN_SP = 12;
 function pocketImpact(run, weightLb) {
   const at = interpAtY(run.pts, 60); if (!at) return null;
@@ -2019,30 +2018,7 @@ function pocketImpact(run, weightLb) {
   const nx = -cx / D, ny = -cy / D;                     // unit line of centers, ball -> pin
   const vn = mph * (ux * nx + uy * ny); if (vn <= 0) return { ...res, miss: true };
   const m = PIN_LB / weightLb, up = 2 * vn / (1 + m);
-  const bx = mph * ux - m * up * nx, by = mph * uy - m * up * ny, ub = Math.hypot(bx, by);
-  const headBefore = Math.atan2(ux, uy) * R2D, headAfter = Math.atan2(bx, by) * R2D;
-  // where the deflected ball's center passes the 5-pin row (5-pin is straight behind the headpin, two rows back)
-  const y5 = 2 * ROW_IN, yEnd = y5 + 14;
-  let x5 = cx + bx / by * (y5 - cy);
-  const path = [[cx, cy]];
-  // After the hit the ball keeps its spin but its direction has changed, so the contact slips again and the deck's
-  // friction pulls the ball back toward its roll: a ball with more revs left drives through instead of deflecting.
-  // Same contact-slip / friction-torque model as simulate(), on dry boards; the pins in the way are ignored.
-  const spin = run.spin;
-  if (spin && by > 0) {
-    const Rf = Rb / 12, g = 32.174, k2 = spin.k2 * Rf * Rf, mu = spin.mu, dt = 0.0005;
-    let vx = bx * 1.46667, vy = by * 1.46667, wx = spin.w[0], wy = spin.w[1], x = cx / 12, y = cy / 12;
-    for (let i = 0; i < 4000 && y < yEnd / 12 && vy > 0.5; i++) {
-      const sx = vx - Rf * wy, sy = vy + Rf * wx, s = Math.hypot(sx, sy);
-      if (s > 0.05) { const ax = -mu * g * sx / s, ay = -mu * g * sy / s; vx += ax * dt; vy += ay * dt; wx += Rf * ay / k2 * dt; wy -= Rf * ax / k2 * dt; }
-      const xp = x, yp = y; x += vx * dt; y += vy * dt;
-      if (yp < y5 / 12 && y >= y5 / 12) x5 = (xp + (x - xp) * (y5 / 12 - yp) / (y - yp)) * 12;
-      if (i % 20 === 0) path.push([x * 12, y * 12]);
-    }
-    path.push([x * 12, y * 12]);
-  } else path.push([cx + bx / by * (yEnd - cy), yEnd]);
-  return { ...res, contact: [cx, cy], pinAngle: Math.atan2(-nx, ny) * R2D, pinMph: up, ballMph: ub,
-    deflect: headAfter - headBefore, heading: headAfter, x5, hits5: Math.abs(x5) <= D, bx, by, path };
+  return { ...res, contact: [cx, cy], pinAngle: Math.atan2(-nx, ny) * R2D, pinMph: up };
 }
 /* Strike chance and likely leaves come from the pin-deck sim (js/pin-deck.js): the ball and all 10 pins colliding,
    run many times with the pins jittered on their spots, tabled by entry board x entry angle x ball weight
@@ -2067,6 +2043,17 @@ function deckRun(im, run) {
   const at = interpAtY(run.pts, 60), lead = -r.frames[0].ball[1] / (im.mph * 17.6);
   return { ...r, t0: (at ? at.t : run.pts.at(-1).t) - lead, tEnd: r.frames.at(-1).t };
 }
+/* The ball after the hit, read off the deck run: its heading change and speed just after it leaves the headpin, where
+   its center passes the 5-pin row (two rows straight behind the headpin), and its path to the pit. */
+function impactFromDeck(im, dk) {
+  if (!im || im.miss || !dk?.hit1) return;
+  const [vx, vy] = dk.hit1, y5 = 2 * ROW_IN, D = R + PIN_D_CONTACT / 2;
+  const heading = Math.atan2(vx, vy) * R2D, F = dk.frames.filter(f => f.ball[1] >= im.contact[1] && f.ball[1] <= 3 * ROW_IN + 14);
+  const k = F.findIndex(f => f.ball[1] >= y5), a = F[k - 1], b = F[k];
+  const x5 = a && b ? a.ball[0] + (b.ball[0] - a.ball[0]) * (y5 - a.ball[1]) / (b.ball[1] - a.ball[1]) : NaN;
+  Object.assign(im, { heading, deflect: heading + im.entry, ballMph: Math.hypot(vx, vy) / 17.6, x5, hits5: Math.abs(x5) <= D,
+    path: [im.contact, ...F.map(f => f.ball)] });
+}
 // the deck at lane time t: standing pins before the ball gets there, the end result when nothing is playing (t = 0)
 function deckFrame(deck, t) {
   if (!deck) return null;
@@ -2078,6 +2065,7 @@ const likelyLeaves = (board, entry, weight, hand) => pinCarry(board, entry, weig
 function impactVerdict(im) {
   if (!im) return '';
   if (im.miss) return 'misses the headpin';
+  if (!isFinite(im.x5)) return '';
   const off = im.x5 / (41.5 / 39);
   if (im.hits5) return Math.abs(off) <= 2 ? 'drives into the 5-pin (strike line)' : `catches the 5-pin ${off > 0 ? 'on its right side' : 'on its left side'}`;
   return off > 0 ? 'deflects past the 5-pin on the right (5-pin / 8-pin risk)' : 'crosses left of the 5-pin (too high, split risk)';
@@ -2690,22 +2678,26 @@ class LaneView {
   }
   resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   buildPins() {
-    const prof = [[0, 0], [0.085, 0], [0.12, 0.1], [0.19, 0.33], [0.2, 0.45], [0.16, 0.68], [0.08, 0.84], [0.075, 0.9], [0.09, 1.02], [0.08, 1.15], [0.04, 1.23], [0, 1.25]].map(p => new THREE.Vector2(p[0], p[1]));
-    const geo = new THREE.LatheGeometry(prof, 24), mat = new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.35 });
+    const geo = new THREE.LatheGeometry(PIN_PROF.map(([r, h]) => new THREE.Vector2(r / 12, h / 12)), 32), mat = new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.3 });
+    // the two red neck stripes: thin open bands just proud of the neck
+    const red = new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.4 });
+    const stripes = PIN_STRIPES.map(([a, b]) => new THREE.CylinderGeometry(pinR(b) / 12 * 1.03, pinR(a) / 12 * 1.03, (b - a) / 12, 32, 1, true).translate(0, (a + b) / 24, 0));
     const spacing = 1.0, rowD = 0.866;
     const rows = [[0], [-0.5, 0.5], [-1, 0, 1], [-1.5, -0.5, 0.5, 1.5]];
     this.pinMeshes = []; // in pin order 1-10 (the rows run 1 | 2 3 | 4 5 6 | 7 8 9 10)
-    rows.forEach((r, i) => r.forEach(x => { const m = new THREE.Mesh(geo, mat); m.position.set(x * spacing, 0, -60 - i * rowD); this.static.add(m); this.pinMeshes.push(m); }));
+    rows.forEach((r, i) => r.forEach(x => { const m = new THREE.Mesh(geo, mat); stripes.forEach(sg => m.add(new THREE.Mesh(sg, red))); m.position.set(x * spacing, 0, -60 - i * rowD); this.static.add(m); this.pinMeshes.push(m); }));
   }
-  // pins from layout A's pin-deck run at lane time t: standing ones on their spots, knocked ones lying the way they fell
+  // pins from layout A's pin-deck run at lane time t: standing ones on their spots, knocked ones tipping over about their
+  // base toward the way they were knocked, then lying on their side (belly on the deck, axis ~2 in up)
   placePins(t) {
     const dk = this.d?.stats?.[0]?.deck, fr = dk && t > 0 ? deckFrame(dk, t) : null, hs = this.d?.hand === 'L' ? -1 : 1;
     this.pinMeshes.forEach((m, i) => {
       const [x, y, st, ang] = fr ? fr.pins[i] : [PIN_SPOTS[i + 1][0], PIN_SPOTS[i + 1][1], 0, 0];
       m.visible = st !== 3;
-      m.position.set(hs * x / 12, st === 0 ? 0 : 0.17, -(60 + y / 12));
-      if (st === 0) m.rotation.set(0, 0, 0);
-      else m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(hs * Math.sin(ang), 0, -Math.cos(ang)));
+      const tl = fr ? pinTilt(dk, i, st, fr.t) : 0, sT = Math.sin(tl);
+      m.position.set(hs * x / 12, 0.17 * sT, -(60 + y / 12));
+      if (tl === 0) m.rotation.set(0, 0, 0);
+      else m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(hs * Math.sin(ang) * sT, Math.cos(tl), -Math.cos(ang) * sT));
     });
   }
   setData(d) {
@@ -2775,7 +2767,7 @@ class LaneView {
       this.dyn.add(line);
       // after the pocket hit: deflected ball path (dashed) and the headpin's direction (white)
       const im = d.stats && d.stats[idx] && d.stats[idx].impact;
-      if (im && !im.miss) {
+      if (im && !im.miss && im.path) {
         const P = (xin, yin) => new THREE.Vector3(hs * xin / 12, 0.02, -(60 + yin / 12));
         const after = new THREE.Line(new THREE.BufferGeometry().setFromPoints(im.path.map(([x, y]) => P(x, y))),
           new THREE.LineDashedMaterial({ color: idx === 0 ? 0x6b9cf0 : 0xe070b6, dashSize: 0.12, gapSize: 0.08 }));
@@ -2857,13 +2849,8 @@ function drawLane2D(state) {
   // pins: where the pin-deck run has them at this moment (standing at the start, the end result when not playing)
   {
     const fr = deckFrame(state.stats?.[0]?.deck, lane2d.t), PX = x => boardX(20 - x / PIN_BOARD_IN, x0, laneW, hand), PY = y => Y(60 + y / 12);
-    const pinsNow = fr ? fr.pins : PIN_SPOTS.slice(1).map(([x, y]) => [x, y, 0, 0]);
-    pinsNow.forEach(([x, y, st, ang]) => {
-      if (st === 3) return;
-      if (st === 0) { g.fillStyle = '#fff'; g.strokeStyle = '#999'; g.lineWidth = 1; g.beginPath(); g.arc(PX(x), PY(y), 3.2, 0, Math.PI * 2); g.fill(); g.stroke(); return; }
-      g.strokeStyle = 'rgba(235,235,235,.85)'; g.lineWidth = 3; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(PX(x), PY(y)); g.lineTo(PX(x + Math.sin(ang) * 12.5), PY(y + Math.cos(ang) * 12.5)); g.stroke(); g.lineCap = 'butt';
-    });
+    const pinsNow = fr ? fr.pins : PIN_SPOTS.slice(1).map(([x, y]) => [x, y, 0, 0]), k = 1.35; // px per inch, same both ways
+    pinsNow.forEach(([x, y, st, ang], i) => { if (st !== 3) drawPin2D(g, PX(x), PY(y), (hand === 'L' ? -1 : 1) * k, k, ang, pinTilt(state.stats?.[0]?.deck, i, st, fr ? fr.t : 0)); });
   }
   // labels
   g.fillStyle = getComputedStyle(document.body).getPropertyValue('--ink-2') || '#888'; g.font = '11px system-ui'; g.textAlign = 'right';
@@ -2941,7 +2928,7 @@ function drawLane2D(state) {
     if (!phases && st.roll != null && st.roll < 60) { const p = interpAtY(run.pts, st.roll); if (p) dot(p.b, st.roll, 'roll', colors[idx]); }
     // pocket impact: ball's path after hitting the headpin (to past the 5-pin) and the headpin's direction
     const im = st.impact;
-    if (im && !im.miss) {
+    if (im && !im.miss && im.path) {
       const bwIn = 41.5 / 39, P = (xin, yin) => [boardX(20 - xin / bwIn, x0, laneW, hand), Y(60 + yin / 12)];
       g.strokeStyle = colors[idx]; g.lineWidth = 2; g.setLineDash([3, 3]);
       g.beginPath(); im.path.forEach(([x, y], i) => i ? g.lineTo(...P(x, y)) : g.moveTo(...P(x, y))); g.stroke(); g.setLineDash([]);
@@ -2989,18 +2976,11 @@ function drawDeck2D(state) {
   const upTo = dk.frames.filter(f => f.t <= fr.t);
   g.strokeStyle = getCss('--a'); g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath();
   upTo.forEach((f, i) => i ? g.lineTo(X(f.ball[0]), Yd(f.ball[1])) : g.moveTo(X(f.ball[0]), Yd(f.ball[1]))); g.stroke(); g.setLineDash([]);
-  // pins: standing = white disc with its number (the bowler's own numbering), down = a pin lying the way it was knocked
+  // pins: standing with their number (the bowler's own numbering), knocked ones tipping over / lying the way they fell
   fr.pins.forEach(([x, y, ps, ang], i) => {
     if (ps === 3) return;
-    const n = hand === 'L' ? LEFTY_PIN[i + 1] : i + 1;
-    if (ps === 0) {
-      g.fillStyle = '#fbfbf8'; g.strokeStyle = '#8a8a8a'; g.lineWidth = 1; g.beginPath(); g.arc(X(x), Yd(y), PIN_R_DRAW * s, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = '#c62828'; g.font = `700 ${Math.max(9, 2.4 * s)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, X(x), Yd(y) + 0.5);
-      return;
-    }
-    const ex = x + Math.sin(ang) * 15, ey = y + Math.cos(ang) * 15;
-    g.strokeStyle = 'rgba(245,245,240,.9)'; g.lineCap = 'round'; g.lineWidth = 2.4 * s; g.beginPath(); g.moveTo(X(x), Yd(y)); g.lineTo(X(ex), Yd(ey)); g.stroke();
-    g.strokeStyle = '#c62828'; g.lineWidth = 0.5 * s; const nx = x + Math.sin(ang) * 10.5, ny = y + Math.cos(ang) * 10.5; g.beginPath(); g.moveTo(X(nx), Yd(ny)); g.lineTo(X(nx + Math.sin(ang) * 1.2), Yd(ny + Math.cos(ang) * 1.2)); g.stroke(); g.lineCap = 'butt';
+    drawPin2D(g, X(x), Yd(y), sx * s, s, ang, pinTilt(dk, i, ps, fr.t));
+    if (ps === 0) { g.fillStyle = '#c62828'; g.font = `700 ${Math.max(9, 1.6 * s)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(hand === 'L' ? LEFTY_PIN[i + 1] : i + 1, X(x), Yd(y) + 0.5); }
   });
   if (fr.ball[1] < 3 * ROW_IN + 14) {
     const bb = (state.balls && state.balls[0]) || state.ball;
@@ -3011,7 +2991,30 @@ function drawDeck2D(state) {
   const p = im && !im.miss ? strikeChance(im.board, im.entry, im.weight) : NaN;
   $('deckOut').textContent = `${lane2d.t > 0 && fr !== dk.frames.at(-1) ? '' : left.length ? `This run leaves ${left.join('-')}` : 'This run strikes'}${isFinite(p) ? ` · strikes ~${Math.round(p)}% of the time from board ${im.board.toFixed(1)} at ${im.entry.toFixed(1)}°` : ''}`;
 }
-const PIN_R_DRAW = 2.36;
+// pin profile [radius, height] in inches (15 in tall, 4.8 in across the belly); the 3D pins are lathed from it too
+const PIN_PROF = [[0, 0], [1.02, 0], [1.44, 1.2], [2.28, 3.96], [2.4, 5.4], [1.92, 8.16], [0.96, 10.08], [0.9, 10.8], [1.08, 12.24], [0.96, 13.8], [0.48, 14.76], [0, 15]];
+const PIN_STRIPES = [[9.3, 9.8], [10.25, 10.75]], PIN_FALL_S = 0.22; // red neck stripes (in); seconds a knocked pin takes to go flat
+const pinR = h => { const i = Math.max(1, PIN_PROF.findIndex(p => p[1] >= h)), [ra, ha] = PIN_PROF[i - 1], [rb, hb] = PIN_PROF[i]; return hb > ha ? ra + (rb - ra) * (h - ha) / (hb - ha) : rb; };
+// how far pin i has tipped (0 standing .. pi/2 flat) at deck time ft: it speeds up as it goes over
+const pinTilt = (dk, i, st, ft) => st === 0 ? 0 : dk?.fall?.[i] == null ? Math.PI / 2 : Math.PI / 2 * Math.min(1, Math.max(0, (ft - dk.fall[i]) / PIN_FALL_S) ** 2);
+/* A pin seen from above at screen (cx, cy), kx/ky px per inch (kx < 0 mirrors for a lefty), fallen toward ang (lane
+   frame: 0 = down lane) by tilt. Drawn as its cross-sections stacked base to head, each circle tipped into an ellipse,
+   so it goes from rings seen end-on (standing) to the full side profile (lying), shaded like a cylinder. */
+function drawPin2D(g, cx, cy, kx, ky, ang, tilt) {
+  const sT = Math.sin(tilt), cT = Math.cos(tilt), H = [];
+  for (let h = 0; h <= 15; h += 0.3) H.push(h);
+  g.save(); g.translate(cx, cy); g.scale(kx, -ky); g.rotate(-ang);
+  const ring = (h, grow) => { const r = pinR(h) + grow; if (r > 0) { g.moveTo(r, h * sT); g.ellipse(0, h * sT, r, Math.max(r * cT, 0.3), 0, 0, Math.PI * 2); } };
+  const shade = (c0, c1, c2) => { const q = g.createLinearGradient(-2.4, 0, 2.4, 0); q.addColorStop(0, c0); q.addColorStop(0.38, c1); q.addColorStop(1, c2); return q; };
+  g.beginPath(); H.forEach(h => ring(h, 0.22)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fill(); // outline / contact shadow
+  const white = shade('#b4b4ad', '#ffffff', '#8f8f88'), red = shade('#8e1a1a', '#e04040', '#6e1010');
+  let run = null;
+  const flush = () => { if (run) { g.fill(); run = null; } };
+  H.forEach(h => { const c = PIN_STRIPES.some(([a, b]) => h >= a && h <= b) ? red : white; if (c !== run) { flush(); g.beginPath(); g.fillStyle = run = c; } ring(h, 0); });
+  flush();
+  g.beginPath(); ring(12.24, 0); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.12; g.stroke(); // the head's widest ring
+  g.restore();
+}
 function getCss(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'; }
 
 /* ==================== main compute ==================== */
@@ -3080,7 +3083,7 @@ function analyze(state, X, rec) {
   stats.rgPap = rgAlong(llToV(geo.pap)); stats.rgPins = rgAlong(axP);
   stats.rgLow = spec.rg; stats.rgHigh = spec.rg + spec.diff * FLARE_K;
   stats.impact = pocketImpact(run, +state.ball.weight || 15);
-  stats.deck = deckRun(stats.impact, run);
+  stats.deck = deckRun(stats.impact, run); impactFromDeck(stats.impact, stats.deck);
   stats.thr = thr;
   if (mine) {
     const hitB = stats.impact && !stats.impact.miss ? stats.impact.board : stats.pins;
