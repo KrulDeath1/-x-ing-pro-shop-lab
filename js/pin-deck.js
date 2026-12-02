@@ -8,7 +8,9 @@
    - Falling pin: a body lying along the way it was knocked (a capsule PIN_LEN long), so a pin that tips toward a
      neighbour 12 in away reaches it; it slides and bounces off the kickbacks until deck friction stops it or it
      drops into the pit.
-   - Collisions: impulse along the line of contact, momentum conserved, restitution per pair; no friction at contacts.
+   - Collisions: impulse along the line of contact, momentum conserved, restitution per pair. Ball-pin contacts also
+     have Coulomb friction (TUNE.bMu): the ball's surface at the contact (its slide past the pin plus its spin about the
+     vertical) rubs the pin, which pushes the ball back toward its hook and spins and sends the pin. Pin-pin: none.
    Pin action is 3D and chaotic (spot tolerance, pin weight, deck), so one run is one possible outcome; carry() runs
    many shots with the pins jittered on their spots and reports how often each leave happens. Trust trends, not the
    exact percent. */
@@ -18,17 +20,19 @@ export const PIN_SPOTS = [ // pin number -> [x, y] in inches (righty view: 2, 4,
   null, [0, 0], [-6, ROW_IN], [6, ROW_IN], [-12, 2 * ROW_IN], [0, 2 * ROW_IN], [12, 2 * ROW_IN],
   [-18, 3 * ROW_IN], [-6, 3 * ROW_IN], [6, 3 * ROW_IN], [18, 3 * ROW_IN]];
 export const PIN_LB = 3.5, BALL_R = 8.595 / 2, PIN_R = 4.72 / 2;
-/* Tuned 2026-12-01 (coordinate search, 40-80 runs a board, 4.5 deg, 14 mph at the pins, 15 lb) to the USBC 2014 strike
-   rates by entry board: 15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 -> got 49 / 55 / 56 / 73 / 76 / 78, with
-   the study's typical leaves (7 and 5 light, 10 at 16-17, 4 and 7 high). Pins come out lively: they are mostly in the
-   air (little deck drag) and the kickbacks throw them back hard. Known gap: the pocket 9 (headpin wedging behind the
-   ball, a 3D effect) hardly shows. */
+/* Tuned 2026-12-01 (coordinate search, 60 runs a board at 4 and 5 deg, 14 mph at the pins, 15 lb) to the USBC 2014
+   strike rates by entry board: 15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 -> got 48 / 53 / 57 / 77 / 81 / 72
+   (200 runs), with the study's typical leaves (5 and 7 light, 10 at 16-17, 4 and 7 high). Re-tuned after adding
+   ball-pin friction and the pin's tipping mass, which cut the headpin's knock on the ball from ~9.7 to ~7.5 deg at the
+   pocket. Known gap: the pocket 9 (headpin wedging behind the ball, a 3D effect) hardly shows. */
 export const TUNE = {
-  fall: 12,        // in/s a standing pin must be sent off at to topple
+  fall: 14,        // in/s a standing pin must be sent off at to topple
   len: 12.5,       // in: how far a toppling pin's body reaches along its fall direction
-  body: 2.775,     // in: radius of a lying pin's body
-  eBall: 0.938, ePin: 0.581, eWall: 0.95, // restitution: ball-pin, pin-pin, pin-kickback
-  pinMu: 0.05,     // pins sliding / tumbling on the deck (mostly airborne)
+  body: 2.925,     // in: radius of a lying pin's body
+  eBall: 0.938, ePin: 0.641, eWall: 0.95, // restitution: ball-pin, pin-pin, pin-kickback
+  bMu: 0.15,       // ball-pin friction at the contact (ball cover on a coated pin)
+  pinEff: 0.86,    // standing pin's effective mass where the ball hits it (pin units): d = 1.5 in, k^2 = 14 in^2
+  pinMu: 0.155,    // pins sliding / tumbling on the deck
   wall: 30,        // in: kickbacks this far either side of the headpin
   pit: 3 * ROW_IN + 14, // in: past this the pit swallows pins and ball
   jitter: 0.35,    // in: spread of pins around their spots (spot tolerance, wobble, off-spot pins)
@@ -50,7 +54,8 @@ function nearestOnSeg(ax, ay, bx, by, px, py) {
  * One shot through the deck.
  * shot: { board: ball's board when it first touches the headpin (17.5 = pocket), entry: deg toward the high boards,
  *         mph: ball speed at the pins, weight: lb, spin?: { w: [wx, wy, wz] lane-frame rad/s, k2: k^2/R^2, mu: deck grip } }
- * opts: { seed, record } -> { standing: [pin numbers], frames?: [{ t, ball: [x, y], pins: [[x, y, state, ang], ...] }] }
+ * opts: { seed, record } -> { standing: [pin numbers], frames?: [{ t, ball: [x, y], pins: [[x, y, state, ang], ...] }],
+ *   hit1: ball [vx, vy] just after the headpin, fall: per pin the time it was knocked over (null = stayed up) }
  */
 export function simulateDeck(shot, opts = {}) {
   const T = { ...TUNE, ...(opts.tune || {}) }, r = rng(opts.seed ?? 1);
@@ -65,13 +70,14 @@ export function simulateDeck(shot, opts = {}) {
   const cyC = Math.abs(cxC) < D ? -Math.sqrt(D * D - cxC * cxC) : 0, back = 12 + D;
   const ball = { x: cxC - ux * back, y: cyC - uy * back, vx: ux * v, vy: uy * v, m: mb };
   const sp = shot.spin, R = BALL_R, k2 = (sp?.k2 ?? 0.4) * R * R, mu = sp?.mu ?? 0.2;
-  let wx = sp ? sp.w[0] : -v * uy / R, wy = sp ? sp.w[1] : v * ux / R; // default: rolling
+  let wx = sp ? sp.w[0] : -v * uy / R, wy = sp ? sp.w[1] : v * ux / R, wz = sp?.w[2] ?? 0; // default: rolling, no side spin
+  let hit1 = null; // ball velocity just after its first touch of the headpin
   const frames = [], dt = 0.0002;
   const snap = t => frames.push({ t, ball: [ball.x, ball.y], pins: pins.map(p => [p.x, p.y, p.st, Math.atan2(p.dx, p.dy)]) });
   const knock = (p, nx, ny, jn, from) => { // impulse jn (pin units * in/s) along n into pin p
     p.vx += jn * nx; p.vy += jn * ny;
     const s = Math.hypot(p.vx, p.vy);
-    if (p.st === 0) { if (s >= T.fall) { p.st = 1; p.dx = p.vx / s; p.dy = p.vy / s; } else { p.vx = 0; p.vy = 0; } }
+    if (p.st === 0) { if (s >= T.fall) { p.st = 1; p.dx = p.vx / s; p.dy = p.vy / s; p.tf = t; } else { p.vx = 0; p.vy = 0; } }
     else if (p.st === 2 && s > 1) p.st = 1;
   };
   // contact between a body (circle at x,y radius ra, mass ma, velocity) and pin p; returns true when they collided
@@ -82,8 +88,18 @@ export function simulateDeck(shot, opts = {}) {
     if (d >= ra + rp || d < 1e-6) return false;
     const nx = dx / d, ny = dy / d, rel = (a.vx - p.vx) * nx + (a.vy - p.vy) * ny;
     if (rel <= 0) return false; // separating
-    const j = (1 + e) * rel / (1 / ma + 1);
+    // the ball meets a standing pin low on its belly, ~1.5 in under its centre of mass, so the pin tips as it is hit and
+    // takes the blow with less than its full mass (1 / (1 + d^2 / k^2) with k the pin's radius of gyration)
+    const mp = a === ball && p.st === 0 ? T.pinEff : 1, j = (1 + e) * rel / (1 / ma + 1 / mp);
     a.vx -= j / ma * nx; a.vy -= j / ma * ny;
+    if (a === ball) { // contact friction on the slip of the ball's surface past the pin, along t = z x n = (-ny, nx)
+      const u = (a.vx - p.vx) * -ny + (a.vy - p.vy) * nx + wz * R;
+      // impulse that would stop the slip: the ball turns about its vertical, a standing pin spins on its own (k^2 = 0.4 r^2)
+      const jt = Math.sign(u) * Math.min(T.bMu * j, Math.abs(u) / (1 / ma + R * R / (k2 * ma) + 1 + 2.5));
+      a.vx += jt / ma * ny; a.vy -= jt / ma * nx; wz -= jt * R / (k2 * ma);
+      p.vx -= jt * ny; p.vy += jt * nx;
+      if (!hit1 && p.n === 1) hit1 = [a.vx, a.vy];
+    }
     knock(p, nx, ny, j, a);
     // push apart so they don't stick
     const ov = ra + rp - d; a.x -= nx * ov * (1 / ma) / (1 / ma + 1); a.y -= ny * ov * (1 / ma) / (1 / ma + 1);
@@ -123,7 +139,7 @@ export function simulateDeck(shot, opts = {}) {
     if (!moving) break;
   }
   if (opts.record) snap(t);
-  return { standing: pins.filter(p => p.st === 0).map(p => p.n), frames };
+  return { standing: pins.filter(p => p.st === 0).map(p => p.n), frames, hit1, fall: pins.map(p => p.tf ?? null) };
 }
 /**
  * Strike % and likeliest leaves from a table built by pin-carry-build.mjs: linear in board, entry and weight for the
