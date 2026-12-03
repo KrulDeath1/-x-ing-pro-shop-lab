@@ -20,17 +20,17 @@ export const PIN_SPOTS = [ // pin number -> [x, y] in inches (righty view: 2, 4,
   null, [0, 0], [-6, ROW_IN], [6, ROW_IN], [-12, 2 * ROW_IN], [0, 2 * ROW_IN], [12, 2 * ROW_IN],
   [-18, 3 * ROW_IN], [-6, 3 * ROW_IN], [6, 3 * ROW_IN], [18, 3 * ROW_IN]];
 export const PIN_LB = 3.5, BALL_R = 8.595 / 2, PIN_R = 4.72 / 2;
-/* Tuned 2026-12-02 (coordinate search, 60 runs a board at 4 and 5 deg, 14 mph at the pins, 15 lb) to the USBC 2014
-   strike rates by entry board: 15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 -> got 50 / 55 / 62 / 74 / 82 / 68
-   (200 runs), with the study's typical leaves (5 and 7 light, 10 at 16-17, 4 and 7 high). Ball-pin friction, the
-   pin's tipping mass and the ball not re-catching pins it sent keep it driving: from 16 mph at the pocket it is knocked
-   ~6 deg off line and still does ~6.5 mph at the back row (it used to stall near 4). Known gap: the pocket 9 (headpin
-   wedging behind the ball, a 3D effect) hardly shows. */
+/* eBall is measured, not tuned: USBC's Jan 2024 COR report has reactive balls at 0.70 (urethane 0.67, polyester 0.80).
+   The rest was tuned to the USBC 2014 strike rates by entry board, 15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74
+   -> 53 / 54 / 67 / 76 / 77 / 65 (200 runs a board at 4 and 5 deg, 14 mph, 15 lb; a new search on 2026-12-02 found nothing
+   better). Exit board, 16 mph and 4.5 deg: a 17.5 hit leaves the deck near board 19, light hits right of it (17 -> 17),
+   high hits left (18.5 -> 22), at ~7.5 mph. Known gap: the pocket 9 (headpin wedging behind the ball, a 3D effect)
+   hardly shows. */
 export const TUNE = {
   fall: 13,        // in/s a standing pin must be sent off at to topple
   len: 14.75,      // in: how far a knocked pin's body reaches along its fall direction (pin plus its bounce)
   body: 3.125,     // in: radius of a lying pin's body
-  eBall: 0.85, ePin: 0.701, eWall: 0.85, // restitution: ball-pin, pin-pin, pin-kickback
+  eBall: 0.7, ePin: 0.701, eWall: 0.85, // restitution: ball-pin, pin-pin, pin-kickback
   bMu: 0.15,       // ball-pin friction at the contact (ball cover on a coated pin)
   pinEff: 0.86,    // standing pin's effective mass where the ball hits it (pin units): d = 1.5 in, k^2 = 14 in^2
   pinMu: 0.225,    // pins sliding / tumbling on the deck
@@ -91,7 +91,10 @@ export function simulateDeck(shot, opts = {}) {
     if (rel <= 0) return false; // separating
     // the ball meets a standing pin low on its belly, ~1.5 in under its centre of mass, so the pin tips as it is hit and
     // takes the blow with less than its full mass (1 / (1 + d^2 / k^2) with k the pin's radius of gyration)
-    const mp = a === ball && p.st === 0 ? T.pinEff : 1, j = (1 + e) * rel / (1 / ma + 1 / mp);
+    // a loose pin met off its centre of mass spins away, so the ball feels only part of its weight (same formula, with
+    // the sideways distance from the contact line to the pin's centre, 5.8 in up from its base)
+    const arm = (qx - p.x - p.dx * 5.8) * ny - (qy - p.y - p.dy * 5.8) * nx;
+    const mp = a !== ball ? 1 : p.st === 0 ? T.pinEff : 1 / (1 + arm * arm / 14), j = (1 + e) * rel / (1 / ma + 1 / mp);
     a.vx -= j / ma * nx; a.vy -= j / ma * ny;
     if (a === ball) { // contact friction on the slip of the ball's surface past the pin, along t = z x n = (-ny, nx)
       const u = (a.vx - p.vx) * -ny + (a.vy - p.vy) * nx + wz * R;

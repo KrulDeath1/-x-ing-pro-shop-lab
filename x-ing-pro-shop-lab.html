@@ -940,7 +940,7 @@ import { store, cloud, customers, jobs, brand, catalog, ballAdmin } from './js/c
 import * as SW from './js/shopwork.js'; // work board, weekly summary and hand marks logic (no DOM)
 import { OIL_LEVEL, OIL_WORDS, OIL_SHORT, coverStep } from './js/oil-level.js'; // maker oil level per ball; cover strength derived from it
 import * as BL from './js/bowler.js'; // ball care, games and spares, next ball, event bag (no DOM)
-import { simulateDeck, carryFromTable, PIN_SPOTS, BOARD_IN as PIN_BOARD_IN } from './js/pin-deck.js'; // ball + 10 pins on the deck
+import { simulateDeck, carryFromTable, PIN_SPOTS, TUNE as PIN_TUNE, BOARD_IN as PIN_BOARD_IN } from './js/pin-deck.js'; // ball + 10 pins on the deck
 import { PIN_CARRY } from './js/pin-carry-table.js'; // strike % / leaves tabled from the pin-deck sim
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
@@ -1978,8 +1978,8 @@ function motionStats(run, alpha) {
   };
 }
 
-/* Where the ball meets the headpin, and the headpin's send-off (two-body elastic impact along the line of centers,
-   momentum + energy conserved, extended to a ball arriving at its entry angle). What the ball does after the hit (how
+/* Where the ball meets the headpin, and the headpin's send-off (two-body impact along the line of centers,
+   with the deck sim's measured bounce, for a ball arriving at its entry angle). What the ball does after the hit (how
    far it is knocked off line, where it passes the 5-pin) comes from the pin-deck run, which also has contact friction,
    the pin tipping as it is hit, the 3-pin, and the spin pulling the ball back: see impactFromDeck(). Inches, lane
    frame: x = toward the low boards (right for a righty), y = down lane, headpin center at (0, 0). */
@@ -1997,7 +1997,7 @@ function pocketImpact(run, weightLb) {
   res.board = 20 - cx / bwIn;                           // pocket board = ball's board at the moment it touches the headpin
   const nx = -cx / D, ny = -cy / D;                     // unit line of centers, ball -> pin
   const vn = mph * (ux * nx + uy * ny); if (vn <= 0) return { ...res, miss: true };
-  const m = PIN_LB / weightLb, up = 2 * vn / (1 + m);
+  const up = (1 + PIN_TUNE.eBall) * vn / (PIN_LB / weightLb + 1 / PIN_TUNE.pinEff); // same hit as the deck sim
   return { ...res, contact: [cx, cy], pinAngle: Math.atan2(-nx, ny) * R2D, pinMph: up };
 }
 /* Strike chance and likely leaves come from the pin-deck sim (js/pin-deck.js): the ball and all 10 pins colliding,
