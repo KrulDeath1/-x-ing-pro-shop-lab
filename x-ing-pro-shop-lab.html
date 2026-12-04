@@ -1573,6 +1573,8 @@ function machineLay(p, keepFrames = false) {
     brush(yi, r.speed);
     if (yi % 8 === 0) snap(y, 1);
   }
+  // the machine keeps rolling to the pin deck and back before the reverse pass (no oil or brush there; animation only)
+  if (keepFrames) { for (let y = p.d; y < 60; y += 8 * MDY) snap(y, 1); for (let y = 60; y > p.d; y -= 8 * MDY) snap(y, -1); }
   // reverse: head lays reverse loads on the way back; brush is down from the drop distance to the foul line
   di = 0;
   for (let yi = Math.ceil(p.d / MDY); yi >= 0; yi--) {
@@ -2946,6 +2948,7 @@ function drawLaneTexture(cv, lane, hand) {
   [3, 5, 8, 11, 14, 26, 29, 32, 35, 37].forEach(b => { g.beginPath(); g.arc(boardX(b, 0, W, hand), Y(7), 2.2, 0, Math.PI * 2); g.fill(); });
 }
 const lane2d = { cv: $('lane2d'), t: 0 };
+const MACHINE_LOGO = new Image(); MACHINE_LOGO.src = 'js/machine-logo.png';
 function drawLane2D(state) {
   const cv = lane2d.cv, dpr = Math.min(devicePixelRatio, 2), cw = cv.clientWidth, ch = cv.clientHeight;
   if (!cw) return;
@@ -2994,10 +2997,10 @@ function drawLane2D(state) {
   if (state.machine) {
     // top-down lane machine styled after a Kegel IKON (black textured shell, raised centre hood with a seam,
     // gold badge, corner casters, side guide rollers, tube push handle). The oil head (amber line) sits on the
-    // current y; the body runs ahead of it in the direction of travel and the handle trails behind.
-    const dir = state.machine.dir, fwd = dir >= 0, my = Y(state.machine.y), L = Math.max(40, (laneW + 16) * .4); // deeper than to scale (the lane is squashed lengthwise) so it reads as the real shape
-    const mx = x0 - 8, mw = laneW + 16, mt = fwd ? my - L : my, cx = x0 + laneW / 2, hd = fwd ? 1 : -1;
-    const back = fwd ? mt + L : mt, front = fwd ? mt : mt + L;
+    // current y; the body sits up-lane of it and the handle trails behind. It keeps facing forward on the way back.
+    const dir = state.machine.dir, my = Y(state.machine.y), L = Math.max(40, (laneW + 16) * .4); // deeper than to scale (the lane is squashed lengthwise) so it reads as the real shape
+    const mx = x0 - 8, mw = laneW + 16, mt = my - L, cx = x0 + laneW / 2, hd = 1;
+    const back = mt + L, front = mt;
     g.save();
     // tube push handle: rails off both back corners, joined by a grip bar
     g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; g.lineJoin = 'round';
@@ -3021,16 +3024,12 @@ function drawLane2D(state) {
     g.moveTo(cx - hw0, hf); g.lineTo(cx + hw0, hf); g.lineTo(cx + hw1, hb); g.lineTo(cx - hw1, hb); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.08)'; g.stroke();
     g.strokeStyle = 'rgba(0,0,0,.7)'; g.beginPath(); g.moveTo(mx + 4, mt + L * .45); g.lineTo(mx + mw - 4, mt + L * .45); g.stroke();
-    // gold badge: a simple spread-wing chevron (generic, not the maker's logo)
-    const bw = L * .75, bh = bw * .55, by = mt + L * .5;
-    const gold = g.createLinearGradient(0, by - bh / 2, 0, by + bh / 2); gold.addColorStop(0, '#ffcf4a'); gold.addColorStop(1, '#f08a12');
-    g.fillStyle = gold; g.beginPath();
-    g.moveTo(cx, by + bh / 2); g.lineTo(cx - bw / 2, by - bh / 2); g.lineTo(cx - bw / 4, by - bh / 6); g.lineTo(cx, by - bh / 2);
-    g.lineTo(cx + bw / 4, by - bh / 6); g.lineTo(cx + bw / 2, by - bh / 2); g.closePath(); g.fill();
+    // X-ING flame logo badge (js/machine-logo.png: the shop logo recoloured yellow with hot-rod flames)
+    if (MACHINE_LOGO.complete && MACHINE_LOGO.naturalWidth) { const lh = L * .86, lw = lh * MACHINE_LOGO.naturalWidth / MACHINE_LOGO.naturalHeight; g.drawImage(MACHINE_LOGO, cx - lw / 2, mt + L * .07, lw, lh); }
     // lid latches on the back edge
     g.fillStyle = '#111'; [mx + mw * .18, mx + mw * .82 - 10].forEach(x => g.fillRect(x, back - hd * 6 - 2, 10, 4));
     // oil head on the current line
-    g.fillStyle = '#ffb020'; g.fillRect(mx + 2, my - (fwd ? 3 : 0), mw - 4, 3);
+    g.fillStyle = '#ffb020'; g.fillRect(mx + 2, my - 3, mw - 4, 3);
     g.fillStyle = '#ddd'; g.font = '700 9px system-ui'; g.textAlign = 'left';
     g.fillText(dir > 0 ? '▲ forward' : dir < 0 ? '▼ reverse' : 'done', mx + 6, mt + L * .3);
     g.restore();
