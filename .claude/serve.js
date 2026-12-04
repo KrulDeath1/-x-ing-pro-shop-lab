@@ -1,6 +1,6 @@
 // Tiny static server for previewing the app: node .claude/serve.js  → http://localhost:5317
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), port = 5317;
+const root = path.join(__dirname, '..'), port = +process.env.PORT || 5317; // PORT lets a second checkout preview at the same time
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
