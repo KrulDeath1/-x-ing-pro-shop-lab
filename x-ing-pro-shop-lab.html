@@ -144,8 +144,16 @@ dialog.xd.page [data-a=close] { display: none; }
   body:not([data-view=shop]) .insum { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
     background: var(--panel); color: var(--ink); font: 600 var(--fs-meta)/1.35 var(--font-ui); text-align: left; cursor: pointer; }
   .insum > span { flex: 1; min-width: 0; }
-  .insum > b { color: var(--accent); font-size: 16px; }
-  body.in-open .insum { border-color: var(--accent); }
+  .insum-cap { display: block; font: 700 11px/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin-bottom: 2px; }
+  .insum > b { flex: none; color: var(--accent); font-size: 13px; }
+  .insum > b::after { content: 'Edit ▾'; }
+  body.in-open .insum > b::after { content: 'Close ▴'; }
+  body.in-open .insum, .insum.need { border-color: var(--accent); }
+  .insum.need .insum-who { color: var(--accent); }
+  /* no bowler loaded: the border pulses three times when a view opens (not for signed-out visitors, not with reduced motion) */
+  .insum.need.pulse { animation: insum-pulse 1s ease-in-out 3; }
+  @keyframes insum-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .insum.need.pulse { animation: none; } }
   body:not([data-view=lane]) .insum-pat { display: none; }
   body:not(.in-open):not(.allv) main > .form { display: none; }
   .lanetabs { display: inline-flex; align-self: flex-start; }
@@ -6171,7 +6179,7 @@ const SHOP = { work: () => openWorkBoard(), cust: () => openCustomers(), plug: n
   week: () => { if (cloud.require('weeksummary')) jobs.list().then(openWeekSummary).catch(err => alert(err.message)); } };
 function showView(v, k = '') {
   const hash = v === 'shop' ? `shop/${k}` : v, b = document.body;
-  if (b.dataset.view !== v) { scrollTo(0, 0); setInputsOpen(false); }
+  if (b.dataset.view !== v) { scrollTo(0, 0); setInputsOpen(false); const sum = $('inSum'); sum.classList.remove('pulse'); void sum.offsetWidth; sum.classList.add('pulse'); }
   document.querySelector('header').classList.remove('menu-open'); $('moreBtn').setAttribute('aria-expanded', false);
   b.dataset.view = v; b.dataset.shop = k;
   document.querySelectorAll('.views a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + hash || (v === 'shop' && a.classList.contains('shop-head'))));
@@ -6206,7 +6214,9 @@ document.querySelector('.shop-head').addEventListener('click', e => { if (!cloud
 /* narrow screens: the summary line that folds the inputs, the ⋯ menu, and Lane's tabs (Lane and Arsenal tabs remembered here) */
 function inSumUpdate(st) {
   const b = st.b, w = st.ball.weight, pat = st.lane.pat ? st.lane.pat.n : `${st.lane.len} ft ${st.lane.vol}`;
-  $('inSum').innerHTML = `<span>${escH(b.name || 'Bowler: not saved')} · ${b.hand === 'L' ? 'LH' : 'RH'} · ${b.speed} mph · ${b.revs} rpm · ${escH(st.ball.name)}${w ? ` ${w} lb` : ''}<span class="insum-pat"> · ${escH(pat)}</span></span><b aria-hidden="true">✎</b>`;
+  const none = !$('bSaved').value, who = none ? 'No bowler: pick one or add a new bowler' : b.name;
+  $('inSum').classList.toggle('need', none && !document.body.classList.contains('guest-locked'));
+  $('inSum').innerHTML = `<span><span class="insum-cap">Bowler &amp; ball</span><span class="insum-who">${escH(who)}</span> · ${b.hand === 'L' ? 'LH' : 'RH'} · ${b.speed} mph · ${b.revs} rpm · ${escH(st.ball.name)}${w ? ` ${w} lb` : ''}<span class="insum-pat"> · ${escH(pat)}</span></span><b aria-hidden="true"></b>`;
 }
 function setInputsOpen(on) { document.body.classList.toggle('in-open', on); $('inSum').setAttribute('aria-expanded', on); }
 $('inSum').addEventListener('click', () => setInputsOpen(!document.body.classList.contains('in-open')));
