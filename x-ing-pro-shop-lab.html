@@ -385,6 +385,22 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .stat h3 { margin: 0 0 6px; font: 700 var(--fs-mark)/1.1 var(--font-shop); font-variant-numeric: tabular-nums; display: flex; gap: 8px; align-items: center; }
 .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .ctl select { width: auto; }
+/* phones: Ball motion panels (lane, ghosts, pins, each layout's stats, notes) swipe sideways and snap; the label row jumps between them */
+.mpanels, .ctlmore { display: none; }
+@media (max-width: 600px) {
+  .ballchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ballchips:has(#tryBall:not([hidden])) { flex-wrap: wrap; overflow: visible; } /* the Try list must not be clipped */
+  .ballchips > * { flex: none; }
+  .ctlmore { display: inline-flex; margin-left: auto; }
+  .ctl:not(.open) > :is(#runMachine, label.tog, #slowmo, #cam) { display: none; }
+  .mpanels { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; }
+  .mpanels button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink-2); font: 600 var(--fs-meta)/1 system-ui; cursor: pointer; }
+  .mpanels button[aria-current=true] { background: var(--chip); color: var(--ink); border-color: var(--ink); }
+  .lanewrap, .lanewrap.wide { --lh: max(340px, calc(100svh - 330px)); position: relative; display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .lanewrap > div, #statsHost { display: contents; }
+  .lanewrap > div > *, #statsHost > * { flex: 0 0 100%; min-width: 0; max-height: var(--lh); overflow-y: auto; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+  #lane2d, #lane3dHost { height: var(--lh); }
+}
 .adv { }
 body[data-mode="simple"] .adv { display: none !important; }
 body[data-mode="advanced"] .simple-only { display: none !important; }
@@ -825,20 +841,22 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <label class="tog" title="Skid (faded), hook (full line), roll (thick line), with a tick where each phase starts"><input type="checkbox" id="showPhases" checked> Skid / hook / roll</label>
         <select id="slowmo" aria-label="Playback speed"><option value="1">1×</option><option value="0.5" selected>½×</option><option value="0.25">¼×</option></select>
         <select id="cam" class="hidden" aria-label="3D camera"><option value="chase">Chase cam</option><option value="behind">Behind ball (see tilt)</option><option value="pins">Pin cam</option><option value="high">High cam</option></select>
+        <button class="btn sm ctlmore" type="button" id="ctlMore" data-guest-ok aria-expanded="false" aria-label="More lane controls">⋯</button>
       </div>
+      <div class="mpanels" id="mPanels" role="group" aria-label="Ball motion panels"></div>
       <div class="lanewrap">
         <div>
-          <canvas id="lane2d" role="img" aria-label="Top-down lane: the oil pattern and the simulated path of each layout" aria-describedby="statsHost"></canvas>
-          <table class="ghosttab" id="ghostTab" hidden></table>
-          <div class="stage hidden" id="lane3dHost"><span class="lbl" id="axisLbl"></span></div>
-          <div class="deckwrap">
+          <canvas id="lane2d" data-pl="Lane" role="img" aria-label="Top-down lane: the oil pattern and the simulated path of each layout" aria-describedby="statsHost"></canvas>
+          <table class="ghosttab" id="ghostTab" data-pl="Ghosts" hidden></table>
+          <div class="stage hidden" id="lane3dHost" data-pl="Lane"><span class="lbl" id="axisLbl"></span></div>
+          <div class="deckwrap" data-pl="Pins">
             <div class="deckhead"><b>Pin deck</b> <span class="hint" id="deckOut"></span> <button class="btn sm" id="playPins" type="button">▶ Pins</button></div>
             <canvas id="deck2d" role="img" aria-label="Close-up of the pin deck: the ball and the ten pins colliding, layout A"></canvas>
           </div>
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint">Rigid-body physics: Coulomb friction at the contact point (oil ≈ 0.02, dry ≈ 0.20), Euler rigid-body rotation using the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), and the rev-up where the axis crosses the pin-to-spin line. Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, CG offset, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint" data-pl="Notes">Rigid-body physics: Coulomb friction at the contact point (oil ≈ 0.02, dry ≈ 0.20), Euler rigid-body rotation using the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), and the rev-up where the axis crosses the pin-to-spin line. Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, CG offset, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
@@ -3441,7 +3459,7 @@ function renderStats(state, res) {
     As the lanes break down, move ${state.b.hand === 'L' ? 'right' : 'left'} with your feet and eyes together to find more oil.</p></div>`;
   };
   $('statsHost').innerHTML = one('A', res.A) + (res.B ? one('B', res.B) : '');
-  lineUI(state); shotLineUI();
+  lineUI(state); shotLineUI(); mpRefresh();
 }
 // Lane panel: which inputs each line mode uses (Auto line finds its own laydown, so the box is hidden)
 function lineUI(state) {
@@ -3617,7 +3635,23 @@ $('laneSeg').addEventListener('click', e => {
   $('lane2d').classList.toggle('hidden', v === '3d'); $('lane3dHost').classList.toggle('hidden', v !== '3d'); $('cam').classList.toggle('hidden', v !== '3d'); document.querySelector('.deckwrap').classList.toggle('hidden', v === '3d'); // 3D shows the pins itself
   document.querySelector('.lanewrap').classList.toggle('wide', v === '3d');
   if (v === '3d') { laneView.resize(); laneView.setTime(lane2d.t); }
+  mpHome(); mpRefresh();
 });
+/* phones: the Ball motion panels swipe sideways (CSS); this keeps the label row above them in step */
+function mpPanels() { return [...document.querySelectorAll('.lanewrap > div > *, #statsHost > *')].filter(el => el.id !== 'statsHost' && el.getClientRects().length); }
+function mpAt(ps) { const x = document.querySelector('.lanewrap').scrollLeft; let b = 0; ps.forEach((el, i) => { if (Math.abs(el.offsetLeft - x) < Math.abs(ps[b].offsetLeft - x)) b = i; }); return b; }
+function mpMark() { const at = mpAt(mpPanels()); $('mPanels').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', i === at)); }
+function mpRefresh() {
+  if (!matchMedia('(max-width: 600px)').matches) return;
+  $('mPanels').innerHTML = mpPanels().map((el, i) => `<button type="button" data-guest-ok data-i="${i}">${el.dataset.pl || 'Layout ' + (el.querySelector('.tag')?.textContent || '')}</button>`).join('');
+  mpMark();
+}
+function mpHome() { document.querySelector('.lanewrap').scrollLeft = 0; } // the Lane panel is always first
+$('mPanels').addEventListener('click', e => { const b = e.target.closest('[data-i]'), el = b && mpPanels()[b.dataset.i]; if (el) document.querySelector('.lanewrap').scrollTo({ left: el.offsetLeft, behavior: 'smooth' }); });
+document.querySelector('.lanewrap').addEventListener('scroll', mpMark, { passive: true });
+matchMedia('(max-width: 600px)').addEventListener('change', mpRefresh);
+$('ctlMore').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', e.currentTarget.parentElement.classList.toggle('open')));
+$('runMachine').addEventListener('click', mpHome);
 $('cam').addEventListener('change', e => { if (laneView) { laneView.cam = e.target.value; laneView.setTime(lane2d.t); } });
 let playing = null;
 // plays lane time from `from` to the end of the shot (through the pin deck) at `slow` x real time
@@ -3633,7 +3667,7 @@ function playFrom(from, slow) {
   };
   playing = requestAnimationFrame(step);
 }
-$('play').addEventListener('click', () => playFrom(0, parseFloat($('slowmo').value)));
+$('play').addEventListener('click', () => { mpHome(); playFrom(0, parseFloat($('slowmo').value)); });
 // just the hit, slowly: from a moment before the ball reaches the headpin
 $('playPins').addEventListener('click', () => { const dk = last?.laneState.stats[0]?.deck; if (dk) playFrom(dk.t0, 0.15); });
 new ResizeObserver(() => last && drawLane2D(last.laneState)).observe($('lane2d'));
@@ -5239,7 +5273,7 @@ function runGhosts() {
     if (!ghostCache.has(key)) { const s = quickMotion(st, c.ball, c.layout); ghostCache.set(key, { s, run: s.run, im: s.run && pocketImpact(s.run, +c.ball.weight || 15) }); }
     return { ...ghostCache.get(key), name: c.name, color: GHOST_COLORS[i] };
   });
-  drawLane2D(last.laneState); ghostTable(last.laneState.ghosts);
+  drawLane2D(last.laneState); ghostTable(last.laneState.ghosts); mpRefresh();
 }
 function ghostTable(gs) {
   const t = $('ghostTab'), f = v => isFinite(v) ? v.toFixed(1) : '—';
@@ -6328,6 +6362,7 @@ function showView(v, k = '') {
   if (b.dataset.view !== v) { scrollTo(0, 0); setInputsOpen(false); const sum = $('inSum'); sum.classList.remove('pulse'); void sum.offsetWidth; sum.classList.add('pulse'); }
   document.querySelector('header').classList.remove('menu-open'); $('moreBtn').setAttribute('aria-expanded', false);
   b.dataset.view = v; b.dataset.shop = k;
+  if (v === 'lane') { mpHome(); mpRefresh(); } // coming back always opens on the Lane panel
   document.querySelectorAll('.views a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + hash || (v === 'shop' && a.classList.contains('shop-head'))));
   if (location.hash !== '#' + hash) location.hash = hash;
   localStorage.setItem('xing.lastView', hash);
@@ -6368,7 +6403,7 @@ function setInputsOpen(on) { document.body.classList.toggle('in-open', on); $('i
 $('inSum').addEventListener('click', () => setInputsOpen(!document.body.classList.contains('in-open')));
 $('moreBtn').addEventListener('click', () => $('moreBtn').setAttribute('aria-expanded', document.querySelector('header').classList.toggle('menu-open')));
 function laneTab(t) {
-  document.body.dataset.lt = t; localStorage.setItem('xing.laneTab', t);
+  document.body.dataset.lt = t; localStorage.setItem('xing.laneTab', t); mpHome(); mpRefresh();
   $('laneTabs').querySelectorAll('[data-lt]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lt === t));
 }
 $('laneTabs').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) laneTab(b.dataset.lt); });

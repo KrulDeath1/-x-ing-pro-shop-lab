@@ -389,7 +389,7 @@ function lockForGuests(hg, box) {
   [...hg.children, ...document.querySelectorAll('header .hfoot > *')].filter(c => c !== box).forEach(t => { t.inert = true; t.classList.add('guest-dim'); });
   const main = document.querySelector('main');
   if (main) {
-    const CTL = 'input, select, textarea, button';
+    const CTL = ':is(input, select, textarea, button):not([data-guest-ok])'; // data-guest-ok: only moves around the page, changes nothing
     const lock = root => { if (root.matches?.(CTL) && !root.disabled) root.disabled = true; root.querySelectorAll?.(CTL).forEach(c => { if (!c.disabled) c.disabled = true; }); };
     lock(main);
     new MutationObserver(recs => recs.forEach(r => r.type === 'attributes' ? lock(r.target) : r.addedNodes.forEach(lock)))
