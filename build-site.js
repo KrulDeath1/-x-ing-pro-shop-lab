@@ -19,7 +19,8 @@ copy(path.join(root, 'js', 'shopwork.js'), path.join(out, 'app', 'js', 'shopwork
 copy(path.join(root, 'js', 'bowler.js'), path.join(out, 'app', 'js', 'bowler.js')); // ball care, games, next ball, event bag
 copy(path.join(root, 'js', 'oil-level.js'), path.join(out, 'app', 'js', 'oil-level.js')); // maker oil level per ball
 copy(path.join(root, 'js', 'pin-deck.js'), path.join(out, 'app', 'js', 'pin-deck.js')); // ball + 10 pins on the deck
-copy(path.join(root, 'js', 'pin-carry-table.js'), path.join(out, 'app', 'js', 'pin-carry-table.js')); // strike % / leaves from it
+copy(path.join(root, 'js', 'machine-logo.png'), path.join(out, 'app', 'js', 'machine-logo.png')); // logo on the lane machine
+copy(path.join(root, 'js', 'pin-carry-table.js'),path.join(out, 'app', 'js', 'pin-carry-table.js')); // strike % / leaves from it
 
 // the front page at /
 const list = fs.readFileSync(path.join(landing, 'tools', 'loaded-files.txt'), 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
