@@ -141,6 +141,10 @@ describe('photo sampling', () => {
     const l = sampleArea(img(100, 100, (x, y) => ((x + y) % 9 === 0 ? [255, 255, 255, 255] : [40, 90, 200, 255])), 0.5, 0.5);
     assert.equal(rgbToHex(l.map(linearToSrgb)), '#285ac8');
   });
+  it('a textured cover is not pulled darker than it shows', () => {
+    const l = sampleArea(img(100, 100, (x, y) => { const k = ((x * 7 + y * 13) % 9 - 4) * 10; return [80 + k, 120 + k, 180 + k, 255]; }), 0.5, 0.5);
+    assert.ok(deltaE2000(rgbToLab(l.map(linearToSrgb)), rgbToLab([80, 120, 180])) < 1);
+  });
   it('white balance maps the card to neutral grey', () => {
     const g = whiteGains([0.9, 0.8, 0.6]), out = applyGains([0.9, 0.8, 0.6], g);
     for (const v of out) close(v, 0.85, 6);

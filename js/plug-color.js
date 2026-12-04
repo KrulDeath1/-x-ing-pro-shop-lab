@@ -296,25 +296,25 @@ export function spotText(s, tints) {
 /* ---------- reading a photo ---------- */
 /** sample radius in pixels for a photo of w × h */
 export const sampleRadius = (w, h) => Math.max(4, Math.round(0.015 * Math.min(w, h)));
-let LUT = null;
-/** area average in linear light around (nx, ny) of an ImageData-like { data, width, height }. The brightest 15%
- *  (glare) and darkest 5% (specks, shadow) of the disc are dropped first. */
+/** area color around (nx, ny) of an ImageData-like { data, width, height }, returned in linear light.
+ *  Blown-out glare (all channels >= 250) is dropped, then the darkest and brightest 10% (specks, highlights)
+ *  evenly, so the result isn't pulled darker. Averaged in sRGB, the way the photo itself is shown. */
 export function sampleArea(img, nx, ny) {
-  if (!LUT) { LUT = new Float32Array(256); for (let i = 0; i < 256; i++) LUT[i] = srgbToLinear(i); }
   const w = img.width, h = img.height, d = img.data;
-  const cx = Math.round(nx * (w - 1)), cy = Math.round(ny * (h - 1)), r = sampleRadius(w, h), px = [];
+  const cx = Math.round(nx * (w - 1)), cy = Math.round(ny * (h - 1)), r = sampleRadius(w, h), all = [];
   for (let y = Math.max(0, cy - r); y <= Math.min(h - 1, cy + r); y++)
     for (let x = Math.max(0, cx - r); x <= Math.min(w - 1, cx + r); x++) {
       if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) continue;
-      const i = (y * w + x) * 4, rr = LUT[d[i]], gg = LUT[d[i + 1]], bb = LUT[d[i + 2]];
-      px.push([0.2126 * rr + 0.7152 * gg + 0.0722 * bb, rr, gg, bb]);
+      const i = (y * w + x) * 4;
+      all.push([0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2], d[i], d[i + 1], d[i + 2]]);
     }
-  if (!px.length) return [0.5, 0.5, 0.5];
+  if (!all.length) return [0.5, 0.5, 0.5];
+  const lit = all.filter(p => Math.min(p[1], p[2], p[3]) < 250), px = lit.length ? lit : all;
   px.sort((a, b) => a[0] - b[0]);
-  const lo = Math.floor(px.length * 0.05), hi = Math.max(lo + 1, Math.ceil(px.length * 0.85)), sel = px.slice(lo, hi);
+  const lo = Math.floor(px.length * 0.1), hi = Math.max(lo + 1, Math.ceil(px.length * 0.9)), sel = px.slice(lo, hi);
   const s = [0, 0, 0];
   for (const p of sel) { s[0] += p[1]; s[1] += p[2]; s[2] += p[3]; }
-  return s.map(v => v / sel.length);
+  return s.map(v => srgbToLinear(v / sel.length));
 }
 /** gains that turn a sampled white card into neutral light grey (this also evens out exposure) */
 export const whiteGains = (white, target = 0.85) => white.map(v => target / Math.max(v, 1e-4));
