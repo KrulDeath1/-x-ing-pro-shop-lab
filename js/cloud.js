@@ -386,7 +386,7 @@ function mount() {
 // (re-rendered cards, tables) are caught by the observer, which also undoes any code that re-enables one.
 function lockForGuests(hg, box) {
   document.body.classList.add('guest-locked');
-  [...hg.children].filter(c => c !== box).forEach(t => { t.inert = true; t.classList.add('guest-dim'); });
+  [...hg.children, ...document.querySelectorAll('header .hfoot > *')].filter(c => c !== box).forEach(t => { t.inert = true; t.classList.add('guest-dim'); });
   const main = document.querySelector('main');
   if (main) {
     const CTL = 'input, select, textarea, button';
