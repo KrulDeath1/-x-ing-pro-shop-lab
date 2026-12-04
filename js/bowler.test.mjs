@@ -86,3 +86,10 @@ it('event bag: start, later and weaker balls first, then the spare, then the str
   assert.deepEqual(bag, ['bench', 'pearl', 'spare', 'weak']);
   assert.deepEqual(BW.eventBag(rows, ['P'], 6).bag.slice(4), ['strong', 'mid']);
 });
+it('ghost ticks: add keeps order, untick removes, at most 4, no duplicates', () => {
+  assert.deepEqual(BW.toggleTick(['a'], 'b', true), ['a', 'b']);
+  assert.deepEqual(BW.toggleTick(['a', 'b'], 'a', false), ['b']);
+  assert.deepEqual(BW.toggleTick(['a'], 'a', true), ['a']);
+  assert.deepEqual(BW.toggleTick(['a', 'b', 'c', 'd'], 'e', true), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(BW.toggleTick(['a', 'b', 'c', 'd'], 'c', true), ['a', 'b', 'c', 'd']);
+});

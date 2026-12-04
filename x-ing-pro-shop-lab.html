@@ -326,6 +326,22 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .out { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .chip { background: var(--chip); border-radius: 99px; padding: 2px 10px; font-size: var(--fs-meta); font-weight: 600; }
+/* Ball motion: arsenal chips (tap = load, tick = ghost line) and the ghost-line table under the top-down lane */
+.ballchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; min-width: 0; }
+.bchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--line); border-radius: 99px; padding: 0 8px 0 4px; background: var(--chip); color: var(--ink); font: 600 var(--fs-meta)/1 system-ui; min-height: 32px; }
+.bchip.on { border-color: var(--ink); }
+.bchip.ghost { box-shadow: inset 0 0 0 2px var(--gc); }
+.bchip > button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 6px 2px; min-width: 0; }
+.bchip > button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13em; }
+.bchip input { margin: 0; width: 16px; height: 16px; accent-color: var(--gc, var(--accent)); cursor: pointer; }
+.bchip.trybtn { padding: 0 12px; cursor: pointer; border-style: dashed; }
+.trywrap { display: inline-flex; gap: 6px; }
+.trywrap input { min-width: 0; width: 14em; max-width: 60vw; }
+.ghosttab { width: 100%; margin-top: 8px; font-size: var(--fs-meta); border-collapse: collapse; }
+.ghosttab caption { text-align: left; font-weight: 700; padding-bottom: 2px; }
+.ghosttab :is(th, td) { padding: 3px 8px 3px 0; text-align: left; vertical-align: top; }
+.ghosttab th { color: var(--ink-2); font-weight: 600; }
+.lanewrap.wide .ghosttab { display: none; }
 .read p { margin: 4px 0; max-width: 68ch; text-wrap: pretty; }
 .target { font-weight: 600; }
 .warns { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -798,6 +814,10 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
     <div class="seg lanetabs" id="laneTabs" data-v="lane" role="group" aria-label="Lane part"><button type="button" data-lt="motion" aria-pressed="true">Motion</button><button type="button" data-lt="shots" aria-pressed="false">Shots</button><button type="button" data-lt="spares" aria-pressed="false">Spares</button></div>
     <div class="card" id="motionCard" data-v="lane">
       <h2>Ball motion</h2>
+      <div class="ballchips" role="group" aria-label="Balls in the arsenal: tap one to load it; tick up to 4 for ghost lines (Pro)">
+        <span id="ballChips" style="display:contents"></span>
+        <span class="bs-wrap trywrap"><button class="bchip trybtn" type="button" id="tryBtn" aria-expanded="false">+ Try a ball</button><input id="tryBall" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tryList" aria-label="Try a ball from the list" placeholder="Ball, brand or cover" hidden><div id="tryList" class="bs-list" role="listbox" hidden></div></span>
+      </div>
       <div class="ctl">
         <div class="seg" id="laneSeg"><button data-v="2d" class="on">Top-down</button><button data-v="3d" data-plan="lane3d">3D</button></div>
         <button class="btn primary sm" id="play">▶ Play</button>
@@ -809,6 +829,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       <div class="lanewrap">
         <div>
           <canvas id="lane2d" role="img" aria-label="Top-down lane: the oil pattern and the simulated path of each layout" aria-describedby="statsHost"></canvas>
+          <table class="ghosttab" id="ghostTab" hidden></table>
           <div class="stage hidden" id="lane3dHost"><span class="lbl" id="axisLbl"></span></div>
           <div class="deckwrap">
             <div class="deckhead"><b>Pin deck</b> <span class="hint" id="deckOut"></span> <button class="btn sm" id="playPins" type="button">▶ Pins</button></div>
@@ -2218,10 +2239,14 @@ function ballBNote() {
 function readBallB(ballA) {
   if (!$('B_diff').checked) return ballA;
   const b = allBalls().find(x => x.id === $('B_ball').value); if (!b) return ballA;
-  const wt = +$('B_wt').value || 15, sp = specAt(b, wt);
+  return { ...dbBall(b, +$('B_wt').value || 15), grit: $('B_grit').value || b.grit, color: $('B_color').value };
+}
+// a ball from the list as the simulation wants it, with its specs at this weight (Compare B and "Try a ball")
+function dbBall(b, wt) {
+  const sp = specAt(b, wt);
   return { name: (b.brand && b.brand !== TYPES && b.brand !== MINE ? b.brand + ' ' : '') + b.name, core: b.core, cover: b.cover, absorb: b.absorb || '', oil: b.oil || '', coreKey: coreKeyOf(b),
     rg: sp ? sp[0] : +b.rg, diff: sp ? sp[1] : +b.diff, intdiff: sp ? sp[2] : (+b.intdiff || 0), weight: wt,
-    grit: $('B_grit').value || b.grit, pin2psa: clamp(parseIn(b.pin2psa) || 6.75, 1, 6.75), color: $('B_color').value };
+    grit: b.grit, pin2psa: clamp(parseIn(b.pin2psa) || 6.75, 1, 6.75), color: b.color || '#5b2a86' };
 }
 $('B_wt').addEventListener('change', () => { ballBNote(); schedule(); });
 $('B_diff').addEventListener('change', e => { $('B_ballBox').classList.toggle('hidden', !e.target.checked); if (e.target.checked && !$('B_ball').value) fillBallB($('ballPreset').value); schedule(); });
@@ -3027,6 +3052,13 @@ function drawLane2D(state) {
   // board labels
   g.fillStyle = '#ddd'; g.font = '10px system-ui';
   [5, 10, 15, 20, 25, 30, 35].forEach(b => g.fillText(b, boardX(b, x0, laneW, hand), bot + 14));
+  // ghost lines (Pro): other balls' paths in their own colors, under the main path, with their breakpoint dot
+  (state.ghosts || []).forEach(gh => {
+    if (!gh.run) return;
+    g.strokeStyle = gh.color; g.lineWidth = 2; g.beginPath();
+    gh.run.pts.forEach((p, i) => { if (p.py > 62.5) return; const x = boardX(p.b, x0, laneW, hand), y = Y(p.py); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    if (isFinite(gh.s.bpBoard)) { g.fillStyle = gh.color; g.beginPath(); g.arc(boardX(gh.s.bpBoard, x0, laneW, hand), Y(gh.s.bpFt), 3.5, 0, Math.PI * 2); g.fill(); }
+  });
   // paths
   const colors = [getCss('--a'), getCss('--b')];
   state.runs.forEach((run, idx) => {
@@ -3252,6 +3284,7 @@ const toOU = p => ({ over: p.lon * R, up: p.lat * R });
 let recCache = null;
 function compute() {
   const state = readState(); inSumUpdate(state);
+  const ghosts = last?.laneState?.ghosts; // keep drawing them until runGhosts (cached) refreshes them
   document.body.dataset.compare = state.compare;
   $('colB').classList.toggle('hidden', !state.compare);
   $('ballB').classList.toggle('hidden', !state.compare);
@@ -3276,12 +3309,12 @@ function compute() {
     $('rgLegend').classList.toggle('hidden', !onC);
     if (onC && vA) $('rgLegendTxt').textContent = `RG contours (A): ${vA[0].toFixed(3)} low → ${vA[1].toFixed(3)} high, lines every ${((vA[1] - vA[0]) / 8).toFixed(4)}`;
   }
-  const laneState = { lane: state.lane, hand: state.b.hand, ball: state.ball, balls: [res.A.ball, res.B?.ball].filter(Boolean), tilt: rec.tilt.v, rot: rec.rot.v, runs: [res.A.run, res.B?.run].filter(Boolean), stats: [res.A.stats, res.B?.stats].filter(Boolean), geos: [res.A.geo, res.B?.geo].filter(Boolean) };
+  const laneState = { lane: state.lane, hand: state.b.hand, ball: state.ball, balls: [res.A.ball, res.B?.ball].filter(Boolean), tilt: rec.tilt.v, rot: rec.rot.v, runs: [res.A.run, res.B?.run].filter(Boolean), stats: [res.A.stats, res.B?.stats].filter(Boolean), geos: [res.A.geo, res.B?.geo].filter(Boolean), ghosts };
   last.laneState = laneState;
   $('axisLbl').textContent = `Spin axis (green): tilt ${Math.round(rec.tilt.v)}° · rotation ${Math.round(rec.rot.v)}°`;
   drawLane2D(laneState);
   if (laneView) laneView.setData(laneState);
-  scheduleCoverage();
+  scheduleCoverage(); ghostsSoon();
 }
 
 function renderRead(state, rec, res) {
@@ -4979,7 +5012,7 @@ $('arsAdd').addEventListener('click', () => {
   fillBowlers(n); $('arsNotes').value = ''; $('arsSerial').value = ''; renderArsenal();
 });
 function renderArsenal() {
-  dueCount(); renderShots(); fitHistoryUI(); eventUI(); nextBrandsUI();
+  dueCount(); renderShots(); fitHistoryUI(); eventUI(); nextBrandsUI(); ghostsSoon();
   const n = curBowler(), p = getAll()[n], ars = p ? (p.arsenal || []) : [];
   const plan = cloud.plan === 'pro' ? 'Pro' : 'Free', lockB = p && bowlerLocked(n), lim = cloud.limits;
   $('arsWho').textContent = n ? `— ${n}${lockB ? ' (read-only)' : ''}` : '— (save a bowler to start an arsenal)';
@@ -5048,12 +5081,12 @@ function quickMotion(state, ball, L0) {
   const tilt = estTilt(state.b), rot = estRot(state.b), spec = drilledSpecs(ball, L, geo);
   const th = tilt.v * D2R, ph = rot.v * D2R, axis = [-Math.cos(th) * Math.cos(ph), -Math.cos(th) * Math.sin(ph), Math.sin(th)];
   const cfg = { ...throwFor(state.b, ball), tilt: tilt.v, rot: rot.v, laydown: state.lane.laydown, inert: inertia(spec, geo), fr: makeFriction(state.lane, ball, L, spec), q0: releaseOrientation(state.b, geo, axis) };
-  const run = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane); st.ok = a.status === 'ok' && (st.gutter == null || st.gutter >= 60) && st.bpBoard >= 3; st.laydown = lay; return st; };
+  const run = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane); st.ok = a.status === 'ok' && (st.gutter == null || st.gutter >= 60) && st.bpBoard >= 3; st.laydown = lay; st.run = rr; return st; };
   if (!state.lane.auto) return run(state.lane.laydown);
   // same Auto line rule as the main view (best expected strike), on a coarser laydown grid to stay quick
   const r = bestStrikeLine(cfg, state.lane, +ball.weight || 15, 3);
   if (!r) return run(20);
-  const st = r.st; lineScore(st, r.run, state.lane); st.ok = !r.none; st.laydown = r.c.laydown; st.exp = r.exp; return st;
+  const st = r.st; lineScore(st, r.run, state.lane); st.ok = !r.none; st.laydown = r.c.laydown; st.exp = r.exp; st.run = r.run; return st;
 }
 let covTimer = null;
 function scheduleCoverage() { clearTimeout(covTimer); covTimer = setTimeout(() => { const p = getAll()[curBowler()]; drawCoverage(p ? p.arsenal || [] : []); }, 250); }
@@ -5151,13 +5184,89 @@ function suggestNext() {
       <span class="dot" style="background:${c.b.color}"></span><span class="grow"><b>${escH(c.b.brand)} ${escH(c.b.name)}</b>${c.stocked ? ' <span class="chip">in stock</span>' : ''}<br>
       <span class="hint" style="margin:0">${escH(c.b.cover)} · ${c.b.core === 'asym' ? 'asym' : 'sym'} · RG ${c.b.rg} · ${GRIT_LABEL[c.b.grit] || c.b.grit} · <span data-sim>simulating…</span></span></span>
       ${shop ? `<label class="tog"><input type="checkbox" data-stock="${escH(c.id)}" ${c.stocked ? 'checked' : ''}> We stock it</label>` : ''}
-      <button class="btn sm" type="button" data-next="${escH(c.id)}">Load</button></li>`).join('')}</ol>` : '<p class="hint">No ball from those brands is left to suggest. Tick more brands.</p>'}`;
+      <button class="btn sm" type="button" data-next="${escH(c.id)}">Load</button><button class="btn sm" type="button" data-try="${escH(c.id)}" title="Add it to the ball chips in Ball motion (not to the arsenal)">Try on lane</button></li>`).join('')}</ol>` : '<p class="hint">No ball from those brands is left to suggest. Tick more brands.</p>'}`;
   // simulate one ball per tick so the list shows at once
   const spans = [...$('nextOut').querySelectorAll('[data-sim]')];
   picks.forEach((c, i) => setTimeout(() => { if (spans[i].isConnected) spans[i].textContent = (sim(c) || 'no clear breakpoint') + ' with Layout A'; }, 30 + i * 30));
 }
 $('nextGo').addEventListener('click', suggestNext);
-$('nextOut').addEventListener('click', e => { const id = e.target.dataset.next; if (!id) return; fillBallSelect(id); loadBall(id); schedule(); });
+$('nextOut').addEventListener('click', e => {
+  const t = e.target.dataset.try; if (t) { setTry(t); e.target.textContent = 'Added to Ball motion'; return; }
+  const id = e.target.dataset.next; if (!id) return; fillBallSelect(id); loadBall(id); schedule(); });
+/* ---------- Ball chips + ghost lines (Ball motion card) ----------
+   One chip per arsenal ball: tapping it loads that ball and its saved layout as the current ball (the arsenal's Load).
+   "+ Try a ball" adds one list ball on the layout recommend() picks for it; it isn't saved anywhere. Pro: tick up to 4
+   chips to draw their paths together on the top-down lane, each from its own layout, simulated like the coverage chart
+   (quickMotion) and cached, so only a changed input re-runs a ball. Ticks are kept per bowler on this device. */
+var GHOST_COLORS = ['#ff9f1c', '#17b890', '#e5383b', '#8f5bd6'], tryPick = null, ghostCache = new Map(), ghostTimer = null;
+function chipList() {
+  const out = (getAll()[curBowler()]?.arsenal || []).map(r => ({ id: r.id, name: r.ball.name, color: r.ball.color, r, ball: { ...r.ball, weight: +r.ball.weight || +r.weight || 15 }, layout: r.layout }));
+  if (tryPick && last) { const ball = dbBall(tryPick, +last.state.ball.weight || 15); out.push({ id: 'try', name: ball.name, color: ball.color, b: tryPick, ball, layout: recommend(last.state.b, last.state.lane, ball).layout }); }
+  return out;
+}
+function ghostTicks(list) { const ids = new Set(list.map(c => c.id)); return (store.get('xing.ghosts', {})[curBowler() || ''] || []).filter(id => ids.has(id)); }
+function renderChips() {
+  const list = chipList(), ticks = cloud.can('ghosts') ? ghostTicks(list) : [], full = ticks.length >= 4, cur = last?.state.ball.name;
+  $('ballChips').innerHTML = list.map(c => {
+    const i = ticks.indexOf(c.id), nm = escH(c.name);
+    return `<span class="bchip${c.name === cur ? ' on' : ''}${i >= 0 ? ' ghost' : ''}"${i >= 0 ? ` style="--gc:${GHOST_COLORS[i]}"` : ''}>
+      <button type="button" data-chip="${escH(c.id)}" title="Load ${nm}${c.id === 'try' ? ' on its recommended layout' : ' with its saved layout'}"><span class="dot" style="background:${escH(c.color)}"></span><span>${c.id === 'try' ? 'Try: ' : ''}${nm}</span></button>
+      <input type="checkbox" data-ghost="${escH(c.id)}" ${i >= 0 ? 'checked' : full ? 'disabled' : ''} aria-label="Ghost line for ${nm}" title="${full && i < 0 ? 'Up to 4 ghost lines: untick one first' : 'Ghost line on the top-down lane (Pro)'}">
+      ${c.id === 'try' ? '<button type="button" data-untry aria-label="Remove the tried ball" title="Remove">✕</button>' : ''}</span>`;
+  }).join('');
+}
+function setTry(id) { tryPick = allBalls().find(b => b.id === id) || null; renderChips(); ghostsSoon(); }
+$('ballChips').addEventListener('click', e => {
+  if (e.target.closest('[data-untry]')) { tryPick = null; renderChips(); ghostsSoon(); return; }
+  const id = e.target.closest('[data-chip]')?.dataset.chip, c = id && chipList().find(x => x.id === id); if (!c) return;
+  if (c.r) return loadRecord(c.r);
+  fillBallSelect(c.b.id); loadBall(c.b.id); setLayoutInputs('A', c.layout); compute();
+});
+$('ballChips').addEventListener('change', e => {
+  const id = e.target.dataset.ghost; if (!id) return;
+  if (!cloud.require('ghosts')) { e.target.checked = false; return; }
+  const all = store.get('xing.ghosts', {}); all[curBowler() || ''] = BL.toggleTick(ghostTicks(chipList()), id, e.target.checked, 4);
+  store.set('xing.ghosts', all); renderChips(); ghostsSoon();
+});
+function ghostsSoon() { clearTimeout(ghostTimer); ghostTimer = setTimeout(runGhosts, 150); }
+function runGhosts() {
+  renderChips(); if (!last) return;
+  const st = last.state, list = chipList(), ticks = cloud.can('ghosts') ? ghostTicks(list) : [];
+  // shortcut: the key is every input the sim reads except the pattern grid (named by its pattern instead); a hand-drawn pattern change can stay stale until another input moves
+  const base = JSON.stringify([st.b, st.grip, { ...st.lane, pat: st.lane.pat?.n, grid: undefined }]);
+  if (ghostCache.size > 60) ghostCache.clear();
+  last.laneState.ghosts = ticks.map((id, i) => {
+    const c = list.find(x => x.id === id), key = base + JSON.stringify([c.ball, c.layout]);
+    if (!ghostCache.has(key)) { const s = quickMotion(st, c.ball, c.layout); ghostCache.set(key, { s, run: s.run, im: s.run && pocketImpact(s.run, +c.ball.weight || 15) }); }
+    return { ...ghostCache.get(key), name: c.name, color: GHOST_COLORS[i] };
+  });
+  drawLane2D(last.laneState); ghostTable(last.laneState.ghosts);
+}
+function ghostTable(gs) {
+  const t = $('ghostTab'), f = v => isFinite(v) ? v.toFixed(1) : '—';
+  t.hidden = !gs.length; if (!gs.length) { t.innerHTML = ''; return; }
+  t.innerHTML = `<caption>Ghost lines</caption><tr><th>Ball</th><th>Breakpoint</th><th>Entry</th><th>Strike</th><th>Hook starts</th></tr>` + gs.map(({ s, im, name, color }) => {
+    const p = im && !im.miss ? strikeChance(im.board, im.entry, im.weight) : NaN;
+    return `<tr><td><span class="dot" style="background:${color}"></span>${escH(name)}</td><td>board ${f(s.bpBoard)} at ${f(s.bpFt)} ft</td><td>${f(s.entry)}°</td>
+      <td>${!cloud.can('strike') ? 'Pro' : isFinite(p) ? `~${Math.round(p)}%` : '—'}</td><td>${s.hookStart != null ? f(s.hookStart) + ' ft' : '—'}</td></tr>`;
+  }).join('');
+}
+// "+ Try a ball": the same search as the Ball card (searchHits), in its own small list
+{
+  const btn = $('tryBtn'), inp = $('tryBall'), list = $('tryList'); let hits = [];
+  const close = () => { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); };
+  const open = on => { inp.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) inp.focus(); else { inp.value = ''; close(); } };
+  btn.addEventListener('click', () => open(inp.hidden));
+  inp.addEventListener('input', () => {
+    hits = searchHits(inp.value).slice(0, 30);
+    list.innerHTML = hits.length ? hits.map((h, i) => `<div class="bs-opt" role="option" aria-selected="false" data-i="${i}"><b>${escH(h.key)}</b><small>${escH(h.sub)}</small></div>`).join('') : '<div class="bs-none">No ball matches that.</div>';
+    list.hidden = !inp.value.trim(); inp.setAttribute('aria-expanded', !list.hidden);
+  });
+  const pick = h => { if (!h) return; setTry(h.b.id); open(false); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); pick(hits[0]); } else if (e.key === 'Escape') open(false); });
+  inp.addEventListener('blur', () => setTimeout(close, 150));
+  list.addEventListener('mousedown', e => { const o = e.target.closest('[data-i]'); if (o) { e.preventDefault(); pick(hits[+o.dataset.i]); } });
+}
 $('nextOut').addEventListener('change', e => { const id = e.target.dataset.stock; if (!id || !cloud.require('stock')) return; const s = stocked(); e.target.checked ? s.add(id) : s.delete(id); store.set('xing.stock', [...s]); });
 
 /* ---------- F: event prep (Pro) ----------

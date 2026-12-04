@@ -176,3 +176,9 @@ export function leaveTrends(games, n = 5, min = 3) {
   for (const g of recent) for (const lv of new Set(firstBalls(g).map(x => x.leave).filter(Boolean))) seen.set(lv, (seen.get(lv) || 0) + 1);
   return [...seen.entries()].filter(([, c]) => c >= min).sort((a, b) => b[1] - a[1]).map(([leave, count]) => ({ leave, count, of: recent.length }));
 }
+
+/* Ghost lines: tick or untick one ball id. Order is kept (it picks each line's color); a tick past max is refused. */
+export function toggleTick(ticks, id, on, max = 4) {
+  if (on) return ticks.includes(id) || ticks.length >= max ? ticks : [...ticks, id];
+  return ticks.filter(x => x !== id);
+}
