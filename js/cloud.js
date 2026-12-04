@@ -507,6 +507,7 @@ const FEATURES = {
   strike:   { label: 'Strike chance', tier: 'pro' },
   lane3d:   { label: 'The 3D lane view', tier: 'pro' },
   compare:  { label: 'Compare A / B', tier: 'pro' },
+  ghosts:   { label: 'Ghost lines (other balls on the lane at once)', tier: 'pro' },
   print:    { label: 'Printing drill and spec sheets', tier: 'pro' },
   coverage: { label: 'The arsenal coverage chart', tier: 'pro' },
   export:   { label: 'Exporting your data', tier: 'pro' },
