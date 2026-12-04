@@ -44,11 +44,31 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: var(--fs-body)/1.5 var(--font-ui); }
-header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
-  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.brand { margin: 0; font: 700 24px/1 var(--font-shop); letter-spacing: .01em; }
-.brand small { font: 500 var(--fs-meta)/1.3 var(--font-ui); letter-spacing: 0; color: var(--ink-2); margin-left: 8px; }
-.hgroup { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; }
+/* The sidebar (the <header>, kept as one so js/cloud.js still finds it): brand, Recommend + Print, the account, the views,
+   then Simple/Advanced and Compare at the bottom. Wide screens: 210px with labels; tablets: an icon rail; phones: a top
+   bar with the views as a bottom tab bar. */
+:root { --side: 210px; --hdr: 0px; } /* --hdr: nothing sits above the content any more (the phone top bar scrolls away) */
+body { padding-left: var(--side); }
+header { position: fixed; z-index: 5; top: 0; bottom: 0; left: 0; width: var(--side); display: flex; flex-direction: column; gap: 12px;
+  padding: 14px 12px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; scrollbar-width: thin; }
+.brand { margin: 0; font: 700 22px/1.05 var(--font-shop); letter-spacing: .01em; }
+.brand small { display: none; }
+.hgroup { display: flex; flex-direction: column; gap: 8px; }
+header > .acct { flex-wrap: wrap; }
+.views { display: flex; flex-direction: column; gap: 2px; }
+.views a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: var(--fs-meta); }
+.views a:hover { background: var(--chip); }
+.views a[aria-current] { background: color-mix(in srgb, var(--accent) 18%, var(--chip)); }
+.views svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.views .jsum { display: block; font: 700 13px/1.2 var(--font-shop); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.views .jsum b { display: none; }
+.views .cnt { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 11px; text-align: center; }
+.views .cnt:empty { display: none; }
+.shopnav { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.shopsub::before { content: 'Shop'; display: block; padding: 0 10px 4px; font: 700 12px/1 var(--font-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+/* Shop accounts see the Shop tools; everyone else one locked "Shop" entry */
+body:not(.is-shop) .shopsub, body.is-shop .shop-head { display: none; }
+.hfoot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; font: inherit; cursor: pointer; }
 .seg button.on { background: var(--ink); color: var(--panel); }
@@ -62,41 +82,86 @@ header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; g
 @media (pointer: coarse) { .btn, .seg button { min-height: 40px; } .btn.sm { min-height: 36px; } }
 label.tog { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
 header label.tog { white-space: nowrap; }
-/* jump chips: one tap to each part of the page. The Layout chip carries the current layout, so the answer stays in view
-   in the sticky header while the inputs are edited further down. On wide screens they sit on the header's one row. */
-.jump { display: flex; flex: 0 1 auto; min-width: 0; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 0; }
-.jump::-webkit-scrollbar { display: none; }
-.jump a { flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 99px; background: var(--chip); color: var(--ink); font-size: var(--fs-meta); font-weight: 600; text-decoration: none; }
-.jump a:hover { background: var(--line); }
-.jump a.jsum { background: color-mix(in srgb, var(--accent) 16%, var(--chip)); font: 700 16px/1 var(--font-shop); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
-.jump a.jsum b { font: 700 var(--fs-meta)/1 var(--font-ui); margin-right: 6px; color: var(--ink-2); }
-@media (min-width: 901px) { .jump { margin: 0; padding: 0; } .jump a { min-height: 28px; } }
-@media (min-width: 901px) and (max-width: 1360px) { .brand small { display: none; } }
-:is(#bowlerCard, #ballCard, #layCard, #viewCard, #motionCard, #logBox, #arsCard) { scroll-margin-top: calc(var(--hdr, 58px) + 10px); }
-/* single column (tablets, phones): the name and the account on the first row; the header tools on one row that scrolls
-   sideways (mode first, then Recommend and Print); then the jump chips. Phones also shorten the name to X-ING. */
-@media (max-width: 900px) {
-  header { --hpad: 16px; flex-wrap: wrap; gap: 8px 10px; }
-  .brand { flex: none; }
-  .brand small { display: none; }
-  header > .acct { margin-left: auto; order: 1; flex-wrap: nowrap; }
-  .hgroup { order: 2; flex: 1 0 100%; min-width: 0; margin: 0 calc(-1 * var(--hpad)); padding: 2px var(--hpad); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  .hgroup::-webkit-scrollbar { display: none; }
-  .hgroup > * { flex: none; }
-  .hgroup > #bWork { order: -4; } .hgroup > #modeSeg { order: -3; } .hgroup > #btnRec { order: -2; } .hgroup > #btnPrint { order: -1; }
-  .jump { order: 3; flex: 1 0 100%; margin: 0 calc(-1 * var(--hpad)); padding: 0 var(--hpad); }
+/* tablets: an icon rail, each label small under its icon */
+@media (min-width: 601px) and (max-width: 1120px) {
+  :root { --side: 88px; }
+  header { padding: 12px 8px; gap: 10px; align-items: stretch; font-size: 12px; }
+  .brand { font-size: 18px; text-align: center; }
+  .brand-rest, header > .acct .sync { display: none; }
+  header .btn { font-size: 12px; padding: 4px 6px; white-space: normal; line-height: 1.2; }
+  header > .acct .btn { width: 100%; }
+  .views a { flex-direction: column; gap: 2px; padding: 6px 2px; text-align: center; font-size: 11px; line-height: 1.15; }
+  .views .jsum { display: none; }
+  .shopsub::before { padding: 0 0 4px; text-align: center; font-size: 10px; }
+  .hfoot { align-items: stretch; }
+  .hfoot .seg { flex-direction: column; }
+  .hfoot .seg button { padding: 4px; font-size: 12px; }
+  .hfoot label.tog { font-size: 11px; white-space: normal; }
 }
+/* phones: the sidebar becomes a top bar (name, Recommend, Print, account, mode) and the views a bottom tab bar */
 @media (max-width: 600px) {
-  header { --hpad: 12px; padding: 8px 12px; }
-  .brand { font-size: 22px; }
+  :root { --side: 0px; }
+  body { padding-bottom: 64px; }
+  header { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   .brand-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hgroup { flex-direction: row; }
+  header .more { display: inline-flex; order: 1; margin-left: auto; font-size: 20px; line-height: 1; padding: 4px 12px; }
+  header > .acct { order: 2; flex-basis: 100%; }
+  .hfoot { order: 3; margin: 0; flex-direction: row; align-items: center; }
+  header:not(.menu-open) :is(#btnPrint, .acct, .hfoot) { display: none; }
+  .views { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; flex-direction: row; background: var(--panel); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+  .views > a, .shop-head { flex: 1; min-width: 0; }
+  .views a { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 11px; text-align: center; min-height: 48px; }
+  .views .jsum { display: none; }
+  .shopnav { display: contents; }
+  body.is-shop .shop-head { display: flex; }
+  /* the Shop tools: a row above the tab bar, only in the Shop view */
+  .shopsub { position: fixed; left: 0; right: 0; bottom: 57px; display: flex; gap: 4px; overflow-x: auto; padding: 4px; background: var(--panel); border-top: 1px solid var(--line); }
+  .shopsub::before { display: none; }
+  .shopsub a { flex: none; flex-direction: row; min-height: 36px; padding: 4px 10px; }
+  body:not([data-view=shop]) .shopsub { display: none; }
+  body[data-view=shop] { padding-bottom: 110px; }
 }
 main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; padding: 16px; max-width: 1500px; margin: 0 auto; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px 16px; } }
 .form { display: flex; flex-direction: column; gap: 12px; }
+/* Views: only the cards of the current view show. body.allv shows every one for a moment so a print can capture canvases. */
+body[data-view=drill]:not(.allv) .out > :not([data-v=drill]),
+body[data-view=lane]:not(.allv) .out > :not([data-v=lane]),
+body[data-view=bowler]:not(.allv) .out > :not([data-v=bowler]),
+body[data-view=shop]:not(.allv) main > :is(.form, .out),
+body:not([data-view=shop]) #shopView { display: none; }
+#shopView { grid-column: 1 / -1; min-width: 0; }
+#shopView:has(#shopPages dialog[open]) #shopPh, body:not([data-shop=plug]) #plugCard, body[data-shop=plug] :is(#shopPages, #shopPh) { display: none; }
+/* a Shop tool that is a dialog elsewhere shows here as a page: in the flow, full width, no backdrop */
+#shopPages > dialog.xd.page { position: static; display: block; overflow: auto; width: auto; max-width: none; max-height: none; height: auto; margin: 0; border: 1px solid var(--line); border-radius: 12px; }
+#shopPages > dialog.xd.wb.page { height: calc(100dvh - 32px - var(--hdr, 0px)); }
+#shopPages > dialog.xd.page:not([open]) { display: none; }
+dialog.xd.page [data-a=close] { display: none; }
+/* narrow screens (one column): the inputs fold behind a summary line, and Lane splits into Motion / Shots / Spares */
+.insum, .lanetabs, .more { display: none; }
+@media (max-width: 900px) {
+  body:not([data-view=shop]) .insum { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--panel); color: var(--ink); font: 600 var(--fs-meta)/1.35 var(--font-ui); text-align: left; cursor: pointer; }
+  .insum > span { flex: 1; min-width: 0; }
+  .insum > b { color: var(--accent); font-size: 16px; }
+  body.in-open .insum { border-color: var(--accent); }
+  body:not([data-view=lane]) .insum-pat { display: none; }
+  body:not(.in-open):not(.allv) main > .form { display: none; }
+  .lanetabs { display: inline-flex; align-self: flex-start; }
+  .lanetabs button[aria-pressed=true] { background: var(--ink); color: var(--panel); }
+  body[data-lt=motion]:not(.allv) :is(#logBox, #spareCard),
+  body[data-lt=shots]:not(.allv) #motionCard > :not(#laneSet),
+  body[data-lt=shots]:not(.allv) #laneSet > :not(#logBox),
+  body[data-lt=shots]:not(.allv) #spareCard,
+  body[data-lt=spares]:not(.allv) #motionCard { display: none; }
+  body[data-lt=shots] :is(#laneSet, #logBox) { border-top: 0 !important; margin-top: 0 !important; padding-top: 0 !important; }
+}
+/* Arsenal parts as tabs */
+.arstabs { margin-bottom: 12px; flex-wrap: wrap; }
+body:not(.allv) #arsCard > [data-at]:not(.on) { display: none; }
 /* The inputs (Bowler, Ball, Grip) stay beside the results they drive: on two-column screens the column sticks under the
-   header and scrolls on its own when it's taller than the window. --hdr is the header's measured height. */
+   top and scrolls on its own when it's taller than the window. */
 @media (min-width: 901px) {
   .form { position: sticky; top: calc(var(--hdr, 58px) + 16px); align-self: start; max-height: calc(100vh - var(--hdr, 58px) - 32px);
     overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; margin-right: -4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -551,23 +616,43 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
 <header>
   <h1 class="brand">X-ING<span class="brand-rest"> Pro Shop Lab</span> <small>drilling layouts · PAP · ball motion</small></h1>
   <div class="hgroup">
-    <button class="btn" id="bWork" type="button" data-plan="workboard">Work board</button>
-    <div class="seg" id="modeSeg"><button data-mode="simple" class="on">Simple</button><button data-mode="advanced" data-plan="advanced">Advanced</button></div>
-    <label class="tog" data-plan="compare"><input type="checkbox" id="compare"> Compare A / B</label>
     <button class="btn primary" id="btnRec">Recommend layout</button>
     <button class="btn" id="btnPrint" data-plan="print">Print drill sheet</button>
   </div>
-  <nav class="jump" aria-label="Jump to"><a href="#bowlerCard">Bowler</a><a href="#layCard" class="jsum" id="jumpSum">Layout</a><a href="#ballCard">Ball</a><a href="#viewCard">Ball view</a><a href="#motionCard">Motion</a><a href="#logBox">Log</a><a href="#arsCard">Arsenal</a></nav>
+  <button type="button" class="btn more" id="moreBtn" aria-expanded="false" aria-label="More: print, account, mode, compare">⋯</button>
+  <!-- the views: each shows a few cards; the Bowler and Ball inputs stay beside them (not in Shop) -->
+  <nav class="views" aria-label="Views">
+    <a href="#drill" data-go="drill"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="1.6"/><circle cx="9" cy="12.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></svg><span>Drill<span class="jsum" id="jumpSum"></span></span></a>
+    <a href="#lane" data-go="lane"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M17 3v18M12 20c0-6 3-9 3-14"/></svg><span>Lane</span></a>
+    <a href="#bowler" data-go="bowler"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg><span>Bowler file</span></a>
+    <div class="shopnav">
+      <a href="#shop/work" data-go="shop" class="shop-head" data-plan="workboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/></svg><span>Shop</span></a>
+      <div class="shopsub" aria-label="Shop">
+        <a href="#shop/work" data-go="shop" data-k="work"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 12h7M8.5 16h5"/></svg><span>Work board</span></a>
+        <a href="#shop/cust" data-go="shop" data-k="cust"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .8 3 3 3 6"/></svg><span>Customers</span></a>
+        <a href="#shop/plug" data-go="shop" data-k="plug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><span>Plug colors</span></a>
+        <a href="#shop/due" data-go="shop" data-k="due"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Due for service <b class="cnt" id="dueCnt"></b></span></a>
+        <a href="#shop/prices" data-go="shop" data-k="prices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>Price list</span></a>
+        <a href="#shop/week" data-go="shop" data-k="week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Weekly summary</span></a>
+      </div>
+    </div>
+  </nav>
+  <div class="hfoot">
+    <div class="seg" id="modeSeg"><button data-mode="simple" class="on">Simple</button><button data-mode="advanced" data-plan="advanced">Advanced</button></div>
+    <label class="tog" data-plan="compare"><input type="checkbox" id="compare"> Compare A / B</label>
+  </div>
 </header>
 
+<!-- narrow screens: the Bowler / Ball inputs fold behind this one line; tap it to open them above the view -->
+<button type="button" class="insum" id="inSum" aria-expanded="false" aria-controls="inputs"></button>
 <main>
-  <section class="form" aria-label="Inputs">
+  <section class="form" id="inputs" aria-label="Inputs">
     <div class="card" id="bowlerCard">
       <h2>Bowler</h2>
       <div class="grid2">
         <label class="f full"><span>Name</span><input id="bName" placeholder="Bowler name"></label>
         <div class="f full"><span>Saved bowlers</span>
-          <div class="row"><select id="bSaved" style="flex:1" aria-label="Saved bowlers"></select><button class="btn sm" id="bSave">Save</button><button class="btn sm" id="bDel">Delete</button><button class="btn sm" id="bCust" data-plan="customers">Customers</button></div>
+          <div class="row"><select id="bSaved" style="flex:1" aria-label="Saved bowlers"></select><button class="btn sm" id="bSave">Save</button><button class="btn sm" id="bDel">Delete</button></div>
         </div>
         <label class="f"><span>Hand</span><select id="hand"><option value="R">Right</option><option value="L">Left</option></select></label>
         <label class="f"><span>Style</span><select id="style"><option value="1H">One-handed</option><option value="2H">Two-handed</option></select></label>
@@ -664,17 +749,17 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
   </section>
 
   <section class="out" aria-label="Results">
-    <div class="card read" id="readCard"></div>
+    <div class="card read" id="readCard" data-v="drill"></div>
 
     <!-- Layout: one box. Each column = that layout's inputs (cardA / cardB) with its readout underneath. B shows with Compare. -->
-    <div class="card" id="layCard">
+    <div class="card" id="layCard" data-v="drill">
       <div class="lay" id="layCols">
         <div class="layCol" id="colA"><div id="cardA"></div><div class="layRead" id="layOutA"></div></div>
         <div class="layCol hidden" id="colB"><div id="cardB"></div><div class="layRead" id="layOutB"></div></div>
       </div>
     </div>
 
-    <div class="card" id="viewCard">
+    <div class="card" id="viewCard" data-v="drill">
       <h2>Ball view <span style="text-transform:none;letter-spacing:0;font-weight:400">— drag to rotate, scroll to zoom</span></h2>
       <div class="ctl">
         <label class="tog"><input type="checkbox" id="showRings" checked> Flare rings</label>
@@ -702,7 +787,8 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       </div>
     </div>
 
-    <div class="card" id="motionCard">
+    <div class="seg lanetabs" id="laneTabs" data-v="lane" role="group" aria-label="Lane part"><button type="button" data-lt="motion" aria-pressed="true">Motion</button><button type="button" data-lt="shots" aria-pressed="false">Shots</button><button type="button" data-lt="spares" aria-pressed="false">Spares</button></div>
+    <div class="card" id="motionCard" data-v="lane">
       <h2>Ball motion</h2>
       <div class="ctl">
         <div class="seg" id="laneSeg"><button data-v="2d" class="on">Top-down</button><button data-v="3d" data-plan="lane3d">3D</button></div>
@@ -807,7 +893,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       </div>
     </div>
 
-    <div class="card" id="fitCard">
+    <div class="card" id="fitCard" data-v="bowler">
       <h2>Fit specs <span style="text-transform:none;letter-spacing:0;font-weight:400">— inches, 1/64ths</span></h2>
       <div id="fitHost"></div>
       <p class="hint">Laid out like a pro shop grip card, looking at the ball with the finger holes up. Type each pitch in the box on the side it points to (one per pair), and the hole size inside each circle. Each span box has a dropdown: <b>Cut to cut</b> (thumb-hole edge to finger-hole edge, measured to the drilled cut — the layout math uses this one) or <b>Full span</b> (with the inserts in, what the hand feels). Both are kept; the dropdown picks which one you're editing and which one prints. Insert style and size: pick from the list, or choose <b>Other…</b> to type your own. Saved with the bowler (press Save in the Bowler card). Fractions are rounded to the nearest 1/64".</p>
@@ -824,8 +910,10 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       </section>
     </div>
 
-    <div class="card" id="arsCard">
+    <div class="card" id="arsCard" data-v="bowler">
       <h2>Arsenal &amp; drill history <span id="arsWho" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)"></span></h2>
+      <div class="seg arstabs" id="arsTabs" role="group" aria-label="Arsenal part"><button type="button" data-at="list" class="on" aria-pressed="true">Balls</button><button type="button" data-at="cov" data-plan="coverage" aria-pressed="false">Coverage</button><button type="button" data-at="next" data-plan="nextball" aria-pressed="false">Next ball</button><button type="button" data-at="event" data-plan="eventprep" aria-pressed="false">Event prep</button></div>
+      <div data-at="list" class="on">
       <p class="hidden" id="limitNote" style="margin:0 0 10px;background:var(--warn-bg);color:var(--warn-ink);padding:6px 10px;border-radius:8px;font-size:13px"></p>
       <div class="grid3" style="margin-bottom:10px">
         <label class="f"><span>Driller</span><input id="arsDriller" placeholder="Initials / name"></label>
@@ -841,15 +929,19 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <label class="btn sm" style="cursor:pointer">Import<input type="file" id="arsImport" accept=".json,application/json" class="vh"></label>
       </div>
       <div style="overflow-x:auto"><table class="ars" id="arsTable"></table></div>
+      </div>
+      <div data-at="cov">
       <h2 style="margin-top:14px" data-plan="coverage">Arsenal coverage <span id="covWhere" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <canvas id="covChart" role="img" aria-label="Arsenal coverage chart" style="width:100%;height:320px;display:block;border-radius:10px;background:var(--panel-2)"></canvas>
-      <section id="nextCard" style="margin-top:12px">
+      <p class="hint">Each ball is simulated for this bowler on the selected pattern, each on its own Auto line. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to the pocket). The letters after a name are the maker's oil rating (H heavy, MH medium-heavy, M medium, ML medium-light, L light). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
+      </div>
+      <section id="nextCard" data-at="next" style="margin-top:12px">
         <h3 style="margin:0 0 6px">Next ball</h3>
         <div class="row"><details id="nextBrandsBox" style="flex:1"><summary id="nextBrandsSum">Brands: all</summary><div id="nextBrands" class="next-brands"></div></details>
           <button class="btn sm primary" type="button" id="nextGo" data-plan="nextball">Suggest next ball</button></div>
         <div id="nextOut" aria-live="polite"></div>
       </section>
-      <section id="eventCard" style="margin-top:14px">
+      <section id="eventCard" data-at="event" style="margin-top:14px">
         <h3 style="margin:0 0 6px">Event prep</h3>
         <div class="row" style="flex-wrap:wrap">
           <label class="f" style="flex:2;min-width:180px"><span>Pattern</span><select id="evPat1"></select></label>
@@ -860,38 +952,9 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <div class="row" style="margin-top:6px"><button class="btn sm primary" type="button" id="evGo" data-plan="eventprep">Plan the bag</button></div>
         <div id="evOut" aria-live="polite"></div>
       </section>
-      <p class="hint">Each ball is simulated for this bowler on the selected pattern, each on its own Auto line. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to the pocket). The letters after a name are the maker's oil rating (H heavy, MH medium-heavy, M medium, ML medium-light, L light). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
     </div>
 
-    <!-- Shop only: hidden (not shown locked) for guests, Free and Pro. Filled in by the plug color code near the end of the script. -->
-    <div class="card adv hidden" id="plugCard" aria-labelledby="plugTitle">
-      <h2 id="plugTitle">Plug colors <span>— drop recipes to match a cover</span></h2>
-      <p class="pc-lead">Pick the ball or photograph it, tap the colors you want the plug to match, and get drop recipes for your tint kit. A recipe is a starting point: test-mix a small batch before you plug the ball.</p>
-      <div class="pc-step"><h3><b>1</b> Ball</h3>
-        <label class="f"><span>Find the ball (optional)</span><span class="bs-wrap"><input id="pcBall" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pcBallList" placeholder="Brand or ball name"><span class="bs-list" id="pcBallList" role="listbox" aria-label="Matching balls" hidden></span></span></label>
-        <div id="pcBallInfo"></div>
-      </div>
-      <div class="pc-step"><h3><b>2</b> Photo</h3><div id="pcPicker"></div></div>
-      <div class="pc-step"><h3><b>3</b> Colors to match</h3>
-        <div id="pcTargets"></div>
-        <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="pcGo" disabled>Get recipes</button></div>
-      </div>
-      <div id="pcResults" aria-live="polite"></div>
-      <div class="pc-step"><h3>Saved recipes <span class="pc-count" id="pcCount"></span></h3>
-        <div class="row pc-filter"><input id="pcSearch" type="search" autocomplete="off" placeholder="Search ball, notes or tints" aria-label="Search saved recipes" style="flex:1 1 220px;width:auto">
-          <div class="seg" id="pcMin" role="group" aria-label="Show recipes rated"><button type="button" data-min="0" class="on">All</button><button type="button" data-min="4">4★ and up</button><button type="button" data-min="5">5★</button></div></div>
-        <ul class="pc-recs" id="pcRecs"></ul>
-      </div>
-      <details class="pc-kit" id="pcKit"><summary>Tints and batch size</summary>
-        <p class="hint">Tech-Line HD plug material with the kit’s 12 tints, measured in drops per batch. The tint colors start as rough guesses. Calibrate a tint by photographing a small cured puck of it, and every recipe after that uses your kit’s real color.</p>
-        <div class="grid2" style="margin-top:10px"><label class="f"><span>Batch name</span><input id="pcBatchName" maxlength="40"></label><label class="f"><span>Batch size (1 = one standard cup)</span><input id="pcBatchSize" type="number" min="0.25" max="4" step="0.25" inputmode="decimal"></label></div>
-        <p class="hint">Double the batch and each drop is half as strong. Calibrate again after you change the size.</p>
-        <ul class="pc-tints" id="pcTints"></ul>
-        <div class="row"><button class="btn sm" type="button" id="pcResetCal">Reset all calibrations</button></div>
-      </details>
-    </div>
-
-    <div class="card" id="spareCard">
+    <div class="card" id="spareCard" data-v="lane">
       <h2>Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
       <div class="grid2">
         <label class="f"><span>Laydown distance (boards)</span><input id="sp_lay" type="number" step="0.5" value="6" title="Boards from the inside edge of your slide shoe to the middle of the ball at the foul line"></label>
@@ -902,6 +965,40 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       <p class="hint">Stand board = the foul-line board for your target arrow + laydown distance, adjusted for drift (the 1 and 5 use the average of both sides). Pick the arrow you like for each pin; saved with the bowler. Arrows are placed at their usual spots (center arrow ~15½ ft out).</p>
       <p class="hint"><b>Measuring laydown and drift:</b> have a friend stand behind you and watch several spare shots. Laydown = boards from the inside edge of your slide shoe to the middle of the ball at the foul line; 5–6 is typical. Under about 4½ the ball is close to your ankle; much more than 6 usually means a delivery problem worth fixing first. Drift = how far your slide foot finishes from where you started; it can differ between left- and right-side spares, so check each.</p>
     </div>
+  </section>
+
+  <!-- Shop view: one Shop tool at a time, full width. The tools that were dialogs open here as pages (shopPage). -->
+  <section id="shopView" aria-label="Shop">
+    <p class="hint" id="shopPh">Pick a Shop tool on the left.</p>
+    <div id="shopPages"></div>
+      <!-- Shop only (in the Shop view): hidden for guests, Free and Pro. Filled in by the plug color code near the end of the script. -->
+      <div class="card hidden" id="plugCard" aria-labelledby="plugTitle">
+        <h2 id="plugTitle">Plug colors <span>— drop recipes to match a cover</span></h2>
+        <p class="pc-lead">Pick the ball or photograph it, tap the colors you want the plug to match, and get drop recipes for your tint kit. A recipe is a starting point: test-mix a small batch before you plug the ball.</p>
+        <div class="pc-step"><h3><b>1</b> Ball</h3>
+          <label class="f"><span>Find the ball (optional)</span><span class="bs-wrap"><input id="pcBall" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pcBallList" placeholder="Brand or ball name"><span class="bs-list" id="pcBallList" role="listbox" aria-label="Matching balls" hidden></span></span></label>
+          <div id="pcBallInfo"></div>
+        </div>
+        <div class="pc-step"><h3><b>2</b> Photo</h3><div id="pcPicker"></div></div>
+        <div class="pc-step"><h3><b>3</b> Colors to match</h3>
+          <div id="pcTargets"></div>
+          <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="pcGo" disabled>Get recipes</button></div>
+        </div>
+        <div id="pcResults" aria-live="polite"></div>
+        <div class="pc-step"><h3>Saved recipes <span class="pc-count" id="pcCount"></span></h3>
+          <div class="row pc-filter"><input id="pcSearch" type="search" autocomplete="off" placeholder="Search ball, notes or tints" aria-label="Search saved recipes" style="flex:1 1 220px;width:auto">
+            <div class="seg" id="pcMin" role="group" aria-label="Show recipes rated"><button type="button" data-min="0" class="on">All</button><button type="button" data-min="4">4★ and up</button><button type="button" data-min="5">5★</button></div></div>
+          <ul class="pc-recs" id="pcRecs"></ul>
+        </div>
+        <details class="pc-kit" id="pcKit"><summary>Tints and batch size</summary>
+          <p class="hint">Tech-Line HD plug material with the kit’s 12 tints, measured in drops per batch. The tint colors start as rough guesses. Calibrate a tint by photographing a small cured puck of it, and every recipe after that uses your kit’s real color.</p>
+          <div class="grid2" style="margin-top:10px"><label class="f"><span>Batch name</span><input id="pcBatchName" maxlength="40"></label><label class="f"><span>Batch size (1 = one standard cup)</span><input id="pcBatchSize" type="number" min="0.25" max="4" step="0.25" inputmode="decimal"></label></div>
+          <p class="hint">Double the batch and each drop is half as strong. Calibrate again after you change the size.</p>
+          <ul class="pc-tints" id="pcTints"></ul>
+          <div class="row"><button class="btn sm" type="button" id="pcResetCal">Reset all calibrations</button></div>
+        </details>
+      </div>
+
   </section>
 </main>
 
@@ -2394,7 +2491,7 @@ class BallView {
     const d2 = new THREE.DirectionalLight(0x9fc3ff, 0.6); d2.position.set(-8, -4, 6); this.scene.add(d2);
     this.group = new THREE.Group(); this.scene.add(this.group);
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
-    const tick = () => { this.controls.update(); this.renderer.render(this.scene, this.camera); requestAnimationFrame(tick); }; tick();
+    const tick = () => { if (this.host.offsetParent) { this.controls.update(); this.renderer.render(this.scene, this.camera); } requestAnimationFrame(tick); }; tick(); // idle while its view is hidden
   }
   resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   /* RG contour map (as in Powerhouse Blueprint): each point on the cover is colored by the drilled ball's RG about the
@@ -2654,7 +2751,7 @@ class LaneView {
     this.buildPins();
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
     this.t = 0;
-    const tick = () => { if (!this.host.classList.contains('hidden')) this.render(); requestAnimationFrame(tick); }; tick();
+    const tick = () => { if (this.host.offsetParent) this.render(); requestAnimationFrame(tick); }; tick(); // idle while hidden or its view is hidden
   }
   resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   buildPins() {
@@ -3108,7 +3205,7 @@ const toOU = p => ({ over: p.lon * R, up: p.lat * R });
 
 let recCache = null;
 function compute() {
-  const state = readState();
+  const state = readState(); inSumUpdate(state);
   document.body.dataset.compare = state.compare;
   $('colB').classList.toggle('hidden', !state.compare);
   $('ballB').classList.toggle('hidden', !state.compare);
@@ -3394,7 +3491,7 @@ document.addEventListener('click', e => { const f = e.target.closest('[data-upse
 $('modeSeg').addEventListener('click', e => { const m = e.target.dataset.mode; if (!m) return; if (m === 'advanced' && !cloud.require('advanced')) return; document.body.dataset.mode = m; [...$('modeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.mode === m)); store.set('layoutlab.mode', m); schedule(); });
 function simpleMode() { return document.body.dataset.mode !== 'advanced'; }
 $('compare').addEventListener('change', () => { if ($('compare').checked && !cloud.require('compare')) { $('compare').checked = false; return; } if ($('compare').checked && recCache) setLayoutInputs('B', stepLayout(recCache.s, 1).layout); schedule(); });
-$('btnRec').addEventListener('click', applyRec);
+$('btnRec').addEventListener('click', () => { applyRec(); showView('drill'); });
 $('readCard').addEventListener('click', e => {
   const v = e.target.dataset.usepap; if (!v) return;
   const [o, u] = v.split(',').map(Number);
@@ -4176,7 +4273,6 @@ $('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n)
    Contact cards (phone, email, notes) live in Supabase table `customers`, one per bowler name; the bowler's
    specs and arsenal stay in the bowlers list above. The list shows every saved bowler plus every contact card. */
 var custCache = []; // last contact cards loaded (fills the phone on the printed fit card)
-$('bCust').addEventListener('click', () => { if (cloud.require('customers')) openCustomers(); });
 if (cloud.can('customers')) customers.list().then(r => { custCache = r; }).catch(() => {});
 /* ---------- Ball list admin (site admin only; the database enforces it too) ----------
    Add a ball from the maker's spec sheet, edit or remove one you added, correct a built-in ball (saving it under the same
@@ -4389,7 +4485,7 @@ function openCustomers() {
   });
   q('#custSearch').addEventListener('input', draw);
   d.addEventListener('close', () => d.remove());
-  d.showModal(); q('#custSearch').focus();
+  shopPage(d, 'cust'); q('#custSearch').focus();
   draw();
   customers.list().then(r => { rows = r; custCache = r; }).catch(err => msg(err.message, 'err')).finally(() => { loaded = true; draw(); });
 }
@@ -4406,7 +4502,6 @@ const wbContact = name => custCache.find(c => c.bowler_key === name) || {};
 // every customer name: saved bowlers + contact cards
 const wbNames = () => [...new Set([...Object.keys(getAll()), ...custCache.map(c => c.bowler_key)])].sort((a, b) => a.localeCompare(b));
 const wbBallTxt = r => `${r.ball.name}${r.weight ? ` · ${r.weight} lb` : ''}${r.serial ? ` · #${r.serial}` : ''} · drilled ${r.date}`;
-$('bWork').addEventListener('click', () => { if (cloud.require('workboard')) openWorkBoard(); });
 
 function openWorkBoard() {
   const d = document.createElement('dialog'); d.className = 'xd wb'; d.setAttribute('aria-labelledby', 'wbTitle');
@@ -4504,7 +4599,7 @@ function openWorkBoard() {
   d.addEventListener('drop', e => { const col = e.target.closest?.('.wb-col'), j = byId(dragId); if (!col || !j) return; e.preventDefault(); col.classList.remove('over'); move(j, col.dataset.s); });
   q('#wbSearch').addEventListener('input', draw);
   d.addEventListener('close', () => d.remove());
-  d.showModal();
+  shopPage(d, 'work');
   jobs.list().then(r => { list = r; }).catch(err => msg(err.message, 'err')).finally(() => { loaded = true; draw(); });
   if (!custCache.length) customers.list().then(r => { custCache = r; }).catch(() => {});
 }
@@ -4512,7 +4607,7 @@ function openWorkBoard() {
 /* New / edit job: customer → one of their arsenal balls → services (ticked, price editable) → dates → status → notes.
    The ball's arsenal record and the bowler's current fit are copied into the job as it is dropped off (snapshot), so
    the drill sheet prints what was on file that day even if the arsenal changes later. */
-function openJobForm(job, { onSaved, onRemoved, jobsNow = () => [], pre = null }) {
+function openJobForm(job, { onSaved = () => {}, onRemoved = () => {}, jobsNow = () => [], pre = null }) {
   const d = document.createElement('dialog'); d.className = 'xd cust wbf'; d.setAttribute('aria-labelledby', 'wbfTitle');
   const today = SW.isoDay(), names = wbNames();
   d.innerHTML = `<div class="body"><form class="cust-form" novalidate>
@@ -4685,7 +4780,7 @@ function openReadyMessage(job, own = {}) {
 }
 
 /* A (Shop): every customer's ball past its service interval -> a prefilled job or a "your ball is due" message */
-function openDueList(jobOpts) {
+function openDueList(jobOpts = {}) {
   const d = document.createElement('dialog'); d.className = 'xd cust'; d.setAttribute('aria-labelledby', 'dueTitle');
   const due = BL.dueList(getAll());
   d.innerHTML = `<div class="body"><h2 id="dueTitle">Due for service</h2>
@@ -4707,7 +4802,7 @@ function openDueList(jobOpts) {
       { text: BL.dueText({ name: x.name, ball: x.r.ball.name, games: x.games, shop: wbShopName() }), subject: `${x.r.ball.name} is due for service`, title: `Tell ${x.name} the ball is due` });
   });
   d.addEventListener('close', () => d.remove());
-  d.showModal();
+  shopPage(d, 'due');
 }
 
 /* the shop's services and default prices (synced key 'xing.services') */
@@ -4758,7 +4853,7 @@ function openPriceList() {
     store.set('xing.services', { services: clean, bench: SW.cleanBench({ hoursPerDay: q('#wbpHours').value, days }) }); d.close();
   });
   d.addEventListener('close', () => d.remove());
-  draw(); d.showModal();
+  draw(); shopPage(d, 'prices');
 }
 
 /* ---------- Shop: weekly summary ----------
@@ -4808,7 +4903,7 @@ function openWeekSummary(list) {
     }
   });
   d.addEventListener('close', () => d.remove());
-  cloud.markLocks(d); draw(); d.showModal();
+  cloud.markLocks(d); draw(); shopPage(d, 'week');
 }
 
 function makeRecord() {
@@ -4838,7 +4933,7 @@ $('arsAdd').addEventListener('click', () => {
   fillBowlers(n); $('arsNotes').value = ''; $('arsSerial').value = ''; renderArsenal();
 });
 function renderArsenal() {
-  renderShots(); fitHistoryUI(); eventUI(); nextBrandsUI();
+  dueCount(); renderShots(); fitHistoryUI(); eventUI(); nextBrandsUI();
   const n = curBowler(), p = getAll()[n], ars = p ? (p.arsenal || []) : [];
   const plan = cloud.plan === 'pro' ? 'Pro' : 'Free', lockB = p && bowlerLocked(n), lim = cloud.limits;
   $('arsWho').textContent = n ? `— ${n}${lockB ? ' (read-only)' : ''}` : '— (save a bowler to start an arsenal)';
@@ -5095,7 +5190,7 @@ $('arsSpec').addEventListener('click', () => {
   if (!cloud.require('print')) return;
   const n = curBowler(); if (!n || !last) { alert('Load or save a bowler first.'); return; }
   const p = getAll()[n] || {}, ars = p.arsenal || [], s = last.state, rc = last.rec;
-  drawCoverage(ars); const img = $('covChart').toDataURL('image/png');
+  allViews(true); drawCoverage(ars); const img = $('covChart').toDataURL('image/png'); allViews(false);
   $('sheet').innerHTML = `${letterhead()}<h1>Bowler spec sheet — ${n}</h1><div>${new Date().toLocaleDateString()}</div>
     <h2>Bowler</h2>${bowlerHead(n, { hand: s.b.hand, style: s.b.style, papOver: s.b.papOver, papUp: s.b.papUp, mph: rc.c.mph, revs: s.b.revs, tilt: rc.tilt.v, rot: rc.rot.v })}
     <p>${rc.c.cls}. ${clsMeaning(rc.c)}</p>
@@ -5666,9 +5761,10 @@ function printDrillSheet() {
   const { state, rec, res } = last, sym = state.ball.core === 'sym';
   const ou = p => `${fmtIn(Math.abs(p.over))} ${p.over >= 0 ? 'over' : 'over (other side)'}, ${fmtIn(Math.abs(p.up))} ${p.up >= 0 ? 'up' : 'down'}`;
   const imgs = [];
+  allViews(true);
   if (views.A) imgs.push(views.A.renderer.domElement.toDataURL('image/png'));
   if (res.B && views.B) imgs.push(views.B.renderer.domElement.toDataURL('image/png'));
-  drawLane2D(last.laneState); imgs.push($('lane2d').toDataURL('image/png'));
+  drawLane2D(last.laneState); imgs.push($('lane2d').toDataURL('image/png')); allViews(false);
   const row = (X, r) => `<tr><td><b>${X}</b></td><td>${Math.round(r.L.da) + '°'} × ${fmtIn(r.L.p2p)} × ${Math.round(r.L.val)}°, pin ${r.L.pin}</td>
     <td>${fmtIn(r.L.p2p)} × ${r.geo.psa2pap != null ? fmtIn(r.geo.psa2pap) : 'n/a'} × ${fmtIn(r.geo.buffer)}</td><td>${ou(r.pinOU)}</td><td>${r.psaOU ? ou(r.psaOU) : r.dpsaOU ? ou(r.dpsaOU) + ' (after drilling)' : 'n/a'}</td>
     <td>${surfaceRec(r.s, state.ball, state.lane.vol).grit}</td><td>BP ${r.stats.bpBoard.toFixed(1)} @ ${r.stats.bpFt.toFixed(0)} ft; entry ${r.stats.entry.toFixed(1)}°</td></tr>`;
@@ -6067,9 +6163,70 @@ function pcPicker(host, { maxSpots = 3, fixed = false, onChange }) {
 }
 plugGate(); cloud.onChange(plugGate);
 
+/* ---------- Views (the sidebar) ----------
+   #drill, #lane, #bowler, #shop/<tool>. The last one is remembered on this device; a new user starts on the Bowler file.
+   Shop tools that are dialogs elsewhere open here as pages, one at a time; closing one goes back to the work board. */
+const VIEWS = ['drill', 'lane', 'bowler'];
+const SHOP = { work: () => openWorkBoard(), cust: () => openCustomers(), plug: null, due: () => openDueList(), prices: () => openPriceList(),
+  week: () => { if (cloud.require('weeksummary')) jobs.list().then(openWeekSummary).catch(err => alert(err.message)); } };
+function showView(v, k = '') {
+  const hash = v === 'shop' ? `shop/${k}` : v, b = document.body;
+  if (b.dataset.view !== v) { scrollTo(0, 0); setInputsOpen(false); }
+  document.querySelector('header').classList.remove('menu-open'); $('moreBtn').setAttribute('aria-expanded', false);
+  b.dataset.view = v; b.dataset.shop = k;
+  document.querySelectorAll('.views a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + hash || (v === 'shop' && a.classList.contains('shop-head'))));
+  if (location.hash !== '#' + hash) location.hash = hash;
+  localStorage.setItem('xing.lastView', hash);
+}
+function shopPage(d, k) {
+  const host = $('shopPages');
+  host.querySelectorAll('dialog[open]').forEach(x => x !== d && x.close());
+  d.classList.add('page'); d.dataset.k = k; host.append(d); d.show(); showView('shop', k);
+  d.addEventListener('close', () => { if (document.body.dataset.view === 'shop' && document.body.dataset.shop !== 'plug' && !host.querySelector('dialog[open]')) openShop('work'); });
+}
+function openShop(k) {
+  if (!(k in SHOP)) k = 'work';
+  if (!cloud.can('workboard')) { cloud.require('workboard'); return showView(VIEWS.includes(document.body.dataset.view) ? document.body.dataset.view : 'bowler'); }
+  if (!SHOP[k] || $('shopPages').querySelector(`dialog[open][data-k="${k}"]`)) return showView('shop', k);
+  if (k === 'plug') return;
+  SHOP[k]();
+}
+function route() {
+  const [v, k] = (location.hash.slice(1) || localStorage.getItem('xing.lastView') || 'bowler').split('/');
+  if (v === 'shop') { if (cloud.isShop) openShop(k); else showView('bowler'); return; }
+  showView(VIEWS.includes(v) ? v : 'bowler');
+}
+function allViews(on) {
+  document.body.classList.toggle('allv', on);
+  if (on) Object.values(views).forEach(v => v && (v.resize(), v.renderer.render(v.scene, v.camera)));
+}
+function dueCount() { $('dueCnt').textContent = cloud.isShop ? BL.dueList(getAll()).length || '' : ''; }
+addEventListener('hashchange', route);
+document.querySelector('.shop-head').addEventListener('click', e => { if (!cloud.isShop) { e.preventDefault(); cloud.require('workboard'); } });
+/* narrow screens: the summary line that folds the inputs, the ⋯ menu, and Lane's tabs (Lane and Arsenal tabs remembered here) */
+function inSumUpdate(st) {
+  const b = st.b, w = st.ball.weight, pat = st.lane.pat ? st.lane.pat.n : `${st.lane.len} ft ${st.lane.vol}`;
+  $('inSum').innerHTML = `<span>${escH(b.name || 'Bowler: not saved')} · ${b.hand === 'L' ? 'LH' : 'RH'} · ${b.speed} mph · ${b.revs} rpm · ${escH(st.ball.name)}${w ? ` ${w} lb` : ''}<span class="insum-pat"> · ${escH(pat)}</span></span><b aria-hidden="true">✎</b>`;
+}
+function setInputsOpen(on) { document.body.classList.toggle('in-open', on); $('inSum').setAttribute('aria-expanded', on); }
+$('inSum').addEventListener('click', () => setInputsOpen(!document.body.classList.contains('in-open')));
+$('moreBtn').addEventListener('click', () => $('moreBtn').setAttribute('aria-expanded', document.querySelector('header').classList.toggle('menu-open')));
+function laneTab(t) {
+  document.body.dataset.lt = t; localStorage.setItem('xing.laneTab', t);
+  $('laneTabs').querySelectorAll('[data-lt]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lt === t));
+}
+$('laneTabs').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) laneTab(b.dataset.lt); });
+laneTab(['motion', 'shots', 'spares'].includes(localStorage.getItem('xing.laneTab')) ? localStorage.getItem('xing.laneTab') : 'motion');
+$('arsTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-at]'); if (!b) return;
+  localStorage.setItem('xing.arsTab', b.dataset.at);
+  $('arsCard').querySelectorAll('[data-at]').forEach(x => { const on = x.dataset.at === b.dataset.at; x.classList.toggle('on', on); if (x.tagName === 'BUTTON') x.setAttribute('aria-pressed', on); });
+});
+const shopSync = () => { const was = document.body.classList.contains('is-shop'); document.body.classList.toggle('is-shop', cloud.isShop); dueCount(); if (cloud.isShop !== was) route(); };
+shopSync(); cloud.onChange(shopSync); route();
+$('arsTabs').querySelector(`[data-at="${localStorage.getItem('xing.arsTab')}"]`)?.click();
+
 const startBall = (DB_BALLS.find(b => b.brand === 'Hammer' && b.name === 'Zero Mercy Pearl') || DB_BALLS[0] || BALL_PRESETS[0]).id;
-{ const hdr = document.querySelector('header'), setHdr = () => document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px');
-  setHdr(); new ResizeObserver(setHdr).observe(hdr); } // the sticky inputs column sits just under the header
 fillBallSelect(startBall); loadBall(startBall); fillBowlers(); renderArsenal(); calibUI();
 let m = store.get('layoutlab.mode', 'simple'); if (m === 'driller') m = 'advanced'; // "Driller" mode was renamed Advanced
 if (m === 'advanced' && !cloud.can('advanced')) m = 'simple'; document.body.dataset.mode = m; [...$('modeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.mode === m));
