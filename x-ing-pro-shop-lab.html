@@ -396,10 +396,12 @@ fieldset { border: 0; padding: 0; margin: 0; }
   .mpanels { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; }
   .mpanels button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink-2); font: 600 var(--fs-meta)/1 system-ui; cursor: pointer; }
   .mpanels button[aria-current=true] { background: var(--chip); color: var(--ink); border-color: var(--ink); }
-  .lanewrap, .lanewrap.wide { --lh: max(340px, calc(100svh - 330px)); position: relative; display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  /* the lane runs to the card's edges and fills the screen under the label row (label row ~48px + tab bar 64px + a little air) */
+  .lanewrap, .lanewrap.wide { --lh: max(420px, calc(100svh - 130px)); margin-inline: -14px; position: relative; display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
   .lanewrap > div, #statsHost { display: contents; }
   .lanewrap > div > *, #statsHost > * { flex: 0 0 100%; min-width: 0; max-height: var(--lh); overflow-y: auto; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-  #lane2d, #lane3dHost { height: var(--lh); }
+  #lane2d, #lane3dHost { height: var(--lh); border-radius: 0; }
+  .lanewrap > div > :not(#lane2d, #lane3dHost), #statsHost > * { padding-inline: 14px; box-sizing: border-box; }
   .lanewrap [data-pl=Notes] { display: none; }
 }
 .adv { }
