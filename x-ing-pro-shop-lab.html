@@ -1899,6 +1899,7 @@ const COVER_OIL = { solid: { absorb: 0.35 }, hybrid: { absorb: 0.28 }, pearl: { 
    - thinning mid-lane oil (mixed lubrication): grit cuts through the film, so it matters most;
    - dry backend: a smoother cover touches more lane, so polish grips slightly MORE than sanded.
    That's why dull balls read early and arc, and shiny balls skid long and then flip. */
+const GRIT_K = 4;
 function gritInOil(g, thin) { return 1 + (g - 1) * (0.25 + 1.05 * clamp(thin, 0, 1)); }
 /* Share of the dry-lane grip an oil-soaked track loses. The book's Brunswick test showed little hook change with flare
    (0.35 reproduced that: ~0.5 board from 0.2" to 7.6" of flare). Blueprint (Track Flare Explained; blems post) and
@@ -1939,16 +1940,20 @@ function makeFriction(lane, ball, L, spec) {
   const da = dualTiming(L, ball.core, spec?.intdiff);
   // calibOil: oil friction from a calibration shot that also gave the pin hit (1 = physics default)
   const absorb = (COVER_OIL[ball.cover] || COVER_OIL.solid).absorb * ABSORB_RATE[absorbOf(ball)] / ABSORB_RATE[absorbAuto(ball.cover)], wear = coverWear(ball, absorb);
+  // mixed lubrication: where the oil thins, a rough cover reaches the boards through the film sooner and a shiny one
+  // rides it longer (oil share ^ g^GRIT_K; thick oil and 2000 grit unchanged). Before, 1000 grit to polish moved the
+  // hook start only 0.3 ft and 1500 + polish read like any other surface.
+  const gk = Math.pow(g, GRIT_K);
   const cr = coverStepOf(ball); // cover strength in oil levels beyond what the core and surface explain
   const muO = MU_OIL * cov.oil * (1 + CR_OIL * cr) * da.oil * wear * (lane.calibOil || 1), muD = MU_DRY * cov.dry * (1 + CR_DRY * cr) * wear * (1 - (g - 1) * 0.15) * (lane.calib || 1);
   return {
     muO: muO * g, muD, absorb, wear, trackPen: TRACK_PEN, pre: da.pre, rev: da.rev, wipe: 1 - (FILM_W0 + FILM_W1 * (GRIT_ROUGH[ball.grit] ?? 0.5)),
     // oil film is thickest in the heads and thins toward the end of the pattern, so friction in the oil rises downlane
-    at(y, b) { const o = laneOil(lane, y, b); let d = muD; if (lane.cond === 'trans' && y > lane.len && y < lane.len + 8) d *= 0.88; // real pattern: friction in the oil depends on how thick the oil is there (thin = grippier); generic: thins toward the end
+    at(y, b) { const o = laneOil(lane, y, b), og = Math.pow(o, gk); let d = muD; if (lane.cond === 'trans' && y > lane.len && y < lane.len + 8) d *= 0.88; // real pattern: friction in the oil depends on how thick the oil is there (thin = grippier); generic: thins toward the end
       const ul = laneOilUL(lane, y, b);
       const thin = ul != null ? clamp(1.25 - ul / 40, 0, 1) : clamp(y / lane.len, 0, 1);
       const mo = muO * gritInOil(g, thin) * (ul != null ? clamp(1.35 - ul / 60, 0.75, 1.35) : 0.6 + 0.8 * clamp(y / lane.len, 0, 1));
-      return [o * mo + (1 - o) * d, o]; }
+      return [og * mo + (1 - og) * d, o]; }
   };
 }
 function releaseOrientation(b, geo, axis) { // local -> lane quaternion at release
@@ -3918,6 +3923,9 @@ $('ballSave').addEventListener('click', () => {
   const rec = { id, name: st.ball.name, core: st.ball.core, rg: st.ball.rg, diff: st.ball.diff, intdiff: st.ball.intdiff, cover: st.ball.cover, absorb: st.ball.absorb, oil: st.ball.oil, grit: st.ball.grit, pin2psa: $('pin2psa').value, color: st.ball.color, weight: st.ball.weight, stat: st.ball.stat, games: st.ball.games };
   const i = mine.findIndex(b => b.id === id); if (i >= 0) mine[i] = rec; else mine.push(rec);
   store.set('layoutlab.balls', mine); fillBallSelect(id); $('ballNote').textContent = 'Saved on this device.';
+  // also put it in the current bowler's arsenal, once per ball name (re-saving edited specs shouldn't stack copies)
+  const n = curBowler(), ars = (getAll()[n] || {}).arsenal || [];
+  if (n && !ars.some(r => r.ball && r.ball.name === st.ball.name)) { $('arsAdd').click(); if (((getAll()[n] || {}).arsenal || []).length > ars.length) $('ballNote').textContent = `Saved on this device and added to ${n}’s arsenal.`; }
 });
 $('ballDel').addEventListener('click', () => { const id = $('ballPreset').value; if (!id.startsWith('my-')) return; store.set('layoutlab.balls', store.get('layoutlab.balls', []).filter(b => b.id !== id)); fillBallSelect(startBall); loadBall(startBall); schedule(); });
 
