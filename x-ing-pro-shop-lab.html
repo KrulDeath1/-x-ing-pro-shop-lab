@@ -460,6 +460,24 @@ table.ars td.care label { display: flex; gap: 4px; align-items: center; font-siz
 .pindeck button.left { border-color: #c43c2c; border-style: dashed; color: var(--ink); }
 .pindeck button:disabled { opacity: .25; cursor: default; }
 #logBox[data-lm="game"] .shot-only, #logBox:not([data-lm="game"]) .game-only { display: none !important; }
+#logBox[data-lm="game"] .shotwrap { display: none; }
+/* game wizard: full screen, one ball at a time */
+dialog.gw[open] { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; overflow-y: auto; }
+.gw-top { display: flex; align-items: center; gap: 10px; }
+.gw-top b { flex: 1; text-align: center; font-size: 16px; }
+.gw-chip { display: flex; align-items: center; gap: 4px; }
+.gw-chip select { max-width: 44vw; }
+.gw section { width: 100%; max-width: 520px; margin: 0 auto; }
+.gw .gsheet { width: 100%; max-width: 620px; margin: 0 auto; }
+.gw .pindeck { padding: 16px; gap: 12px; }
+.gw .pindeck .prow { gap: 14px; }
+.gw .pindeck button { width: 56px; height: 56px; font-size: 18px; }
+.gw-hint { text-align: center; margin: 4px 0 8px; font-weight: 600; }
+.gw-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.gw-acts .btn { min-width: 104px; padding: 12px 14px; font-size: 16px; }
+.gw details { margin-top: 10px; } .gw summary { cursor: pointer; font-weight: 600; }
+.gw-moves { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.gw-moves .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .gsheet { display: grid; grid-template-columns: repeat(9, 1fr) 1.4fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 8px 0; font-variant-numeric: tabular-nums; }
 .gsheet .gf { border-right: 1px solid var(--line); min-width: 0; }
 .gsheet .gf:last-child { border-right: 0; }
@@ -889,7 +907,8 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
           <span class="adv"><b>Shots &amp; games</b> — log single shots or score a whole game, and calibrate the lane. Every shot with a breakpoint retunes the lane to where this bowler’s ball (the ball and Layout A on screen) really went. This is the only thing that changes the lane; every other view just simulates on it.</span>
           <div class="row" style="margin-top:6px"><div class="seg" id="logMode" role="group" aria-label="Log mode"><button type="button" data-lm="shot" class="on" aria-pressed="true">Single shot</button><button type="button" data-lm="game" aria-pressed="false">Game</button></div><span class="hint game-only" id="gameHint" style="margin:0"></span></div>
           <div class="game-only">
-            <div class="row" style="margin-top:6px;flex-wrap:nowrap"><label class="f" style="flex:1"><span>Ball this game</span><select id="gameBall"></select></label><label class="f" style="flex:1"><span>Ball this frame</span><select id="frameBall"></select></label></div>
+            <div class="row" style="margin-top:8px"><button class="btn primary" type="button" id="gwOpen">Start game</button><button class="btn sm" id="gNew" type="button" title="Drop the game in progress">Drop game</button></div>
+            <div class="hidden" aria-hidden="true"><select id="gameBall" tabindex="-1"></select><select id="frameBall" tabindex="-1"></select></div>
             <div class="gsheet" id="gameSheet" role="table" aria-label="Score sheet"></div>
           </div>
           <div class="shotwrap" style="margin-top:6px">
@@ -922,7 +941,6 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
                 <button class="btn primary sm game-only" id="gStrike" type="button">Strike ✕</button>
                 <button class="btn sm game-only" id="gNext" type="button">Next ball</button>
                 <button class="btn sm game-only" id="gUndo" type="button">Undo</button>
-                <button class="btn sm game-only" id="gNew" type="button">New game</button>
                 <button class="btn sm" id="shotClear" type="button">Clear pins</button>
                 <button class="btn sm adv" id="calReset" type="button" title="Back to the physics defaults for this pattern">Reset lane</button>
               </div>
@@ -1051,6 +1069,36 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
 
   </section>
 </main>
+<dialog class="xd wb gw" id="gw" aria-label="Log a game">
+  <div class="gw-top">
+    <button class="btn sm" type="button" id="gwClose">✕ Close</button>
+    <b id="gwTitle"></b>
+    <label class="gw-chip" title="Before the first ball: the ball for this game. Mid-game: the ball from this frame on">Ball <select id="gwBall"></select></label>
+  </div>
+  <div class="gsheet" id="gwSheet" role="table" aria-label="Score sheet"></div>
+  <section id="gwWho" hidden>
+    <h2>Who is bowling?</h2>
+    <label class="f"><span>Saved bowler</span><select id="gwWhoSel"></select></label>
+    <label class="f" style="margin-top:6px"><span>or a new bowler’s name</span><input id="gwWhoName" autocomplete="off"></label>
+    <div class="gw-acts"><button class="btn primary" type="button" id="gwWhoGo">Continue</button></div>
+  </section>
+  <section id="gwPlay" hidden>
+    <p class="gw-hint" id="gwHint"></p>
+    <div id="gwDeck"></div>
+    <div class="gw-acts"><button class="btn primary" type="button" id="gwStrike">Strike ✕</button><button class="btn" type="button" id="gwNext">Next ball</button><button class="btn" type="button" id="gwUndo">Undo</button></div>
+    <div id="gwInfo"></div>
+    <div class="coach" id="gwTip" hidden><p id="gwTipLine"></p><div class="gw-moves" id="gwMoves"></div><details id="gwTipMore"><summary>More</summary><div id="gwCoachSlot"></div></details></div>
+    <details id="gwLine"><summary>Add line</summary><div id="gwLineBody"></div>
+      <details class="adv" id="gwMore"><summary>More detail</summary><div id="gwMoreBody"></div></details></details>
+  </section>
+  <section id="gwEnd" hidden>
+    <h2 id="gwScore"></h2>
+    <p id="gwSum"></p>
+    <div id="gwEndCoach"></div>
+    <div id="gwEndMoves"></div>
+    <div class="gw-acts"><button class="btn primary" type="button" id="gwAgain">New game</button><button class="btn" type="button" id="gwDone">Done</button></div>
+  </section>
+</dialog>
 
 <dialog id="papDlg">
   <div class="dlg">
@@ -2290,6 +2338,19 @@ function readRawLayout(X) {
   if (sys === 'dual') return { sys, da: num(X + '_da'), p2p: parseIn($(X + '_p2p').value), val: num(X + '_val'), pin: $(X + '_pin').value };
   return { sys, p2p: parseIn($(X + '_vp2p').value), psa: parseIn($(X + '_vpsa').value), buf: parseIn($(X + '_vbuf').value), pin: $(X + '_pin').value };
 }
+function setRawLayout(X, R) {
+  const r = document.querySelector(`input[name=${X}_sys][value=${R.sys}]`); if (!r) return; r.checked = true;
+  const f = x => fmtIn(x).replace('"', '');
+  if (R.sys === 'dual') { $(X + '_da').value = R.da; $(X + '_p2p').value = f(R.p2p); $(X + '_val').value = R.val; }
+  else { $(X + '_vp2p').value = f(R.p2p); $(X + '_vpsa').value = f(R.psa); $(X + '_vbuf').value = f(R.buf); }
+  $(X + '_pin').value = R.pin; syncSysInputs(X);
+}
+var setupReady = false; // var: compute() runs during startup, before the saved setup has been restored
+function saveSetup() {
+  if (!setupReady) return;
+  localStorage.setItem('xing.setup', JSON.stringify({ bowler: $('bSaved').value, ball: $('ballPreset').value, wt: $('ballWt').value,
+    pat: $('patPreset').value, len: $('patLen').value, vol: $('patVol').value, shape: $('patShape').value, cond: $('patCond').value, A: readRawLayout('A') }));
+}
 function writeComputed(X, L, geo, ball) {
   const sys = document.querySelector(`input[name=${X}_sys]:checked`).value;
   const f = x => fmtIn(x).replace('"', '');
@@ -3318,6 +3379,7 @@ function compute() {
   if (state.compare) { res.B = analyze({ ...state, ball: ballB }, 'B', rec); res.B.ball = ballB; }
   writeComputed('A', res.A.L, res.A.geo, state.ball); if (res.B) writeComputed('B', res.B.L, res.B.geo, ballB);
   last = { state, rec, res };
+  saveSetup();
 
   renderRead(state, rec, res);
   renderLayout(state, res);
@@ -4371,7 +4433,7 @@ function canEditBowler(n) { return !bowlerLocked(n) || limitWhy(cloud.plan === '
 function canAddBowler() { return Object.keys(getAll()).length < cloud.limits.bowlers || limitWhy(cloud.plan === 'pro' ? 'bowlers6' : 'bowlers2'); }
 /** may one more ball go into this bowler's arsenal? */
 function canAddBall(n) { return ((getAll()[n] || {}).arsenal || []).length < cloud.limits.balls || limitWhy('balls10'); }
-function fillBowlers(sel) { const s = $('bSaved'); const all = getAll(), act = activeBowlers(all); s.innerHTML = '<option value="">— load a bowler —</option>'; Object.keys(all).sort().forEach(n => s.append(new Option(`${n} (${(all[n].arsenal || []).length} balls)${act.has(n) ? '' : ' · read-only'}`, n))); if (sel) s.value = sel; }
+function fillBowlers(sel) { const s = $('bSaved'); const all = getAll(), act = activeBowlers(all); s.innerHTML = '<option value="">— load a bowler —</option>'; Object.keys(all).sort().forEach(n => s.append(new Option(`${n} (${(all[n].arsenal || []).length} balls)${act.has(n) ? '' : ' · read-only'}`, n))); if (sel) s.value = sel;  saveSetup(); }
 function saveBowler(n) {
   const all = getAll(); const prev = all[n];
   if (prev ? !canEditBowler(n) : !canAddBowler()) return false;
@@ -5684,7 +5746,7 @@ const openGame = p => { const g = p?.games?.at(-1); return g && BL.nextBall(g.fr
 $('logMode').addEventListener('click', e => {
   const b = e.target.closest('[data-lm]'); if (!b) return; logMode = b.dataset.lm;
   [...$('logMode').children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-  $('logBox').dataset.lm = logMode; shotPins.clear(); gameUI();
+  $('logBox').dataset.lm = logMode; localStorage.setItem('xing.logMode', logMode); shotPins.clear(); gameUI();
 });
 function gameUI() {
   if (logMode !== 'game') { deckAllow = null; renderDeck(); pinTypeUI(); return; }
@@ -5704,6 +5766,7 @@ function gameUI() {
   deckAllow = spare ? new Set(nb.standing) : null;
   $('gStrike').textContent = spare ? 'Spare /' : 'Strike ✕'; $('gNext').textContent = spare ? 'Missed' : 'Next ball';
   for (const id of ['gUndo', 'gNew']) $(id).disabled = !g;
+  $('gwOpen').textContent = g ? `Resume game · frame ${nb.frame + 1}` : 'Start game';
   renderDeck(); pinTypeUI(); if (!cloud.can('coach')) $('pinTypeBox').classList.add('hidden'); // leave details are Pro
 }
 function newGame() {
@@ -5743,6 +5806,124 @@ $('gNew').addEventListener('click', () => {
   if (!confirm('Drop the game in progress and start a new one?')) return;
   all[n].games.pop(); store.set(BKEY, all); $('coachBox').hidden = true; gameUI();
 });
+
+/* ---------- game wizard (2026-12-04: testers found the all-at-once Game form complicated) ----------
+   Full screen, one ball at a time: pins, Strike/Spare or Next, Undo. The card's own controls (pin deck, line boxes,
+   coach box, messages) are moved in while it is open and put back on close, so gameBall / logShot / coach run unchanged.
+   Add line (laydown, arrows, miss) only counts while it is open. After a leave (Pro) the app's suggested moves are
+   buttons: tapping one saves it on that frame and shifts the line boxes by those boards. */
+let gwFrameBall = '', gwEnded = false, gwTipAt = null; // gwTipAt: { gameId, frame } the move buttons belong to
+const GW_MOVED = () => [$('pinDeck'), $('pinTypeBox'), $('calInfo'), $('calLay').closest('.row'), $('calMiss').closest('.row'),
+  $('calBoard').closest('.row'), $('trkRow'), $('calBad').closest('label'), $('coachBox')];
+const GW_HOME = { pinDeck: 'gwDeck', pinTypeBox: 'gwDeck', calInfo: 'gwInfo', coachBox: 'gwCoachSlot', trkRow: 'gwMoreBody' };
+let gwMarks = [];
+function gwMoveIn() {
+  gwMarks = GW_MOVED().map(el => { const m = document.createComment('gw'); el.before(m); return [m, el]; });
+  for (const [, el] of gwMarks) $(GW_HOME[el.id] || (el.querySelector('#calBoard, #calBad') ? 'gwMoreBody' : 'gwLineBody')).append(el);
+}
+function gwMoveOut() { for (const [m, el] of gwMarks) { m.before(el); m.remove(); } gwMarks = []; }
+function gwOpen() {
+  if (!last) return;
+  gwEnded = false; gwTipAt = null; gwFrameBall = ''; $('gwTip').hidden = true; $('coachBox').hidden = true; $('calInfo').textContent = '';
+  gwMoveIn(); $('gw').showModal(); gwRender();
+}
+$('gwOpen').addEventListener('click', gwOpen);
+$('gw').addEventListener('close', () => { gwMoveOut(); shotPins.clear(); gameUI(); });
+$('gwClose').addEventListener('click', () => $('gw').close());
+$('gwDone').addEventListener('click', () => $('gw').close());
+$('gwAgain').addEventListener('click', () => { gwEnded = false; gwTipAt = null; gwFrameBall = ''; $('gwTip').hidden = true; $('coachBox').hidden = true; $('gwCoachSlot').append($('coachBox')); gwRender(); });
+function gwRender() {
+  const n = curBowler(), p = getAll()[n];
+  $('gwWho').hidden = !!n; $('gwPlay').hidden = !n || gwEnded; $('gwEnd').hidden = !n || !gwEnded;
+  if (!n) {
+    $('gwTitle').textContent = 'New game'; $('gwSheet').hidden = true; $('gwBall').closest('label').hidden = true;
+    $('gwWhoSel').innerHTML = '<option value="">— pick —</option>' + Object.keys(getAll()).sort().map(k => `<option>${escH(k)}</option>`).join('');
+    return;
+  }
+  gameUI(); // draws the deck for this ball, the score sheet and the Strike/Spare labels
+  $('gwSheet').hidden = false; $('gwSheet').innerHTML = $('gameSheet').innerHTML;
+  const g = openGame(p), nb = g ? BL.nextBall(g.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS };
+  // ball chip: arsenal balls + the ball on screen
+  const ars = (p.arsenal || []).slice().reverse(), onScreen = last.state.ball.name;
+  const opts = [{ id: '', name: onScreen }, ...ars.filter(r => r.ball.name !== onScreen).map(r => ({ id: r.id, name: r.ball.name }))];
+  const cur = g ? (gwFrameBall || g.ball) : (opts.find(o => o.id === $('gameBall').value) || opts[0]).name;
+  if (g && !opts.some(o => o.name === cur)) opts.push({ id: '', name: cur });
+  $('gwBall').innerHTML = opts.map(o => `<option value="${escH(o.name)}" data-id="${o.id}">${escH(o.name)}</option>`).join('');
+  $('gwBall').value = cur; $('gwBall').closest('label').hidden = gwEnded;
+  if (gwEnded) return gwEndRender(p);
+  $('gwTitle').textContent = `Frame ${nb.frame + 1} · ball ${nb.ball + 1}`;
+  $('gwHint').textContent = nb.standing.length < 10 ? 'Tap the pins still standing, or Spare' : 'Tap the pins left standing, or Strike';
+  $('gwStrike').textContent = $('gStrike').textContent; $('gwNext').textContent = $('gNext').textContent;
+  $('gwUndo').disabled = !g;
+  $('gwLine').hidden = !cloud.can('shotlog') || nb.standing.length < 10; // a line is logged on first balls only (Pro)
+}
+$('gwWhoGo').addEventListener('click', () => {
+  const pick = $('gwWhoSel').value, name = $('gwWhoName').value.trim();
+  if (pick) { $('bSaved').value = pick; $('bSaved').dispatchEvent(new Event('change')); }
+  else if (name) { $('bName').value = name; if (!saveBowler(name)) return; }
+  else { $('gwWhoName').focus(); return; }
+  gwRender();
+});
+$('gwBall').addEventListener('change', e => {
+  const o = e.target.selectedOptions[0], g = openGame(getAll()[curBowler()]);
+  if (!g) $('gameBall').value = o.dataset.id; // the game's ball (newGame reads it)
+  else gwFrameBall = o.value === g.ball ? '' : o.value; // from this frame on
+});
+function gwBall(standing) {
+  const n = curBowler(), p0 = getAll()[n], g0 = openGame(p0), nb = g0 ? BL.nextBall(g0.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS };
+  const fresh = nb.standing.length === 10, pinType = $('pinType').value || null, before = JSON.stringify(p0?.games || []);
+  const keep = !$('gwLine').open && ['calLay', 'calArrows'].map(id => [id, $(id).value]); // a closed Add line logs no line
+  if (keep) keep.forEach(([id]) => { $(id).value = ''; });
+  if (!$('frameBall').querySelector(`option[value="${CSS.escape(gwFrameBall)}"]`)) $('frameBall').append(new Option(gwFrameBall, gwFrameBall));
+  $('frameBall').value = gwFrameBall;
+  gameBall(standing);
+  if (keep) keep.forEach(([id, v]) => { $(id).value = v; });
+  const p = getAll()[n], g = p?.games?.at(-1);
+  if (!g || JSON.stringify(p.games) === before) return gwRender(); // gameBall refused it (its message is in calInfo)
+  gwTipAt = null; $('gwMoves').innerHTML = ''; $('gwTipLine').textContent = '';
+  if (fresh && standing.length && cloud.can('coach')) {
+    const hand = $('hand').value, rd = leaveRead(standing, hand, pinType), moves = gwMovesOf(leaveMove(rd, hand, last?.state.lane));
+    $('gwTipLine').innerHTML = `<b>${escH(rd.label)}</b>${moves.length ? ' · tap the move you make:' : ''}`;
+    $('gwMoves').innerHTML = moves.map((m, i) => `<button class="btn sm" type="button" data-i="${i}" aria-pressed="false">${escH(m.text)}</button>`).join('');
+    gwTipAt = { gameId: g.id, frame: nb.frame, moves };
+  }
+  $('gwTip').hidden = $('coachBox').hidden; $('gwTipMore').open = !cloud.can('coach');
+  if (!BL.nextBall(g.frames)) { gwEnded = true; $('gwEndCoach').append($('coachBox')); }
+  gwRender();
+}
+$('gwStrike').addEventListener('click', () => gwBall([]));
+$('gwNext').addEventListener('click', () => { if (deckAllow && !shotPins.size) { $('calInfo').textContent = 'Tap the pins still standing, or press Spare.'; return; } gwBall([...shotPins]); });
+$('gwUndo').addEventListener('click', () => { $('gUndo').click(); $('gwTip').hidden = true; gwRender(); });
+/* the moves inside the app's own tip text: "2 and 1 left (feet 2, eyes 1)", "½ board right with your feet", a ball change.
+   shortcut: reads the words leaveMove writes; if that wording changes, update these patterns. */
+function gwMovesOf(html) {
+  const t = html.replace(/<[^>]+>/g, ''), out = [], seen = new Set(), add = m => { if (!seen.has(m.text)) { seen.add(m.text); out.push(m); } };
+  for (const [, f, e, d] of t.matchAll(/(\d+) and (\d+) (left|right) \(feet/g)) add({ feet: +f, eyes: +e, dir: d, text: `${f} and ${e} ${d}` });
+  for (const [, d] of t.matchAll(/½ board (left|right) with your feet/g)) add({ feet: 0.5, eyes: 0, dir: d, text: `½ board ${d} (feet)` });
+  if (/stronger ball/i.test(t)) add({ ball: 'stronger', text: 'Stronger ball' });
+  if (/weaker ball/i.test(t)) add({ ball: 'weaker', text: 'Weaker ball' });
+  return out;
+}
+$('gwMoves').addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b || !gwTipAt) return;
+  const m = gwTipAt.moves[+b.dataset.i], on = b.getAttribute('aria-pressed') !== 'true';
+  const all = getAll(), g = all[curBowler()]?.games?.find(x => x.id === gwTipAt.gameId), fr = g?.frames[gwTipAt.frame]; if (!fr) return;
+  const prev = fr.move; fr.move = on ? { ...m } : undefined; store.set(BKEY, all);
+  $('gwMoves').querySelectorAll('[data-i]').forEach(x => x.setAttribute('aria-pressed', x === b && on));
+  // the line boxes follow the move (board numbers rise toward the inside: left for a righty, right for a lefty)
+  const shift = (mv, sgn) => { if (!mv || mv.ball) return; const inn = $('hand').value === 'L' ? 'right' : 'left', k = (mv.dir === inn ? 1 : -1) * sgn;
+    for (const [id, by] of [['calLay', mv.feet], ['calArrows', mv.eyes]]) { const v = parseFloat($(id).value || $(id).placeholder); if (isFinite(v) && by) $(id).value = v + k * by; } };
+  shift(prev, -1); shift(fr.move, 1);
+  if (on && m.ball) { $('gwBall').focus(); $('gwBall').showPicker?.(); }
+});
+function gwEndRender(p) {
+  const g = p.games.at(-1), s = BL.gameStats([g]);
+  $('gwTitle').textContent = 'Game over';
+  $('gwScore').textContent = `Score ${BL.gameScore(g.frames)}`;
+  $('gwSum').textContent = `${s.strikes} strike${s.strikes === 1 ? '' : 's'} · spares ${s.spares} of ${s.spareTries}`;
+  const mv = g.frames.map((f, i) => f.move ? `<li>Frame ${i + 1}: ${escH(f.move.text)}</li>` : '').join('');
+  $('gwEndMoves').innerHTML = mv ? `<h3 style="margin:10px 0 4px;font-size:14px">Moves made</h3><ul style="margin:0">${mv}</ul>` : '';
+}
 /* spare system: stand board and target arrow from the Spares card. Key pin = the front pin; a leave across the lane
    stands halfway between its outside pins' boards. Corner pins: a straight spare ball. */
 function spareTip(pins) {
@@ -6420,12 +6601,26 @@ const shopSync = () => { const was = document.body.classList.contains('is-shop')
 shopSync(); cloud.onChange(shopSync); route();
 $('arsTabs').querySelector(`[data-at="${localStorage.getItem('xing.arsTab')}"]`)?.click();
 
-const startBall = (DB_BALLS.find(b => b.brand === 'Hammer' && b.name === 'Zero Mercy Pearl') || DB_BALLS[0] || BALL_PRESETS[0]).id;
-fillBallSelect(startBall); loadBall(startBall); fillBowlers(); renderArsenal(); calibUI();
+/* A refresh brings back the working setup (bowler, ball + weight, pattern, Layout A) saved on this device by saveSetup;
+   the Hammer Zero Mercy Pearl is only the first-visit default. */
+const setup = (() => { try { return JSON.parse(localStorage.getItem('xing.setup')) || {}; } catch { return {}; } })();
+const startBall = allBalls().some(b => b.id === setup.ball) ? setup.ball : (DB_BALLS.find(b => b.brand === 'Hammer' && b.name === 'Zero Mercy Pearl') || DB_BALLS[0] || BALL_PRESETS[0]).id;
+fillBallSelect(startBall); loadBall(startBall);
+if (setup.wt && [...$('ballWt').options].some(o => o.value === String(setup.wt))) { $('ballWt').value = setup.wt; applyWeight(); }
+fillBowlers(); renderArsenal(); calibUI();
+if (setup.bowler && getAll()[setup.bowler]) { $('bSaved').value = setup.bowler; $('bSaved').dispatchEvent(new Event('change')); }
+if ([...$('patPreset').options].some(o => o.value === setup.pat)) {
+  $('patPreset').value = setup.pat; $('patPreset').dispatchEvent(new Event('change'));
+  if (setup.pat === 'custom') { $('patLen').value = setup.len; $('patVol').value = setup.vol; $('patShape').value = setup.shape; patternUI(); }
+}
+if (setup.cond) $('patCond').value = setup.cond;
 let m = store.get('layoutlab.mode', 'simple'); if (m === 'driller') m = 'advanced'; // "Driller" mode was renamed Advanced
 if (m === 'advanced' && !cloud.can('advanced')) m = 'simple'; document.body.dataset.mode = m; [...$('modeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.mode === m));
 syncSysInputs('A'); syncSysInputs('B');
 applyRec();
+if (setup.A) { setRawLayout('A', setup.A); compute(); }
+setupReady = true; saveSetup();
+if (localStorage.getItem('xing.logMode') === 'game') $('logMode').querySelector('[data-lm=game]').click(); else gameUI();
 </script>
 </body>
 </html>
