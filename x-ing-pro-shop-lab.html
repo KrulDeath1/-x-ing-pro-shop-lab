@@ -4443,7 +4443,10 @@ function saveBowler(n) {
   return true;
 }
 $('bSave').addEventListener('click', () => { const n = $('bName').value.trim(); if (!n) { $('bName').focus(); return; } saveBowler(n); });
-$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { if (p[f] != null) $(f).value = p[f]; }); delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ if (p.axisSrc == null) $('axisSrc').value = p.tilt || p.rotation ? 'photo' : 'guess'; axisSrcUI(); setFit(p.fit); applyRec(); renderArsenal(); });
+$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { if (p[f] != null) $(f).value = p[f]; }); delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ if (p.axisSrc == null) $('axisSrc').value = p.tilt || p.rotation ? 'photo' : 'guess'; axisSrcUI(); setFit(p.fit); applyRec(); renderArsenal();
+  // picking a bowler loads the top ball of their arsenal list (the newest), with its layout; a refresh keeps the saved ball instead
+  if (!restoringSetup && p.arsenal?.length) loadRecord(p.arsenal.at(-1)); });
+var restoringSetup = false;
 $('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; const all = getAll(); delete all[n]; store.set(BKEY, all); fillBowlers(); renderArsenal(); });
 
 /* ---------- Shop: customer list ----------
@@ -6608,7 +6611,7 @@ const startBall = allBalls().some(b => b.id === setup.ball) ? setup.ball : (DB_B
 fillBallSelect(startBall); loadBall(startBall);
 if (setup.wt && [...$('ballWt').options].some(o => o.value === String(setup.wt))) { $('ballWt').value = setup.wt; applyWeight(); }
 fillBowlers(); renderArsenal(); calibUI();
-if (setup.bowler && getAll()[setup.bowler]) { $('bSaved').value = setup.bowler; $('bSaved').dispatchEvent(new Event('change')); }
+if (setup.bowler && getAll()[setup.bowler]) { restoringSetup = true; $('bSaved').value = setup.bowler; $('bSaved').dispatchEvent(new Event('change')); restoringSetup = false; }
 if ([...$('patPreset').options].some(o => o.value === setup.pat)) {
   $('patPreset').value = setup.pat; $('patPreset').dispatchEvent(new Event('change'));
   if (setup.pat === 'custom') { $('patLen').value = setup.len; $('patVol').value = setup.vol; $('patShape').value = setup.shape; patternUI(); }
