@@ -6,7 +6,7 @@ import fs from 'node:fs';
 // the functions live inline in the page: pull their source out by name
 const h = fs.readFileSync(new URL('../x-ing-pro-shop-lab.html', import.meta.url), 'utf8');
 const grab = n => { const i = h.indexOf(`function ${n}(`); let d = 0; for (let k = h.indexOf('{', i); ; k++) { if (h[k] === '{') d++; else if (h[k] === '}' && !--d) return h.slice(i, k + 1); } };
-const { leaveRead, leaveMove } = new Function(['pinsTouch', 'leaveInfo', 'leaveRead', 'leaveMove'].map(grab).join('\n') + '; return { leaveRead, leaveMove };')();
+const { leaveRead, leaveMove, moveCheck } = new Function(['pinsTouch', 'leaveInfo', 'leaveRead', 'leaveMove', 'moveCheck'].map(grab).join('\n') + '; return { leaveRead, leaveMove, moveCheck };')();
 const read = (pins, type = null, hand = 'R') => { const r = leaveRead(pins, hand, type); return [r.cls, r.hit]; };
 
 it('10 pins are light hits; only a sure pocket hit is a bad break', () => {
@@ -89,4 +89,23 @@ it('high, nose and Brooklyn hits keep a single tip: speed, tilt, loft or a weake
   assert.match(leaveMove(hi, 'R', { shape: 'sport' }), /2 and 2 left \(feet 2, eyes 2\)/);
   assert.match(leaveMove(leaveRead([4], 'R'), 'R'), /stay put/);
   assert.match(leaveMove(leaveRead([9], 'R', 'pocket'), 'R'), /stay put/);
+});
+it('the likely cause of a light hit goes first: carry down early in a session, roll out later', () => {
+  const ten = leaveRead([10], 'R', 'ringing'), first = m => m.indexOf('carry down') < m.indexOf('roll out') ? 'cd' : 'ro';
+  assert.equal(first(leaveMove(ten, 'R', { shape: 'house' }, 'early')), 'cd');
+  assert.equal(first(leaveMove(ten, 'R', { shape: 'house' }, 'late')), 'ro');
+  assert.match(leaveMove(ten, 'R', { shape: 'house' }, 'late'), /roll out, the likely one/);
+  assert.equal(first(leaveMove(ten, 'R', { shape: 'house' })), 'cd');
+});
+it('a weak (rolled out) hit gets a big move in and a stronger ball', () => {
+  assert.match(leaveMove(leaveRead([2, 4, 5, 8], 'R'), 'R', { shape: 'house' }), /5 and 5 left \(feet 5, eyes 5\) or 5 and 3 left.*stronger ball/);
+});
+it('two line moves, or a move that flipped the miss, means change balls', () => {
+  const fr = (balls, move) => ({ balls, ...(move ? { move } : {}) }), L = { feet: 1, eyes: 1, dir: 'right' };
+  const g = frames => ({ frames: [...frames, fr([[10]])] }), rd = leaveRead([10], 'R', null);
+  assert.equal(moveCheck(g([fr([[10]], L)]), 'R', rd), '');
+  assert.equal(moveCheck(g([fr([[10]], L), fr([[7]], L)]), 'R', rd), 'two');
+  assert.equal(moveCheck(g([fr([[4, 6]], L)]), 'R', rd), 'flip');
+  assert.equal(moveCheck(g([fr([[10]], L), fr([[10]], { ball: 'stronger' }), fr([[10]], L)]), 'R', rd), ''); // counts again after a ball change
+  assert.equal(moveCheck(g([fr([[10]], L), fr([[7]], L)]), 'R', leaveRead([9], 'R', 'pocket')), ''); // pocket hit: no move needed
 });

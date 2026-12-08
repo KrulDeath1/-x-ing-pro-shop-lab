@@ -5595,7 +5595,9 @@ function leaveRead(pins, hand, pinType) {
 // When the ball hooks too soon, the stay-in-place tools (speed, tilt, loft, a weaker ball) come before a move in.
 // Sport patterns get parallel moves (feet and eyes the same) to keep the angle; moving out on one runs into more oil,
 // so carry down there is fixed with the ball and release instead.
-function leaveMove(rd, hand, lane) {
+// when = 'early' (first game today) or 'late' (third game on): carry down is the usual cause early in a session,
+// roll out later once traffic has worn the track, so the likely one goes first.
+function leaveMove(rd, hand, lane, when) {
   const inn = hand === 'L' ? 'right' : 'left', out = hand === 'L' ? 'left' : 'right';
   const off = rd.hit == null ? 0 : Math.abs(rd.hit - 17.5), sport = lane?.shape === 'sport';
   const mv = (f, e, d) => `${f} and ${e} ${d} (feet ${f}, eyes ${e})`;
@@ -5608,9 +5610,9 @@ function leaveMove(rd, hand, lane) {
     const up = sport ? `Move ${vl ? mv(5, 5, inn) : touch ? mv(1, 1, inn) : mv(2, 2, inn)}.`
       : vl ? `Make a big move: ${mv(5, 5, inn)} or ${mv(5, 3, inn)}.`
       : touch ? `Move ${mv(1, 1, inn)}.` : `Move ${mv(2, 1, inn)} or ${mv(3, 2, inn)}.`;
-    return `<span class="mv">• <b>Ball skidding long, hooking late</b> (carry down, usually early on): ${down}</span>`
-      + `<span class="mv">• <b>Ball hooking early and dying</b> (roll out, usually later as the lanes break down): ${up} Go to a stronger ball if it keeps dying.</span>`
-      + `<span class="mv">If two moves don’t fix it, change balls.</span>`;
+    const cd = `<span class="mv">• <b>Ball skidding long, hooking late</b> (carry down, ${when === 'early' ? 'the likely one this early in the session' : 'usually early on'}): ${down}</span>`;
+    const ro = `<span class="mv">• <b>Ball hooking early and dying</b> (roll out, ${when === 'late' ? 'the likely one this far into the session' : 'usually later as the lanes break down'}): ${up} Go to a stronger ball if it keeps dying.</span>`;
+    return (when === 'late' ? ro + cd : cd + ro) + `<span class="mv">If two moves don’t fix it, change balls.</span>`;
   }
   const hiMove = n => sport ? mv(n, n, inn) : n === 1 ? `${mv(1, 1, inn)} or ${mv(2, 1, inn)}` : `${mv(2, 1, inn)} or ${mv(3, 2, inn)}`;
   const first = 'more speed (start about a foot farther back), more tilt or loft, or a weaker ball or shinier surface';
@@ -5620,7 +5622,8 @@ function leaveMove(rd, hand, lane) {
     pocket: 'Pocket hit, bad break: stay put and repeat the shot. If you’re not sure it was the pocket, treat it as light.',
     high: `High: first try ${first}; otherwise move ${hiMove(2)}.`,
     brooklyn: `Way high: first try ${first}; otherwise move ${sport ? mv(3, 3, inn) : `${mv(3, 2, inn)} or ${mv(4, 2, inn)}`}.`,
-    weak: `Weak hit (ball deflecting): not a line problem — it needs more entry angle: a stronger surface or ball, or move ${inn} and open the angle.`,
+    // buckets, 5-8, 2-4-5-8: the ball rolled out where the track is worn; small tools rarely fix it
+    weak: `Weak hit (ball rolled out and deflected): usually the track you’re on has worn out. Make a big move ${inn} to fresh oil: ${sport ? mv(5, 5, inn) : `${mv(5, 5, inn)} or ${mv(5, 3, inn)}`}, and go to a stronger ball. Speed or hand tweaks rarely fix this one.`,
     spare: '',
   })[rd.cls] || '';
 }
@@ -6090,8 +6093,8 @@ function gwBall(standing) {
   if (!g || JSON.stringify(p.games) === before) return gwRender(); // gameBall refused it (its message is in calInfo)
   gwTipAt = null; $('gwMoves').innerHTML = ''; $('gwTipLine').textContent = '';
   if (fresh && standing.length && cloud.can('coach')) {
-    const hand = $('hand').value, rd = leaveRead(standing, hand, pinType), moves = gwMovesOf(leaveMove(rd, hand, last?.state.lane));
-    $('gwTipLine').innerHTML = `<b>${escH(rd.label)}</b>${moves.length ? ' · tap the move you make:' : ''}`;
+    const hand = $('hand').value, rd = leaveRead(standing, hand, pinType), moves = gwMovesOf(leaveMove(rd, hand, last?.state.lane, sessionWhen(p, g))), mc = moveCheck(g, hand, rd);
+    $('gwTipLine').innerHTML = `<b>${escH(rd.label)}</b>${mc ? ` · <b>${mc === 'flip' ? 'your last move swung it past the pocket: change balls' : 'two moves and still missing: change balls'}</b>` : ''}${moves.length ? ' · tap the move you make:' : ''}`;
     $('gwMoves').innerHTML = moves.map((m, i) => `<button class="btn sm" type="button" data-i="${i}" aria-pressed="false">${escH(m.text)}</button>`).join('');
     gwTipAt = { gameId: g.id, frame: nb.frame, moves };
   }
@@ -6218,8 +6221,10 @@ function spareTip(pins) {
   const rows = spareData(), row = p => rows.find(r => r.pins.split(' or ').map(Number).includes(p));
   const ps = [...pins].map(Number).sort((a, b) => a - b), split = leaveInfo(ps).kind === 'split' || leaveInfo(ps).kind === 'washout';
   const use = split ? [ps[0]] : ps, st = use.map(p => row(p).stand), stand = spRound((Math.min(...st) + Math.max(...st)) / 2), arrow = row(ps[0]).arrow;
-  const corner = ps.length <= 2 && ps.some(p => p === 7 || p === 10);
-  return `stand on <b>${stand}</b>, eyes on the ${arrow}${arrow === 2 ? 'nd' : arrow === 3 ? 'rd' : 'th'} arrow${corner ? ', straight with your spare ball' : ''}${split ? ' (a split: make the front pin and take the count)' : ''}.`;
+  // straight at every spare, except the "sleeper" (2-8 righty, 3-9 lefty), where a hook drives the front pin into the back one
+  const sleeper = ps.join('-') === ($('hand').value === 'L' ? '3-9' : '2-8'), wash = leaveInfo(ps).kind === 'washout' || ['2-8', '3-9'].includes(ps.join('-')); // a pin hidden behind another: the front pin takes it out, so not a "take the count" split
+  const how = sleeper ? ', with your strike ball: a hook carries the back pin better here' : wash && leaveInfo(ps).kind === 'washout' ? ', straight with your spare ball (a straight ball slides the head pin across to the back pin better than a hook)' : ', straight with your spare ball';
+  return `stand on <b>${stand}</b>, eyes on the ${arrow}${arrow === 2 ? 'nd' : arrow === 3 ? 'rd' : 'th'} arrow${how}${split && !wash ? ' (a split: make the front pin and take the count)' : ''}.`;
 }
 const leaveName = key => leaveInfo(leaveOf(key)).name;
 // a stronger or weaker ball from this bowler's bag than the one in play
@@ -6229,10 +6234,22 @@ function bagSwap(p, g, stronger) {
   const opts = (p.arsenal || []).filter(r => r.ball.cover !== 'plastic').map(r => ({ r, s: ballStrength(r.ball) })).filter(x => stronger ? x.s > s0 + 0.1 : x.s < s0 - 0.1).sort((a, b) => Math.abs(a.s - s0) - Math.abs(b.s - s0));
   return opts.length ? ` From your bag: the ${escH(opts[0].r.ball.name)} is ${stronger ? 'stronger' : 'weaker'}.` : '';
 }
+// how far into today's session this game is: first game = early (carry down likely), third on = late (roll out likely)
+function sessionWhen(p, g) { const k = (p.games || []).filter(x => x.date === g.date).length; return k <= 1 ? 'early' : k >= 3 ? 'late' : null; }
+/* "give it two moves, then change balls": counts the line moves saved on this game's earlier frames since the last ball
+   change. A move that flipped the miss (light to high or back) also means a ball change. Returns 'two', 'flip' or ''. */
+function moveCheck(g, hand, rd) {
+  const side = r => ({ high: 1, brooklyn: 1, light: -1, vlight: -1 })[r.cls] || 0, now = side(rd);
+  if (!now) return '';
+  const prev = g.frames.slice(0, -1), lastBall = prev.findLastIndex(f => f.move?.ball), moved = prev.slice(lastBall + 1).filter(f => f.move && !f.move.ball);
+  if (!moved.length) return '';
+  const lm = moved.at(-1), was = lm.balls?.[0]?.length ? side(leaveRead(lm.balls[0], hand, lm.types?.[0])) : 0;
+  return was && was !== now ? 'flip' : moved.length >= 2 ? 'two' : '';
+}
 function trendTips(p, g) {
   const hand = $('hand').value;
   return BL.leaveTrends(p.games).slice(0, 2).map(t => {
-    const rd = leaveRead(leaveOf(t.leave), hand, null), mv = leaveMove(rd, hand, last?.state.lane), swap = rd.cls === 'light' || rd.cls === 'vlight' ? bagSwap(p, g, true) : rd.cls === 'high' || rd.cls === 'brooklyn' ? bagSwap(p, g, false) : '';
+    const rd = leaveRead(leaveOf(t.leave), hand, null), mv = leaveMove(rd, hand, last?.state.lane, sessionWhen(p, g)), swap = rd.cls === 'light' || rd.cls === 'vlight' ? bagSwap(p, g, true) : rd.cls === 'high' || rd.cls === 'brooklyn' ? bagSwap(p, g, false) : '';
     return `<p class="trend"><b>${escH(leaveName(t.leave))} in ${t.count} of your last ${t.of} games.</b> ${mv}${swap}${rd.cls === 'weak' ? ' A pro shop can add surface or an earlier layout for more entry angle.' : ' If it keeps up, ask your pro shop about the surface or layout.'}</p>`;
   }).join('');
 }
@@ -6241,8 +6258,9 @@ function coach(p, g, x) {
   if (!cloud.can('coach')) { box.innerHTML = `<p>Coach tips, leave details and game stats are part of Pro. <button class="btn sm locked" type="button" data-upsell="coach" data-badge="Pro">See plans</button></p>`; return; }
   const hand = $('hand').value, out = [];
   if (x.fresh) {
-    const rd = leaveRead(x.standing, hand, x.pinType);
-    out.push(x.standing.length ? `<p><b>${escH(rd.label)}</b>${hitHint(rd)}. ${leaveMove(rd, hand, last?.state.lane)}</p>${x.done ? '' : `<p>Spare: ${spareTip(x.standing)}</p>`}` : '<p><b>Strike.</b> Repeat it.</p>');
+    const rd = leaveRead(x.standing, hand, x.pinType), mc = x.standing.length ? moveCheck(g, hand, rd) : '';
+    if (mc) out.push(`<p><b>${mc === 'flip' ? 'Your last move swung it from one side of the pocket to the other: don’t chase it back, change balls.' : 'That’s two moves this game and it’s still missing: change balls.'}</b>${bagSwap(p, g, rd.cls === 'light' || rd.cls === 'vlight')}</p>`);
+    out.push(x.standing.length ? `<p><b>${escH(rd.label)}</b>${hitHint(rd)}. ${leaveMove(rd, hand, last?.state.lane, sessionWhen(p, g))}</p>${x.done ? '' : `<p>Spare: ${spareTip(x.standing)}</p>`}` : '<p><b>Strike.</b> Repeat it.</p>');
   } else {
     const key = x.before.join('-'), tries = p.games.flatMap(BL.spareTries).filter(t => t.leave === key), made = tries.filter(t => t.made).length;
     out.push(x.spareMiss ? `<p><b>Missed:</b> ${escH(leaveInfo(x.standing).name)} still standing. Next time ${spareTip(x.before)} Check your laydown and drift in the Spares card if you miss the same way twice.</p>` : '<p><b>Spare.</b></p>');
