@@ -451,6 +451,20 @@ table.ars td.care input { width: 4.2em; }
 table.ars td.care label { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-2); margin-bottom: 3px; }
 .care-due { color: var(--bad, #c0392b); font-weight: 700; }
 .shotwrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+/* lane line view: tall lane beside the sliders; sideways and full width on a phone and in the game wizard */
+.lv { display: flex; gap: 12px; align-items: flex-start; }
+.lv > svg { width: 110px; height: 380px; flex: none; touch-action: none; user-select: none; }
+.lv-ctl { flex: 1; min-width: 0; }
+.lv-ctl .row { flex-wrap: wrap !important; }
+.lv-ctl label.f { flex: 1 1 110px !important; }
+.lv-ctl input[type=range] { width: 100%; margin: 2px 0; accent-color: var(--accent); }
+.lv-ctl input[type=range].unset { opacity: .45; }
+.lv-key { margin: 0 0 4px; } .lv-key i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin: 0 3px 0 8px; }
+.lv-dot { cursor: grab; }
+@media (max-width: 600px) { .lv { flex-direction: column; } .lv > svg { width: 100%; height: auto; } }
+.gw .lv { flex-direction: column; } .gw .lv > svg { width: 100%; height: auto; }
+.gsheet .gf.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+.pg-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding: 5px 0; font-size: 13px; }
 .pindeck { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 10px 12px; background: var(--panel-2); border-radius: 12px; }
 .pindeck .prow { display: flex; gap: 8px; }
 .pindeck button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: transparent; color: var(--ink-2); font: 600 13px var(--font-ui); cursor: pointer; }
@@ -460,7 +474,8 @@ table.ars td.care label { display: flex; gap: 4px; align-items: center; font-siz
 .pindeck button.left { border-color: #c43c2c; border-style: dashed; color: var(--ink); }
 .pindeck button:disabled { opacity: .25; cursor: default; }
 #logBox[data-lm="game"] .shot-only, #logBox:not([data-lm="game"]) .game-only { display: none !important; }
-#logBox[data-lm="game"] .shotwrap { display: none; }
+/* Game mode logs in the wizard; the card keeps only the lane line view (tap a frame to see its line) */
+#logBox[data-lm="game"] .shotwrap > :first-child, #logBox[data-lm="game"] .shotwrap > :nth-child(2) > :not(#lvBox) { display: none !important; }
 /* game wizard: full screen, one ball at a time */
 dialog.gw[open] { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; overflow-y: auto; }
 .gw-top { display: flex; align-items: center; gap: 10px; }
@@ -915,6 +930,10 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
             <div><div id="pinDeck" class="pindeck" aria-label="Tap the pins left standing"></div><p class="hint" style="text-align:center;margin:4px 0 0">Tap the pins left standing</p>
               <label class="f hidden" id="pinTypeBox" style="margin-top:6px"><span id="pinTypeLbl">That pin was</span><select id="pinType"></select></label></div>
             <div style="flex:1;min-width:200px">
+              <div class="lv" id="lvBox">
+              <svg id="lv" role="img" aria-label="Top view of the lane: your line, what you saw, and earlier shots"></svg>
+              <div class="lv-ctl">
+              <p class="hint lv-key" id="lvKey"></p>
               <div class="row" style="flex-wrap:nowrap">
                 <label class="f" style="flex:1"><span>Laydown</span><input id="calLay" type="number" step="1"></label>
                 <label class="f" style="flex:1"><span>Target arrows</span><input id="calArrows" type="number" step="0.5"></label>
@@ -934,6 +953,10 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
                 <label class="f" style="flex:1"><span>tilt °</span><input id="trkTilt" type="number" step="1"></label>
                 <label class="f" style="flex:1"><span>rotation °</span><input id="trkRot" type="number" step="1"></label>
               </div>
+              <p class="hint" id="lvRead" aria-live="polite" hidden></p>
+              <p class="hint" id="lvInfo" aria-live="polite"></p>
+              </div>
+              </div>
               <label class="tog" style="margin-top:6px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="calBad" style="width:auto"> Bad release <span class="hint" style="margin:0">(way off speed or hand position: logged, lane not changed)</span></label>
               <div class="ctl" style="margin-top:6px">
                 <button class="btn primary sm shot-only" id="shotStrike" type="button">Strike ✕</button>
@@ -943,6 +966,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
                 <button class="btn sm game-only" id="gUndo" type="button">Undo</button>
                 <button class="btn sm" id="shotClear" type="button">Clear pins</button>
                 <button class="btn sm adv" id="calReset" type="button" title="Back to the physics defaults for this pattern">Reset lane</button>
+                <span class="hint adv" style="margin:0">Editing a past game never changes the lane.</span>
               </div>
               <p class="hint" id="calInfo" style="margin:6px 0 0"></p>
               <div class="coach game-only" id="coachBox" aria-live="polite" hidden></div>
@@ -953,6 +977,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       <p id="shotLast" style="margin:0 0 8px"></p>
       <div class="ctl" style="margin-bottom:6px"><button class="btn sm" id="shotClearLog" type="button">Clear log</button></div>
       <div id="gameStats" style="margin-top:10px"></div>
+      <div id="pastGames" style="margin-top:10px"></div>
       <div class="adv" id="shotSummary" style="margin-top:10px"></div>
       <div class="adv" style="overflow-x:auto"><table class="ars" id="shotTable"></table></div>
       <p class="hint">Each shot is saved with the bowler, ball, Layout A and pattern. “App expected” is what the app predicted for that line <i>before</i> the shot retuned the lane, so it shows how good the prediction really was.</p>
@@ -1085,7 +1110,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
   <section id="gwPlay" hidden>
     <p class="gw-hint" id="gwHint"></p>
     <div id="gwDeck"></div>
-    <div class="gw-acts"><button class="btn primary" type="button" id="gwStrike">Strike ✕</button><button class="btn" type="button" id="gwNext">Next ball</button><button class="btn" type="button" id="gwUndo">Undo</button></div>
+    <div class="gw-acts"><button class="btn primary" type="button" id="gwStrike">Strike ✕</button><button class="btn" type="button" id="gwNext">Next ball</button><button class="btn" type="button" id="gwUndo">Undo</button><button class="btn" type="button" id="gwSave" hidden>Save frame</button></div>
     <div id="gwInfo"></div>
     <div class="coach" id="gwTip" hidden><p id="gwTipLine"></p><div class="gw-moves" id="gwMoves"></div><details id="gwTipMore"><summary>More</summary><div id="gwCoachSlot"></div></details></div>
     <details id="gwLine"><summary>Add line</summary><div id="gwLineBody"></div>
@@ -3384,7 +3409,7 @@ function compute() {
   if (state.compare) { res.B = analyze({ ...state, ball: ballB }, 'B', rec); res.B.ball = ballB; }
   writeComputed('A', res.A.L, res.A.geo, state.ball); if (res.B) writeComputed('B', res.B.L, res.B.geo, ballB);
   last = { state, rec, res };
-  saveSetup();
+  saveSetup(); lvDraw(true);
 
   renderRead(state, rec, res);
   renderLayout(state, res);
@@ -5638,6 +5663,7 @@ function screenLine() {
 function shotLineUI() {
   const ln = screenLine(); if (!ln) return;
   $('calLay').placeholder = ln.lay; $('calArrows').placeholder = isFinite(ln.arr) ? ln.arr : '';
+  lvDraw(true);
 }
 // the board the ball really crossed at the arrows: target +/- the miss. Board numbers rise toward the left for a righty
 // and toward the right for a lefty.
@@ -5649,6 +5675,137 @@ function shotPredict(state, lay, arr) {
   const r = calibShot(state, lay, arr)(state.lane.calib, state.lane.calibOil), st = r.st, im = st.impact;
   return { hit: st.hit, call: pocketCall(st.hit).call, verdict: impactVerdict(im), strike: im && !im.miss ? strikeChance(im.board, st.entry, im.weight) : 0, bpBoard: st.bpBoard, bpFt: st.bpFt, entry: st.entry, calib: state.lane.calib, calibOil: state.lane.calibOil };
 }
+/* ---------- lane line view (2026-12-07): a top view of the lane in Shots & games ----------
+   Laydown + arrows (less the miss) set the line, and the physics draws it on the lane as tuned now. Breakpoint and hit
+   at pins (Advanced) are what the bowler saw: a second, dashed line; logging the shot tunes the lane toward them.
+   Sliders and drag handles write the same number boxes logShot reads, so a blank box still means "the line on screen".
+   Faint: the Auto line (Pro) and earlier shots on this pattern. A line moved by the app (coach move, Auto reset after a
+   logged shot, a tapped frame) slides over and leaves the old one faint. */
+const LV_IN = { calLay: [1, 39, 1], calArrows: [1, 39, 0.5], calMiss: [0, 5, 0.5], calBoard: [1, 39, 0.5], calFt: [20, 60, 1], calHit: [5, 30, 0.5] };
+const lvNum = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : null; };
+let lvCache = null, lvGhost = null, lvCur = null, lvOld = null, lvAnim = 0, lvReq = 0, lvWantAnim = false, lvDrag = null;
+for (const [id, [mn, mx, st]] of Object.entries(LV_IN)) {
+  const num = $(id), r = document.createElement('input');
+  Object.assign(r, { type: 'range', min: mn, max: mx, step: st, id: id + 'R' });
+  num.setAttribute('aria-label', num.closest('label').querySelector('span').textContent + ' (number)');
+  num.before(r);
+  r.addEventListener('input', () => { num.value = r.value; lvDraw(); });
+  num.addEventListener('input', () => lvDraw());
+}
+$('calMissDir').addEventListener('change', () => lvDraw());
+matchMedia('(max-width: 600px)').addEventListener('change', () => lvDraw());
+// lane geometry: tall (foul line at the bottom), or sideways (foul line on the left) on a phone and in the game wizard
+function lvGeom() {
+  const svg = $('lv'), side = matchMedia('(max-width: 600px)').matches || !!svg.closest('dialog'), hand = $('hand').value;
+  const W = side ? 600 : 110, H = side ? 130 : 380, a0 = side ? 14 : H - 12, a1 = side ? W - 6 : 8, c0 = side ? 8 : 10, cw = side ? H - 16 : W - 20;
+  const along = ft => a0 + (a1 - a0) * ft / 64;
+  const P = (b, ft) => side ? [along(ft), boardX(b, c0, cw, hand)] : [boardX(b, c0, cw, hand), along(ft)];
+  const inv = (x, y) => { const u = side ? x : y, v = side ? y : x, t = (v - c0) / cw * 39.5; return { ft: (u - a0) / (a1 - a0) * 64, b: hand === 'L' ? t : 39.5 - t }; };
+  return { side, W, H, P, inv };
+}
+function lvLine() {
+  const ln = screenLine() || {}, lay = lvNum('calLay') ?? ln.lay, target = lvNum('calArrows') ?? ln.arr, miss = Math.abs(lvNum('calMiss') || 0);
+  return { lay, target, miss, arr: actualArrows(target, miss, $('calMissDir').value, $('hand').value) };
+}
+// the ball's board at every foot 0..60
+const lvSamples = pts => { const out = []; let b = pts[0].b; for (let ft = 0; ft <= 60; ft++) { const p = interpAtY(pts, ft); if (p) b = p.b; out.push(b); } return out; };
+function lvSim(lay, arr) {
+  const k = `${lay}|${arr}`;
+  if (lvCache?.last === last && lvCache.k === k) return lvCache.v;
+  const s = last.state, r = calibShot(s, lay, arr)(s.lane.calib, s.lane.calibOil), v = { st: r.st, bs: lvSamples(r.run.pts) };
+  lvCache = { last, k, v }; return v;
+}
+// a line through what was seen: straight to the arrows, curving out to the breakpoint, then back to the pins
+function lvCurve(P, lay, arr, bpB, bpF, hit) {
+  const aF = arrowFt(arr), pt = (b, f) => P(b, f).map(v => v.toFixed(1)).join(',');
+  let cF = arr !== lay ? (bpB - lay) * aF / (arr - lay) : NaN, cB = bpB;   // where the launch line reaches the breakpoint board
+  if (!(cF > aF && cF < bpF)) { cF = (aF + bpF) / 2; cB = lay + (arr - lay) * cF / aF; }
+  return `M${pt(lay, 0)} L${pt(arr, aF)} Q${pt(cB, cF)} ${pt(bpB, bpF)} Q${pt(bpB, (bpF + 60) / 2)} ${pt(hit, 60)}`;
+}
+// full = run the physics now; otherwise a line the bowler is dragging is shifted from the last one and simulated once
+// they pause (one simulation takes a few hundred ms). Off screen, the view waits until it scrolls into sight.
+let lvFull = false, lvSettle = 0, lvSeen = false, lvStale = false;
+function lvDraw(anim = false, full = false) { lvWantAnim = lvWantAnim || anim; lvFull = lvFull || full; if (!anim) lvOld = null; if (!lvReq) lvReq = requestAnimationFrame(lvRender); }
+new IntersectionObserver(es => { lvSeen = es.some(e => e.isIntersecting); if (lvSeen && lvStale) lvDraw(false, true); }).observe($('lv'));
+function lvRender() {
+  const anim = lvWantAnim, full = lvFull; lvReq = 0; lvWantAnim = false; lvFull = false;
+  if (!last) return;
+  if (!lvSeen) { lvStale = true; return; } lvStale = false;
+  const ln = lvLine(); if (!isFinite(ln.lay) || !isFinite(ln.target)) return;
+  const g = lvGeom();
+  if (!full && !anim && lvCur?.last === last && !(lvCache?.last === last && lvCache.k === `${ln.lay}|${ln.arr}`)) {
+    const dL = ln.lay - lvCur.lay, dA = ln.arr - lvCur.arr, aF = arrowFt(ln.arr);
+    lvPaint(g, ln, lvCur.st, lvCur.bs.map((b, ft) => b + dL + (dA - dL) * ft / aF));
+    clearTimeout(lvSettle); lvSettle = setTimeout(() => lvDraw(false, true), 250); return;
+  }
+  const sim = lvSim(ln.lay, ln.arr), st = sim.st;
+  // a blank box's slider sits at the line on screen (or the app's prediction), dimmed
+  const dflt = { calLay: ln.lay, calArrows: ln.target, calMiss: 0, calBoard: st.bpBoard, calFt: st.bpFt, calHit: st.hit };
+  for (const id in LV_IN) { const r = $(id + 'R'), v = lvNum(id), d = v ?? dflt[id]; r.classList.toggle('unset', v == null); if (isFinite(d)) r.value = d; }
+  const key = `${ln.lay}|${ln.arr}`, from = anim && lvCur && lvCur.key !== key ? lvCur.bs : null;
+  if (from) lvOld = from;
+  lvCur = { key, bs: sim.bs, st, lay: ln.lay, arr: ln.arr, last }; cancelAnimationFrame(lvAnim);
+  if (!from) return lvPaint(g, ln, st, sim.bs);
+  const t0 = performance.now(), step = t => { const u = Math.min(1, (t - t0) / 450), e = u * (2 - u);
+    lvPaint(g, ln, st, sim.bs.map((b, i) => from[i] + (b - from[i]) * e)); if (u < 1) lvAnim = requestAnimationFrame(step); };
+  lvAnim = requestAnimationFrame(step);
+}
+function lvPaint(g, ln, st, bs) {
+  const { P, W, H } = g, s = last.state, lane = s.lane, adv = !simpleMode(), out = [];
+  const pt = (b, f) => P(b, f).map(v => v.toFixed(1)).join(','), path = arr => 'M' + arr.map((b, ft) => pt(b, ft)).join(' L');
+  const rect = (b0, b1, f0, f1, at) => { const [x0, y0] = P(b0, f0), [x1, y1] = P(b1, f1);
+    return `<rect x="${Math.min(x0, x1).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${Math.abs(x1 - x0).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}" ${at}/>`; };
+  out.push(rect(0, 39.5, 0, 64, 'fill="#d8b78a"'), rect(0, 39.5, 0, Math.min(lane.eff || lane.len, 64), 'fill="rgba(60,130,225,.3)"'), rect(0, 39.5, 0, 0.5, 'fill="#7a2e1d"'));
+  for (const b of [5, 10, 15, 20, 25, 30, 35]) { const f = arrowFt(b); out.push(`<polygon points="${pt(b, f)} ${pt(b - 0.9, f - 1.5)} ${pt(b + 0.9, f - 1.5)}" fill="#7a2e1d"/>`); }
+  for (const [x, y] of PIN_SPOTS.slice(1)) { const [cx, cy] = P(20 - x / PIN_BOARD_IN, 60 + y / 12); out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.6" fill="#fff" stroke="#555" stroke-width=".8"/>`); }
+  { const [cx, cy] = P(17.5, 60); out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="none" stroke="#ffd23f" stroke-width="1.5"/>`); }
+  // miss band at the arrows: from the target board to the board the ball really crossed
+  if (ln.miss) { const f = arrowFt(ln.target); out.push(rect(Math.min(ln.target, ln.arr), Math.max(ln.target, ln.arr), f - 0.8, f + 0.8, 'fill="rgba(239,159,39,.55)"')); }
+  // earlier shots on this pattern: what was seen (or else predicted), colored by the leave
+  const n = curBowler(), shots = ((n && getAll()[n]?.shots) || []).filter(r => r.calibKey === lane.calibKey && !r.bad).slice(-8);
+  for (const r of shots) {
+    const bpB = r.bp ?? r.pred?.bpBoard, bpF = r.ft ?? r.pred?.bpFt, hit = r.hit ?? r.read?.hit ?? r.pred?.hit, kind = leaveInfo(r.leave).kind;
+    if (![r.lay, r.arr, bpB, bpF, hit].every(isFinite)) continue;
+    out.push(`<path d="${lvCurve(P, r.lay, r.arr, bpB, bpF, hit)}" fill="none" stroke="${kind === 'x' ? '#2e9e6b' : kind === 'split' || kind === 'washout' ? '#d33' : '#e0a020'}" stroke-width="1.5" opacity=".45"/>`);
+  }
+  const auto = lane.auto && cloud.can('autoline') && last.res.A.run;
+  if (auto) { if (lvGhost?.last !== last) lvGhost = { last, bs: lvSamples(last.res.A.run.pts) }; out.push(`<path d="${path(lvGhost.bs)}" fill="none" stroke="#8a929c" stroke-width="2" stroke-dasharray="2 4"/>`); }
+  if (lvOld) out.push(`<path d="${path(lvOld)}" fill="none" style="stroke:var(--a)" stroke-width="2" opacity=".3"/>`);
+  out.push(`<path d="${path(bs)}" fill="none" style="stroke:var(--a)" stroke-width="3"/>`);
+  if (isFinite(st.bpBoard)) { const [cx, cy] = P(st.bpBoard, st.bpFt); out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3" style="fill:var(--a)"/>`); }
+  const sb = lvNum('calBoard'), sf = lvNum('calFt'), sh = lvNum('calHit'), saw = adv && (sb != null || sh != null);
+  const seen = { b: sb ?? st.bpBoard, f: sf ?? st.bpFt, h: sh ?? st.hit };
+  if (saw && [seen.b, seen.f, seen.h].every(isFinite)) out.push(`<path d="${lvCurve(P, ln.lay, ln.arr, seen.b, seen.f, seen.h)}" fill="none" stroke="#e0703f" stroke-width="2.5" stroke-dasharray="7 4"/>`);
+  // drag handles
+  const dot = (k, b, f, color, label) => { if (!isFinite(b) || !isFinite(f)) return; const [cx, cy] = P(b, f);
+    out.push(`<circle class="lv-dot" data-k="${k}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" style="fill:var(--panel,#fff);stroke:${color}" stroke-width="2.5"><title>${label}</title></circle>`); };
+  dot('lay', ln.lay, 0.8, 'var(--a)', 'Laydown: drag across the lane'); dot('arr', ln.target, arrowFt(ln.target), 'var(--a)', 'Target arrows: drag across the lane');
+  if (adv) { dot('bp', seen.b, seen.f, '#e0703f', 'Breakpoint you saw: drag anywhere'); dot('hit', seen.h, 60, '#e0703f', 'Hit at pins: drag across the lane'); }
+  const svg = $('lv'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out.join('');
+  $('lvKey').innerHTML = `<i style="background:var(--a)"></i>Your line${adv ? '<i style="background:#e0703f"></i>What you saw' : ''}${auto ? '<i style="background:#8a929c"></i>Auto line' : ''}${shots.length ? '<i style="background:#2e9e6b"></i>Earlier shots' : ''}`;
+  lvReadout(adv, st, sb, sf, sh);
+}
+// Pro: what the marks say about the lane, before the shot is logged
+function lvReadout(adv, st, sb, sf, sh) {
+  const show = adv && cloud.can('shotlog') && (sb != null || sh != null); $('lvRead').hidden = !show; if (!show) return;
+  const parts = [], f1 = v => Math.abs(v).toFixed(1).replace(/\.0$/, ''), bd = v => `${f1(v)} board${Math.abs(v) === 1 ? '' : 's'}`;
+  let more = 0; // > 0: the ball hooked more than the app expects
+  if (sb != null && isFinite(st.bpBoard) && Math.abs(sb - st.bpBoard) >= 0.5) parts.push(`broke ${bd(sb - st.bpBoard)} farther ${sb > st.bpBoard ? 'in' : 'out'}`);
+  if (sf != null && isFinite(st.bpFt) && Math.abs(sf - st.bpFt) >= 1) { parts.push(`${f1(sf - st.bpFt)} ft ${sf < st.bpFt ? 'sooner' : 'later'}`); more += sf < st.bpFt ? 1 : -1; }
+  if (sh != null && isFinite(st.hit) && Math.abs(sh - st.hit) >= 0.5) { parts.push(`hit ${bd(sh - st.hit)} ${sh > st.hit ? 'high' : 'light'}`); more += sh > st.hit ? 1 : -1; }
+  $('lvRead').textContent = !parts.length ? 'What you saw matches the app’s line.'
+    : `Compared with the app’s line, the ball ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0]}.${more > 0 ? 'The lane hooks more than the app thinks right now. ' : more < 0 ? 'The lane hooks less than the app thinks right now. ' : ' '}Logging this shot moves the lane a third of the way toward it.`;
+}
+$('lv').addEventListener('pointerdown', e => { const k = e.target.dataset?.k; if (!k) return; lvDrag = k; $('lv').setPointerCapture(e.pointerId); e.preventDefault(); });
+$('lv').addEventListener('pointermove', e => {
+  if (!lvDrag) return; const m = $('lv').getScreenCTM(); if (!m) return;
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()), { b, ft } = lvGeom().inv(p.x, p.y);
+  const set = (id, v) => { const [mn, mx, s] = LV_IN[id]; $(id).value = clamp(Math.round(v / s) * s, mn, mx); };
+  if (lvDrag === 'lay') set('calLay', b); else if (lvDrag === 'arr') set('calArrows', b); else if (lvDrag === 'hit') set('calHit', b);
+  else { set('calBoard', b); set('calFt', ft); }
+  lvDraw();
+});
+for (const ev of ['pointerup', 'pointercancel']) $('lv').addEventListener(ev, () => { lvDrag = null; });
 /* G: a shot with release-tracker numbers is simulated (prediction and lane tuning) at that shot's real speed, revs,
    tilt and rotation, so the lane tunes to what the ball really did rather than to the bowler's averages. */
 function axisSrcUI() { $('trkRow').classList.toggle('hidden', $('axisSrc').value !== 'tracker'); }
@@ -5691,6 +5848,8 @@ function logShot(strike) {
   const all = getAll(); all[n].shots = [...(all[n].shots || []), rec]; store.set(BKEY, all);
   shotPins.clear(); renderDeck(); pinTypeUI(); $('pinType').value = '';
   for (const id of ['calMiss', 'calBoard', 'calFt', 'calHit', 'trkMph', 'trkRpm', 'trkTilt', 'trkRot']) $(id).value = ''; $('calBad').checked = false;
+  // Auto line on: the line goes back to the new Auto line (blank boxes follow the screen line) once the lane retunes
+  if (state.lane.auto) { $('calLay').value = ''; $('calArrows').value = ''; }
   renderShots();
   const what = `${rec.read.label}${hitHint(rec.read)} on ${lineTxt(rec)}.`, move = leaveMove(rec.read, state.b.hand, state.lane);
   if (rec.bad) { $('calInfo').innerHTML = `${what} Bad release — lane not changed.`; return; }
@@ -5769,10 +5928,7 @@ function gameUI() {
   $('frameBall').innerHTML = '<option value="">Same ball</option>' + ars.map(r => `<option>${escH(r.ball.name)}</option>`).join('') + (last ? `<option>${escH(last.state.ball.name)}</option>` : '');
   $('frameBall').value = [...$('frameBall').options].some(o => o.value === fb) ? fb : '';
   const nb = g ? BL.nextBall(g.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS }, spare = nb.standing.length < 10;
-  const tot = shown ? BL.scoreFrames(shown.frames) : [];
-  $('gameSheet').innerHTML = Array.from({ length: 10 }, (_, i) => { const fr = shown?.frames[i], mk = fr ? BL.marks(fr) : [], lv = fr && fr.balls[0]?.length ? leaveInfo(fr.balls[0]).name : '';
-    return `<div class="gf${g && i === nb.frame ? ' cur' : ''}" role="cell"><div class="gn">${i + 1}</div><div class="gm">${Array.from({ length: i === 9 ? 3 : 2 }, (_, k) => `<span>${mk[k] || ''}</span>`).join('')}</div>
-      <div class="gt">${tot[i] ?? ''}</div><div class="gl" title="${escH(lv)}">${escH(lv)}</div></div>`; }).join('');
+  $('gameSheet').innerHTML = sheetHTML(shown, g ? nb.frame : -1);
   $('gameHint').textContent = !n ? 'Save the bowler first.' : g ? `Frame ${nb.frame + 1}, ball ${nb.ball + 1}${spare ? ': tap the pins still standing, or Spare' : ': tap the pins left, or Strike'}` : shown ? `Last game: ${BL.gameScore(shown.frames)}. Tap pins or Strike to start a new one.` : 'Tap the pins left after the first ball, or Strike.';
   deckAllow = spare ? new Set(nb.standing) : null;
   $('gStrike').textContent = spare ? 'Spare /' : 'Strike ✕'; $('gNext').textContent = spare ? 'Missed' : 'Next ball';
@@ -5780,6 +5936,29 @@ function gameUI() {
   $('gwOpen').textContent = g ? `Resume game · frame ${nb.frame + 1}` : 'Start game';
   renderDeck(); pinTypeUI(); if (!cloud.can('coach')) $('pinTypeBox').classList.add('hidden'); // leave details are Pro
 }
+// score sheet for one game; cur = the frame to highlight. Frames with a saved line can be tapped to show it on the lane.
+function sheetHTML(game, cur) {
+  const tot = game ? BL.scoreFrames(game.frames) : [];
+  return Array.from({ length: 10 }, (_, i) => { const fr = game?.frames[i], mk = fr ? BL.marks(fr) : [], lv = fr && fr.balls[0]?.length ? leaveInfo(fr.balls[0]).name : '';
+    return `<div class="gf${i === cur ? ' cur' : ''}" role="cell" data-i="${i}"${fr ? ' style="cursor:pointer"' : ''}><div class="gn">${i + 1}</div><div class="gm">${Array.from({ length: i === 9 ? 3 : 2 }, (_, k) => `<span>${mk[k] || ''}</span>`).join('')}</div>
+      <div class="gt">${tot[i] ?? ''}</div><div class="gl" title="${escH(lv)}">${escH(lv)}</div></div>`; }).join('');
+}
+// put a saved frame line in the boxes; the lane slides to it
+function loadLine(l) {
+  $('calLay').value = l ? l.lay : ''; $('calArrows').value = l ? l.target : ''; $('calMiss').value = l?.miss || ''; if (l?.dir) $('calMissDir').value = l.dir;
+  lvDraw(true);
+}
+// tap a frame: its leave and the line used then (in the edit wizard: pick the frame to fix)
+function frameTap(e) {
+  const c = e.target.closest('.gf[data-i]'); if (!c) return;
+  const i = +c.dataset.i; if (gwEdit) return gwEditPick(i);
+  const p = getAll()[curBowler()], g = openGame(p) || p?.games?.at(-1), fr = g?.frames[i]; if (!fr) return;
+  document.querySelectorAll('.gsheet .gf.sel').forEach(x => x.classList.remove('sel')); document.querySelectorAll(`.gsheet .gf[data-i="${i}"]`).forEach(x => x.classList.add('sel'));
+  const lv = fr.balls[0]?.length ? leaveInfo(fr.balls[0]).name : 'strike';
+  if (fr.line) { loadLine(fr.line); if ($('gw').open && !$('gwLine').hidden) $('gwLine').open = true; }
+  $('lvInfo').textContent = `Frame ${i + 1}: ${lv}${fr.line ? ` · line ${fr.line.lay} → ${fr.line.target}${fr.line.miss ? ` (missed ${fr.line.miss} ${fr.line.dir})` : ''}` : ' · no line saved for this frame'}.`;
+}
+$('gameSheet').addEventListener('click', frameTap); $('gwSheet').addEventListener('click', frameTap);
 function newGame() {
   const st = last.state, id = $('gameBall').value, r = (getAll()[curBowler()]?.arsenal || []).find(x => x.id === id);
   return { id: Date.now().toString(36), date: SW.isoDay(), pattern: st.lane.pat ? st.lane.pat.n : 'generic', calibKey: st.lane.calibKey,
@@ -5791,14 +5970,18 @@ function gameBall(standing) {
   if (getAll()[n] ? !canEditBowler(n) : !saveBowler(n)) return;
   const p0 = getAll()[n], g0 = openGame(p0), nb = g0 ? BL.nextBall(g0.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS };
   const fresh = nb.standing.length === 10, spareMiss = !fresh && standing.length, pinType = $('pinType').value || null;
-  // a first ball with a typed line is also a shot record (Pro): it reads the leave and tunes the lane like a single shot
-  if (fresh && cloud.can('shotlog') && ($('calLay').value.trim() || $('calArrows').value.trim())) logShot(!standing.length);
+  // a first ball with a typed line is also a shot record (Pro): it reads the leave and tunes the lane like a single shot.
+  // The line is kept on the frame for everyone (tap the frame to see it again); read it before logShot resets the boxes.
+  const typed = fresh && ($('calLay').value.trim() || $('calArrows').value.trim());
+  const line = typed ? { lay: +($('calLay').value || $('calLay').placeholder), target: +($('calArrows').value || $('calArrows').placeholder), miss: Math.abs(+$('calMiss').value || 0), dir: $('calMissDir').value } : null;
+  if (typed && cloud.can('shotlog')) logShot(!standing.length);
   const all = getAll(), p = all[n]; p.games = p.games || [];
   let g = openGame(p); if (!g) { g = newGame(); p.games.push(g); }
   if (!BL.addBall(g.frames, standing)) { $('calInfo').textContent = 'Those pins weren’t standing.'; return; }
   const fr = g.frames[nb.frame];
   if ($('frameBall').value && $('frameBall').value !== g.ball) fr.ball = $('frameBall').value;
   if (fresh && standing.length && pinType) fr.types = { ...fr.types, [nb.ball]: pinType };
+  if (line && [line.lay, line.target].every(isFinite)) fr.line = line;
   const done = !BL.nextBall(g.frames);
   if (done && g.ballId) { const r = (p.arsenal || []).find(x => x.id === g.ballId); if (r) r.ball.games = (+r.ball.games || 0) + 1; } // ball care count
   store.set(BKEY, all);
@@ -5824,9 +6007,10 @@ $('gNew').addEventListener('click', () => {
    Add line (laydown, arrows, miss) only counts while it is open. After a leave (Pro) the app's suggested moves are
    buttons: tapping one saves it on that frame and shifts the line boxes by those boards. */
 let gwFrameBall = '', gwEnded = false, gwTipAt = null; // gwTipAt: { gameId, frame } the move buttons belong to
-const GW_MOVED = () => [$('pinDeck'), $('pinTypeBox'), $('calInfo'), $('calLay').closest('.row'), $('calMiss').closest('.row'),
+let gwEdit = null; // a past game open for fixing: { gameId, frame, balls (re-entered), ballSel, saved (line boxes to put back) }
+const GW_MOVED = () => [$('lvBox'), $('lvInfo'), $('pinDeck'), $('pinTypeBox'), $('calInfo'), $('calLay').closest('.row'), $('calMiss').closest('.row'),
   $('calBoard').closest('.row'), $('trkRow'), $('calBad').closest('label'), $('coachBox')];
-const GW_HOME = { pinDeck: 'gwDeck', pinTypeBox: 'gwDeck', calInfo: 'gwInfo', coachBox: 'gwCoachSlot', trkRow: 'gwMoreBody' };
+const GW_HOME = { lvBox: 'gwLineBody', lvInfo: 'gwInfo', pinDeck: 'gwDeck', pinTypeBox: 'gwDeck', calInfo: 'gwInfo', coachBox: 'gwCoachSlot', trkRow: 'gwMoreBody' };
 let gwMarks = [];
 function gwMoveIn() {
   gwMarks = GW_MOVED().map(el => { const m = document.createComment('gw'); el.before(m); return [m, el]; });
@@ -5836,15 +6020,21 @@ function gwMoveOut() { for (const [m, el] of gwMarks) { m.before(el); m.remove()
 function gwOpen() {
   if (!last) return;
   gwEnded = false; gwTipAt = null; gwFrameBall = ''; $('gwTip').hidden = true; $('coachBox').hidden = true; $('calInfo').textContent = '';
-  gwMoveIn(); $('gw').showModal(); gwRender();
+  gwMoveIn(); $('gw').showModal(); gwRender(); lvDraw();
 }
 $('gwOpen').addEventListener('click', gwOpen);
-$('gw').addEventListener('close', () => { gwMoveOut(); shotPins.clear(); gameUI(); });
+$('gw').addEventListener('close', () => {
+  gwMoveOut(); shotPins.clear();
+  if (gwEdit) { gwEdit.saved.forEach(([id, v]) => { $(id).value = v; }); gwEdit = null; $('gwSave').hidden = true; $('calInfo').textContent = ''; renderShots(); }
+  gameUI(); lvDraw();
+});
 $('gwClose').addEventListener('click', () => $('gw').close());
 $('gwDone').addEventListener('click', () => $('gw').close());
 $('gwAgain').addEventListener('click', () => { gwEnded = false; gwTipAt = null; gwFrameBall = ''; $('gwTip').hidden = true; $('coachBox').hidden = true; $('gwCoachSlot').append($('coachBox')); gwRender(); });
 function gwRender() {
   const n = curBowler(), p = getAll()[n];
+  if (gwEdit && p) return gwEditRender(p);
+  for (const id of ['gwDeck', 'gwStrike', 'gwNext', 'gwUndo']) $(id).hidden = false; $('gwSave').hidden = true;
   $('gwWho').hidden = !!n; $('gwPlay').hidden = !n || gwEnded; $('gwEnd').hidden = !n || !gwEnded;
   if (!n) {
     $('gwTitle').textContent = 'New game'; $('gwSheet').hidden = true; $('gwBall').closest('label').hidden = true;
@@ -5866,7 +6056,9 @@ function gwRender() {
   $('gwHint').textContent = nb.standing.length < 10 ? 'Tap the pins still standing, or Spare' : 'Tap the pins left standing, or Strike';
   $('gwStrike').textContent = $('gStrike').textContent; $('gwNext').textContent = $('gNext').textContent;
   $('gwUndo').disabled = !g;
-  $('gwLine').hidden = !cloud.can('shotlog') || nb.standing.length < 10; // a line is logged on first balls only (Pro)
+  // a line goes with first balls (saved on the frame; Pro also logs it and tunes the lane). On a spare ball it shows the
+  // line for the next frame, so a coach move can be seen sliding it over.
+  $('gwLine').hidden = false; $('gwLine').querySelector('summary').textContent = nb.standing.length < 10 ? 'Line for your next first ball' : 'Add line';
 }
 $('gwWhoGo').addEventListener('click', () => {
   const pick = $('gwWhoSel').value, name = $('gwWhoName').value.trim();
@@ -5876,11 +6068,15 @@ $('gwWhoGo').addEventListener('click', () => {
   gwRender();
 });
 $('gwBall').addEventListener('change', e => {
+  if (gwEdit) { gwEdit.ballSel = e.target.value; return; } // editing: saved with the frame
   const o = e.target.selectedOptions[0], g = openGame(getAll()[curBowler()]);
   if (!g) $('gameBall').value = o.dataset.id; // the game's ball (newGame reads it)
   else gwFrameBall = o.value === g.ball ? '' : o.value; // from this frame on
 });
 function gwBall(standing) {
+  if (gwEdit) return gwEditBall(standing);
+  // Add line open = this ball's line: a blank box takes the line on screen
+  if ($('gwLine').open && !deckAllow) for (const id of ['calLay', 'calArrows']) if (!$(id).value.trim()) $(id).value = $(id).placeholder;
   const n = curBowler(), p0 = getAll()[n], g0 = openGame(p0), nb = g0 ? BL.nextBall(g0.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS };
   const fresh = nb.standing.length === 10, pinType = $('pinType').value || null, before = JSON.stringify(p0?.games || []);
   const keep = !$('gwLine').open && ['calLay', 'calArrows'].map(id => [id, $(id).value]); // a closed Add line logs no line
@@ -5904,7 +6100,7 @@ function gwBall(standing) {
 }
 $('gwStrike').addEventListener('click', () => gwBall([]));
 $('gwNext').addEventListener('click', () => { if (deckAllow && !shotPins.size) { $('calInfo').textContent = 'Tap the pins still standing, or press Spare.'; return; } gwBall([...shotPins]); });
-$('gwUndo').addEventListener('click', () => { $('gUndo').click(); $('gwTip').hidden = true; gwRender(); });
+$('gwUndo').addEventListener('click', () => { if (gwEdit) { gwEdit.balls.pop(); shotPins.clear(); return gwRender(); } $('gUndo').click(); $('gwTip').hidden = true; gwRender(); });
 /* the moves inside the app's own tip text: "2 and 1 left (feet 2, eyes 1)", "½ board right with your feet", a ball change.
    shortcut: reads the words leaveMove writes; if that wording changes, update these patterns. */
 function gwMovesOf(html) {
@@ -5924,7 +6120,7 @@ $('gwMoves').addEventListener('click', e => {
   // the line boxes follow the move (board numbers rise toward the inside: left for a righty, right for a lefty)
   const shift = (mv, sgn) => { if (!mv || mv.ball) return; const inn = $('hand').value === 'L' ? 'right' : 'left', k = (mv.dir === inn ? 1 : -1) * sgn;
     for (const [id, by] of [['calLay', mv.feet], ['calArrows', mv.eyes]]) { const v = parseFloat($(id).value || $(id).placeholder); if (isFinite(v) && by) $(id).value = v + k * by; } };
-  shift(prev, -1); shift(fr.move, 1);
+  if (!gwEdit) { shift(prev, -1); shift(fr.move, 1); lvDraw(true); } // editing an old frame only records the move
   if (on && m.ball) { $('gwBall').focus(); $('gwBall').showPicker?.(); }
 });
 function gwEndRender(p) {
@@ -5935,6 +6131,86 @@ function gwEndRender(p) {
   const mv = g.frames.map((f, i) => f.move ? `<li>Frame ${i + 1}: ${escH(f.move.text)}</li>` : '').join('');
   $('gwEndMoves').innerHTML = mv ? `<h3 style="margin:10px 0 4px;font-size:14px">Moves made</h3><ul style="margin:0">${mv}</ul>` : '';
 }
+/* ---------- editing a past game (2026-12-07) ----------
+   Past games (Log & stats) open in the wizard in Edit mode: tap a frame, re-enter its pins (the score follows), or
+   change its ball, line or move made, then Save frame. Edits change scores and stats only: they never log a shot or
+   retune the lane. */
+function gwEditOpen(id) {
+  const n = curBowler(); if (!last || $('gw').open || !canEditBowler(n)) return;
+  gwEdit = { gameId: id, frame: null, balls: [], ballSel: '', saved: ['calLay', 'calArrows', 'calMiss', 'calMissDir'].map(k => [k, $(k).value]) };
+  gwEnded = false; gwTipAt = null; $('gwTip').hidden = true; $('coachBox').hidden = true; $('calInfo').textContent = ''; $('lvInfo').textContent = '';
+  gwMoveIn(); $('gw').showModal(); gwRender(); lvDraw();
+}
+function gwEditPick(i) {
+  const g = getAll()[curBowler()]?.games?.find(x => x.id === gwEdit.gameId), fr = g?.frames[i]; if (!fr) return;
+  Object.assign(gwEdit, { frame: i, balls: [], ballSel: fr.ball || g.ball }); shotPins.clear(); $('calInfo').textContent = '';
+  loadLine(fr.line); $('gwLine').open = !!fr.line;
+  gwRender();
+}
+function gwEditRender(p) {
+  const g = p.games?.find(x => x.id === gwEdit.gameId); if (!g) return $('gw').close();
+  const i = gwEdit.frame, fr = i == null ? null : g.frames[i], k = gwEdit.balls.length, pick = !fr;
+  $('gwWho').hidden = true; $('gwEnd').hidden = true; $('gwPlay').hidden = false;
+  $('gwTitle').textContent = `Edit game · ${g.date} · ${BL.gameScore(g.frames)}`;
+  $('gwSheet').hidden = false; $('gwSheet').innerHTML = sheetHTML(g, pick ? -1 : i);
+  for (const id of ['gwDeck', 'gwLine', 'gwStrike', 'gwNext', 'gwUndo', 'gwSave']) $(id).hidden = pick;
+  $('gwBall').closest('label').hidden = pick; $('gwTip').hidden = true; gwTipAt = null;
+  if (pick) { $('gwHint').textContent = 'Tap a frame to fix it. Edits change the score and stats, never the lane.'; return; }
+  const standing = k ? BL.before({ balls: gwEdit.balls }, k) : BL.ALL_PINS, spare = standing.length < 10;
+  deckAllow = spare ? new Set(standing) : null; renderDeck(); pinTypeUI();
+  const lv = fr.balls[0]?.length ? ` (${leaveInfo(fr.balls[0]).name})` : '';
+  $('gwHint').textContent = k ? `Frame ${i + 1}, ball ${k + 1}: tap the pins still standing, or Spare` : `Frame ${i + 1} is ${BL.marks(fr).join(' ')}${lv}. Re-enter its pins, or change the ball, line or move and Save frame.`;
+  $('gwStrike').textContent = spare ? 'Spare /' : 'Strike ✕'; $('gwNext').textContent = spare ? 'Missed' : 'Next ball'; $('gwUndo').disabled = !k;
+  const names = [...new Set([g.ball, gwEdit.ballSel, ...(p.arsenal || []).map(r => r.ball.name), last.state.ball.name].filter(Boolean))];
+  $('gwBall').innerHTML = names.map(x => `<option value="${escH(x)}">${escH(x)}</option>`).join(''); $('gwBall').value = gwEdit.ballSel;
+  // the move made after this frame's leave (Pro): tap to change it
+  const hand = $('hand').value, first = fr.balls[0] || [];
+  if (first.length && cloud.can('coach')) {
+    const rd = leaveRead(first, hand, fr.types?.[0]), moves = gwMovesOf(leaveMove(rd, hand, last.state.lane));
+    if (moves.length) {
+      $('gwTipLine').innerHTML = `<b>${escH(rd.label)}</b> · the move you made:`;
+      $('gwMoves').innerHTML = moves.map((m, j) => `<button class="btn sm" type="button" data-i="${j}" aria-pressed="${fr.move?.text === m.text}">${escH(m.text)}</button>`).join('');
+      gwTipAt = { gameId: g.id, frame: i, moves }; $('gwTip').hidden = false;
+    }
+  }
+}
+function gwEditBall(standing) {
+  const i = gwEdit.frame; if (i == null) return;
+  const k = gwEdit.balls.length, before = k ? BL.before({ balls: gwEdit.balls }, k) : BL.ALL_PINS, st = [...new Set(standing.map(Number))].sort((a, b) => a - b);
+  if (!st.every(p => before.includes(p))) { $('calInfo').textContent = 'Those pins weren’t standing.'; return; }
+  gwEdit.balls.push(st); shotPins.clear();
+  if (BL.frameDone({ balls: gwEdit.balls }, i)) return gwEditSave();
+  gwRender();
+}
+function gwEditSave() {
+  const all = getAll(), g = all[curBowler()]?.games?.find(x => x.id === gwEdit.gameId), i = gwEdit.frame, fr = g?.frames[i], b = gwEdit.balls; if (!fr) return;
+  if (b.length && !BL.frameDone({ balls: b }, i)) { $('calInfo').textContent = 'Finish the frame first, or Undo.'; return; }
+  if (b.length) { fr.balls = b; delete fr.types; if (!b[0].length) delete fr.move; }
+  if (gwEdit.ballSel && gwEdit.ballSel !== g.ball) fr.ball = gwEdit.ballSel; else delete fr.ball;
+  if ($('gwLine').open) {
+    const l = { lay: +($('calLay').value || $('calLay').placeholder), target: +($('calArrows').value || $('calArrows').placeholder), miss: Math.abs(+$('calMiss').value || 0), dir: $('calMissDir').value };
+    if ([l.lay, l.target].every(isFinite)) fr.line = l;
+  }
+  store.set(BKEY, all);
+  Object.assign(gwEdit, { frame: null, balls: [] }); renderShots(); gwRender();
+  $('calInfo').textContent = `Frame ${i + 1} saved · score ${BL.gameScore(g.frames)}. The lane is unchanged.`;
+}
+$('gwSave').addEventListener('click', gwEditSave);
+function renderPastGames(p) {
+  const done = (p?.games || []).filter(g => !BL.nextBall(g.frames));
+  // shortcut: lists the newest 10 games only; add paging if bowlers keep long histories in one browser
+  $('pastGames').innerHTML = done.length ? '<h3 style="margin:0 0 4px;font-size:13px">Past games</h3>' + done.slice(-10).reverse().map(g =>
+    `<div class="pg-row"><span>${escH(g.date)} · <b>${BL.gameScore(g.frames)}</b> · ${escH(g.ball)} · ${escH(g.pattern)}</span><span class="row" style="flex-wrap:nowrap"><button class="btn sm" type="button" data-edit="${escH(g.id)}">Edit</button><button class="btn sm" type="button" data-del="${escH(g.id)}">Delete</button></span></div>`).join('') : '';
+}
+$('pastGames').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'); if (ed) return gwEditOpen(ed.dataset.edit); if (!del) return;
+  const n = curBowler(); if (!canEditBowler(n)) return;
+  const all = getAll(), p = all[n], g = p?.games?.find(x => x.id === del.dataset.del); if (!g) return;
+  if (!confirm(`Delete the ${g.date} game (${BL.gameScore(g.frames)})? This can’t be undone.`)) return;
+  p.games = p.games.filter(x => x !== g);
+  const r = g.ballId && (p.arsenal || []).find(x => x.id === g.ballId); if (r) r.ball.games = Math.max(0, (+r.ball.games || 0) - 1); // no longer counts toward the ball's service
+  store.set(BKEY, all); renderShots(); renderArsenal();
+});
 /* spare system: stand board and target arrow from the Spares card. Key pin = the front pin; a leave across the lane
    stands halfway between its outside pins' boards. Corner pins: a straight spare ball. */
 function spareTip(pins) {
@@ -5990,7 +6266,7 @@ function renderGameStats(p) {
 }
 function renderShots() {
   const n = curBowler(), shots = (n && getAll()[n]?.shots) || [];
-  gameUI(); renderGameStats(n && getAll()[n]);
+  gameUI(); renderGameStats(n && getAll()[n]); renderPastGames(n && getAll()[n]);
   $('shotWho').textContent = n ? `— ${n}` : '— (save a bowler to start logging)';
   shotLineUI();
   const key = last ? last.state.lane.calibKey : null, here = shots.filter(s => s.calibKey === key);
@@ -6061,7 +6337,7 @@ function calibShot(state, lay, arrows) {
     const c = { ...cfg, fr: makeFriction({ ...state.lane, calib: kb, calibOil: ko }, ball, L, spec) }, alpha = alphaThrough(c, arrows);
     const run = simulate(c, alpha), st = motionStats(run, alpha), im = pocketImpact(run, +ball.weight || 15);
     st.hit = im && !im.miss ? im.board : st.pins; st.impact = im;
-    return { kb, ko, st };
+    return { kb, ko, st, run };
   };
 }
 /* Fit the lane knobs to one shot. Targets (any may be missing): breakpoint board, breakpoint distance, pin hit.
