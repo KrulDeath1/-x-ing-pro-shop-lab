@@ -478,6 +478,7 @@ table.ars td.care label { display: flex; gap: 4px; align-items: center; font-siz
 #logBox[data-lm="game"] .shotwrap > :first-child, #logBox[data-lm="game"] .shotwrap > :nth-child(2) > :not(#lvBox) { display: none !important; }
 /* game wizard: full screen, one ball at a time */
 dialog.gw[open] { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; overflow-y: auto; }
+dialog.gw[open] > * { flex-shrink: 0; } /* long content (the lane view) scrolls; it must not squash the score sheet */
 .gw-top { display: flex; align-items: center; gap: 10px; }
 .gw-top b { flex: 1; text-align: center; font-size: 16px; }
 .gw-chip { display: flex; align-items: center; gap: 4px; }
