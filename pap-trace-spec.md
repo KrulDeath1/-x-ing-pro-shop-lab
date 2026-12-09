@@ -21,6 +21,13 @@ Decided in a grilling session. Nothing built yet.
 - ± now leaves out one of 6 stretches of the ring (single points understate it for a drawn ring).
 - Not built: in-app camera with level (only if photos keep coming out crooked).
 
+## v3 (2026-12-09, third grilling, after retest 2: 5 5/8×7/8, 5 1/2×3/4, 5 1/2×7/8 — all short over, low up)
+- Holes snap to the **cut** (insert / thumb sleeve edge against the coverstock), not the dark inside, so side lighting can't pull the center. Falls back to the opening (no insert), then the tapped dot.
+- Phone to ball, Auto, in this order: the lens (the photo's Exif 35 mm focal length, or this phone's calibration) → the fit card's cut sizes → its spans → 3 ft.
+- When the distance didn't come from the spans, the message shows the photo's spans and cuts next to the fit card's; ⚠ = more than 1/16" apart. Never written into the fit card.
+- In-app camera (oil ring mode): circle for the ball (60% of the short side), level from the phone's tilt sensor. Lens learned once: a photo at a tape-measured distance ("Calibrating?"), or from the fit card on a camera photo. Stored per device (localStorage xing.lensK).
+- Not built: pinch-to-fit the photo to a circle (3 edge taps already do it).
+
 ## Taps (v1)
 1. Ball center, 2. ball edge (gives the outline circle, as in release mode).
 3–5. Thumb, middle, ring hole centers. The app derives the grip center and midline.

@@ -7,8 +7,8 @@ const h = fs.readFileSync(new URL('../x-ing-pro-shop-lab.html', import.meta.url)
 const grab = n => { const i = h.indexOf(`function ${n}(`); let d = 0; for (let k = h.indexOf('{', i); ; k++) { if (h[k] === '{') d++; else if (h[k] === '}' && !--d) return h.slice(i, k + 1); } };
 const line = re => h.match(re)[0];
 const src = [line(/const R = .*;/), line(/const D2R = .*;/), line(/const clamp = .*;/), line(/const V = \{[\s\S]*?\n\};/),
-  line(/const ll = .*;/), line(/const llToV = .*;/), line(/const vToLL = .*;/), grab('gcDist'), grab('circleAround'), grab('tapToBall'), grab('gapFromSpans'), grab('findCircle'), grab('ringFit')].join('\n');
-const { ringFit, gapFromSpans, findCircle, ll, llToV, circleAround, R } = new Function(src + '; return { ringFit, gapFromSpans, findCircle, ll, llToV, circleAround, R };')();
+  line(/const ll = .*;/), line(/const llToV = .*;/), line(/const vToLL = .*;/), grab('gcDist'), grab('circleAround'), grab('tapToBall'), grab('holeMeasure'), grab('gapFromFit'), grab('gapFromLens'), grab('exifFocal35'), grab('findCircle'), grab('ringFit')].join('\n');
+const { ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R } = new Function(src + '; return { ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R };')();
 
 // Build the taps a camera would see. Grip frame: x toward the PAP, y toward the fingers, z out of the grip.
 // view(v) turns a grip-frame vector into camera (right, up, toward camera); the photo is rotated by `roll`.
@@ -125,8 +125,52 @@ it('works out the phone distance from the fit spans', () => {
     const H3 = [ll(0, -1.6), ll(-0.45, 1.6), ll(0.45, 1.6)], P = H3.map(llToV);
     const holes = P.map(v => ({ x: 400 + F * v[0] / (D - v[2]), y: 350 - F * v[1] / (D - v[2]) }));
     const arc = (a, b) => Math.acos(P[a][0] * P[b][0] + P[a][1] * P[b][1] + P[a][2] * P[b][2]) * R;
-    const g = gapFromSpans({ x: 400, y: 350 }, { x: 700, y: 350 }, holes, { ccM: arc(0, 1), ccR: arc(0, 2), space: arc(1, 2) });
+    const g = gapFromFit({ x: 400, y: 350 }, { x: 700, y: 350 }, holes, { ccM: arc(0, 1), ccR: arc(0, 2), space: arc(1, 2) });
     near(g.gap, gap, gap * 0.1, `gap at ${gap} in`);
   }
-  assert.equal(gapFromSpans({ x: 0, y: 0 }, { x: 1, y: 0 }, [], { ccM: NaN, ccR: 4, space: NaN }), null);
+  assert.equal(gapFromFit({ x: 0, y: 0 }, { x: 1, y: 0 }, [{}, {}, {}], { ccM: NaN, ccR: 4, space: NaN }), null);
+});
+it('snaps to the cut, not the shadow inside the hole', () => {
+  // an insert (gray) in a blue ball; inside it the dark shadow sits 5 px off center, as with light from one side
+  const W = 200, H = 200, data = new Uint8ClampedArray(W * H * 4), C = { x: 100, y: 100 }, cut = 30;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot(x - C.x, y - C.y);
+    let c = d <= cut ? [150, 150, 150] : [40, 70, 160];
+    if (Math.hypot(x - C.x - 5, y - C.y + 3) <= 17) c = [10, 10, 10];
+    data.set([...c, 255], (y * W + x) * 4);
+  }
+  const img = { data, width: W, height: H };
+  const opening = findCircle(img, { x: 104, y: 96 }, 70, 'first');
+  assert.ok(Math.hypot(opening.x - C.x, opening.y - C.y) > 4, 'the shadow pulls the opening off center');
+  const c = findCircle(img, { x: 104, y: 96 }, 70, 'cut');
+  near(c.x, C.x, 1, 'x'); near(c.y, C.y, 1, 'y'); near(c.r, cut, 1.5, 'cut radius');
+  // a hole with no insert: the opening is the cut
+  const bare = { data: data.map((v, i) => (i % 4 < 3 && data[i - (i % 4)] === 150 ? [40, 70, 160][i % 4] : v)), width: W, height: H };
+  const b = findCircle(bare, { x: 104, y: 96 }, 70, 'cut');
+  near(b.r, 17, 1.5, 'bare hole radius');
+});
+it('works out the phone distance from the cut sizes alone, then measures the spans', () => {
+  const gap = 12, D = 1 + gap / R, F = 300 * Math.sqrt(D * D - 1);
+  const pts = [ll(0, -1.6), ll(-0.45, 1.6), ll(0.45, 1.6)].map(llToV), proj = v => ({ x: 400 + F * v[0] / (D - v[2]), y: 350 - F * v[1] / (D - v[2]) });
+  const sizes = [1.125, 0.875, 0.875], holes = pts.map((v, i) => { const p = proj(v), rad = sizes[i] / 2 / R; // cut radius in px: the projected half-size
+    const la = Math.asin(v[1]), lo = Math.atan2(v[0], v[2]), q = proj(llToV({ lat: la + rad, lon: lo })), w = proj(llToV({ lat: la, lon: lo + rad / Math.cos(la) }));
+    return { ...p, r: (Math.hypot(q.x - p.x, q.y - p.y) + Math.hypot(w.x - p.x, w.y - p.y)) / 2 }; }); // a snapped circle ≈ the ellipse's mean radius
+  const g = gapFromFit({ x: 400, y: 350 }, { x: 700, y: 350 }, holes, { ccM: NaN, ccR: NaN, space: NaN, size: { th: 1.125, mf: 0.875, rf: 0.875 } }, false);
+  near(g.gap, gap, 2, 'gap from sizes');
+  const m = holeMeasure({ x: 400, y: 350 }, { x: 700, y: 350 }, holes, g.gap), arc = (a, b) => Math.acos(pts[a][0] * pts[b][0] + pts[a][1] * pts[b][1] + pts[a][2] * pts[b][2]) * R;
+  near(m.ccM, arc(0, 1), 1 / 16, 'middle span'); near(m.ccR, arc(0, 2), 1 / 16, 'ring span');
+});
+it('works out the phone distance from the lens', () => {
+  for (const gap of [9, 18, 36]) { // a 26 mm-equivalent lens, 800 × 600 photo (diagonal 1000 px)
+    const k = 26 / 43.27, D = 1 + gap / R, r = k * 1000 / Math.sqrt(D * D - 1);
+    near(gapFromLens({ x: 400, y: 300 }, { x: 400 + r, y: 300 }, k, 1000), gap, 0.01, `gap ${gap}`);
+  }
+});
+it('reads the 35 mm focal length from a JPEG’s camera info', () => {
+  // SOI, APP1 "Exif\0\0", little-endian TIFF: IFD0 with one tag (ExifIFD → 26), Exif IFD with FocalLengthIn35mmFilm = 26
+  const b = [0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x30, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x49, 0x49, 0x2A, 0, 8, 0, 0, 0,
+    1, 0, 0x69, 0x87, 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0,
+    1, 0, 0x05, 0xA4, 3, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xD9];
+  assert.equal(exifFocal35(new Uint8Array(b).buffer), 26);
+  assert.equal(exifFocal35(new Uint8Array([0x89, 0x50, 0x4E, 0x47]).buffer), null);
 });
