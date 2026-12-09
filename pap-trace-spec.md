@@ -13,14 +13,24 @@ Decided in a grilling session. Nothing built yet.
 - Plain file picker (`accept="image/*"`), no forced camera, so library photos work too.
 - Tips in the dialog, 3 lines: wipe ball, throw 2–3 shots, trace the first ring in wax pencil · shoot straight down over the grip, ball fills the frame · keep all three holes and the ring in the shot. No sample photo for now.
 
-## Taps
+## Taps (v2, 2026-12-09 second grilling — replaces the list below)
+- One tap anywhere on the ball: `findCircle` votes for the circle nearly every ray crosses (holes, ring line and clutter lose). "Mark the edge by hand" = 3 taps on the outline.
+- Tap (or slide) inside each hole; on let-go the dot snaps to the dark hole's center.
+- Slide a finger along the ring (a point every ~8 px); taps still work; Undo removes a whole slide.
+- "Phone to ball" = Auto: `gapFromSpans` matches the hole spacing to the fit card's center-to-center spans; manual choice when there are none.
+- ± now leaves out one of 6 stretches of the ring (single points understate it for a drawn ring).
+- Not built: in-app camera with level (only if photos keep coming out crooked).
+
+## Taps (v1)
 1. Ball center, 2. ball edge (gives the outline circle, as in release mode).
 3–5. Thumb, middle, ring hole centers. The app derives the grip center and midline.
 6+. 5–8 points along the ring.
 - "Undo last tap" and drag any placed point to move it. "Redo clicks" stays.
 
 ## Math (reuse `R`, `ll`, `gcDist`, `dest`, `bearing`, `llToV`)
-- Each tap → unit sphere: u = (x−cx)/r, v = −(y−cy)/r, w = √(1−u²−v²) (orthographic, front half). Reject taps outside the outline.
+- Each tap → unit sphere along its sight line, using the "Phone to ball" distance (6 in … 4 ft, default 3 ft). Reject taps outside the outline.
+  Added after the first real-ball test (2026-12-09, true PAP 5 3/4 × 1 up): at ~1 ft the far-camera math read 1/4–1/2" short on over; 3 ft zoomed was within 1/8".
+- Loupe while a finger is down (6×, crosshair), like Plug colors.
 - Grip frame: grip center = midpoint between thumb and the midpoint of the two finger holes; "up" = toward the fingers along the midline.
 - Ring fit: the plane through the ring points (normal = smallest eigenvector of their covariance) → pole n and offset c = n·p.
   Orient n so c ≤ 0 (the PAP is ≥ 90° from the track, as `estTilt` assumes: tilt = d/R − 90°).
