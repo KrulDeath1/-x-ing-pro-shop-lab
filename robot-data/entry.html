@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Robot shot data</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px system-ui,sans-serif;max-width:900px;margin:1rem auto;padding:0 1rem;color:#222}
+h2{font-size:16px;font-weight:600;margin:1.2rem 0 .4rem}
+.t{width:100%;border-collapse:collapse;table-layout:fixed}
+.t th{font-weight:500;color:#666;text-align:left;padding:4px 3px;font-size:12px}
+.t td{padding:2px 3px}
+input,select{height:30px;font-size:13px;padding:0 4px;box-sizing:border-box;border:1px solid #bbb;border-radius:6px}
+.t input,.t select{width:100%}
+.lbl{color:#666;font-size:12px}
+.ball{border:1px solid #ddd;border-radius:12px;padding:12px;margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center;margin:0 0 8px;flex-wrap:wrap}
+button{height:32px;padding:0 12px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer}
+#saved{color:#2a7a2a;font-size:12px}
+#out{width:100%;height:160px;font:12px monospace}
+</style></head><body>
+<p class="lbl">Easy Street, 39 ft. Everything you type saves in this browser as you go. <span id="saved"></span></p>
+<h2>Robot release (all styles)</h2>
+<div class="row"><span class="lbl">PAP over</span><input id="papOver" value="4.5" style="width:70px"><span class="lbl">PAP up</span><input id="papUp" value="0.5" style="width:70px"><span class="lbl">Rotation °</span><input id="rot" value="60" style="width:70px"><span class="lbl">Tilt °</span><input id="tilt" value="4.5" style="width:70px"></div>
+<h2>Robot styles</h2>
+<table class="t" id="styles" style="max-width:420px"><thead><tr><th>Style name</th><th style="width:100px">Speed mph</th><th style="width:100px">Revs rpm</th></tr></thead><tbody></tbody></table>
+<h2>Shots</h2>
+<div id="balls"></div>
+<div class="row"><button type="button" id="add">+ Add ball</button><span style="flex:1"></span>
+<button type="button" id="copy">Copy for Claude</button><button type="button" id="reset">Start over</button></div>
+<p id="err" style="color:#b00;font-size:13px"></p>
+<textarea id="out" readonly placeholder="Press Copy for Claude, then paste into the chat"></textarea>
+<script>
+const KEY='robot-easy-street-v2';
+const S=Array.from({length:16},(_,i)=>'S'+(i+1));
+const SF=['speed','revs'];
+const F=['laydown','target','boardsCrossed','hookPower','entry','impact','exit'];
+const FH=['Laydown','Target','Bds crossed','Hook pwr','Entry °','Impact °','Exit bd'];
+const SN=['Britney','mark wall','ric','keanu Jimmy','Lebron','tiger','Jose chuck','katy','Mark zuck','wayne'];
+const SV=[[14.5,175],[16.5,300],[17,375],[16,200],[17.5,331],[19,450],[18,400],[15,200],[16,275],[17,300]];
+const PRE=[
+{name:'radical deadly rattler',A:'90 x 2.25 x 45',B:'70 x 3.5 x 20',rows:{A:[['S1',17,13,18.59,9.42,3.87,3.53,16.98],['S2',22,15,28.16,13.15,4.82,4.75,17.21],['S3',23,16,27.2,12.8,4.19,7.61,22.5]],B:[['S1',16,14,20.26,10.55,4.49,3.39,23.87],['S2',23,16,27.59,12.9,4.91,5.61,21.21],['S3',25,18,22.33,9.6,2.89,5.18,22.33]]}},
+{name:'radical guru oracle',A:'40 x 4.25 x 75',pinA:'down',B:'70 x 3.5 x 20',rows:{A:[['S4',17,13,18.88,9.81,4.3,5.04,17.15],['S5',23,16,29.93,14.37,5.41,5.76,22.84],['S6',25,17,30.67,13.95,4.43,6.78,19.41]],B:[['S4',16,13,18.81,9.79,4.07,5.39,17.39],['S5',26,19,30.99,13.8,4.84,6.46,18.39],['S6',27,18,34.68,15.59,5.44,5.75,17.3]]}},
+{name:'radical snapshot',A:'90 x 2.25 x 45',B:'70 x 3.5 x 20',rows:{A:[['S8',17,11,25.6,12.88,3.76,3.51,18.45],['S9',23,16,28,13.28,4.93,4.56,20.45],['S7',24,16,34.05,15.89,5.33,5.94,20.18]],B:[['S8',19,13,25.52,12.74,4.04,4.14,18.19],['S9',23,16,27.77,13.25,4.93,4.91,22.16],['S7',24,17,31.8,14.61,4.93,5.68,21.07]]}},
+{name:'radical intel tour',A:'90 x 2.25 x 45',B:'70 x 3.5 x 20',rows:{A:[['S1',15,12,15.59,8.44,3.56,4.89,20.25],['S5',19,13,26.64,13.24,5.33,5.75,20.03],['S7',21,15,26.15,12.56,4.08,6.96,19.16]],B:[['S1',16,9,23.81,12.15,3.58,3.81,20.95],['S5',20,14,27.48,13.69,5.15,5.92,23.88],['S7',22,16,25.6,11.81,3.63,6.2,15.48]]}},
+{name:'radical max bias',A:'40 x 4.25 x 75',B:'70 x 3.5 x 20',rows:{A:[['S4',18,13,21.86,10.91,4.42,4.14,15.36],['S10',24,17,27.88,12.77,4.58,5.43,21.05],['S6',26,18,28.39,12.63,3.67,6.86,20.9]],B:[['S4',18,14,'',21.01,10.54,4.7,18.12],['S10',26,19,26.36,11.26,3.61,5.91,23.92],['S6',29,19,31.94,13.84,3.88,6.81,16.93]]}},
+{name:'radical revenge pearl',A:'90 x 2.25 x 45',B:'70 x 3.5 x 20',rows:{A:[['S1',15,12,15.15,7.88,3.17,4.74,17.92],['S2',18,14,20.11,9.76,3.78,5.07,19.63],['S7',19,14,18.51,9.24,3.33,6.07,19.96]],B:[['S1',15,13,16.95,9.19,4.08,4.96,22.54],['S2',19,14,20.44,9.72,3.21,6.08,17.07],['S7',18,14,17.87,9.01,3.25,5.61,22.36]]}},{name:'radical outer limits pearl',B:'70 x 3.5 x 20'}];
+const sb=document.querySelector('#styles tbody');
+S.forEach((s,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td><input class="nm" data-s="'+s+'" value="'+(SN[i]||s)+'" aria-label="Style name"></td>'+SF.map((f,j)=>'<td><input data-s="'+s+'" data-f="'+f+'" inputmode="decimal" value="'+(SV[i]?SV[i][j]:'')+'"></td>').join('');sb.appendChild(tr)});
+const nameOf=s=>document.querySelector('.nm[data-s="'+s+'"]').value.trim()||s;
+const opts=sel=>'<option value="">–</option>'+S.map(s=>'<option value="'+s+'"'+(s===sel?' selected':'')+'>'+nameOf(s)+'</option>').join('');
+const relabel=()=>S.forEach(s=>document.querySelectorAll('option[value="'+s+'"]').forEach(o=>o.textContent=nameOf(s)));
+const balls=document.getElementById('balls');
+const pinSel=(c,v)=>'<select class="'+c+'" aria-label="Pin"><option value="up">pin up</option><option value="down"'+(v==='down'?' selected':'')+'>pin down</option></select>';
+function addBall(p){p=p||{};const rows=p.rows||{A:[],B:[]};const d=document.createElement('div');d.className='ball';
+let h='<div class="row"><span class="lbl">Ball</span><input class="bn" placeholder="Radical Bonus" style="flex:1;min-width:140px" value="'+(p.name||'')+'"></div>';
+h+='<div class="row"><span class="lbl">Layout A</span><input class="la" placeholder="50 x 4.5 x 30" style="width:130px" value="'+(p.A||'')+'">'+pinSel('pa',p.pinA)+'<span class="lbl">Layout B</span><input class="lb" placeholder="70 x 3.5 x 20" style="width:130px" value="'+(p.B||'')+'">'+pinSel('pb',p.pinB)+'</div>';
+h+='<table class="t"><thead><tr><th style="width:30px">Lay</th><th style="width:100px">Style</th>'+FH.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>';
+['A','B'].forEach(L=>{for(let k=0;k<4;k++){const r=rows[L][k]||[];h+='<tr data-l="'+L+'"><td class="lbl">'+L+'</td><td><select class="st" aria-label="Style">'+opts(r[0])+'</select></td>'+F.map((f,i)=>'<td><input data-f="'+f+'" inputmode="decimal" value="'+(r[i+1]!==undefined?r[i+1]:'')+'"></td>').join('')+'</tr>'}});
+d.innerHTML=h+'</tbody></table>';balls.appendChild(d)}
+const fields=()=>[...document.querySelectorAll('input:not(#out),select')];
+function save(){const s=document.getElementById('saved');
+try{localStorage.setItem(KEY,JSON.stringify({n:balls.children.length,v:fields().map(e=>e.value)}));s.textContent='Saved '+new Date().toLocaleTimeString()}
+catch(e){s.style.color='#b00';s.textContent='Not saving here. Open this file in Chrome or Edge.'}}
+PRE.forEach(addBall);
+try{const st=JSON.parse(localStorage.getItem(KEY));if(st){while(balls.children.length<st.n)addBall();fields().forEach((e,i)=>{if(st.v[i]!==undefined)e.value=st.v[i]});relabel()}}catch(e){}
+document.addEventListener('input',e=>{if(e.target.classList.contains('nm'))relabel();document.getElementById('err').textContent='';save()});
+document.addEventListener('change',save);
+document.getElementById('add').onclick=()=>{addBall();save()};
+document.getElementById('reset').onclick=()=>{if(confirm('Clear everything you typed and go back to the saved data?')){localStorage.removeItem(KEY);location.reload()}};
+document.getElementById('copy').onclick=()=>{
+const v=e=>e.value.trim();const er=document.getElementById('err');const g=id=>v(document.getElementById(id));
+let out='Robot data, Easy Street 39 ft\nrelease (all styles): PAP '+g('papOver')+' over '+g('papUp')+' up, rotation '+g('rot')+', tilt '+g('tilt')+'\n\nstyle,speed,revs\n';
+S.forEach(s=>{const r=SF.map(f=>v(document.querySelector('#styles input[data-s="'+s+'"][data-f="'+f+'"]')));if(r.some(x=>x))out+=nameOf(s)+','+r.join(',')+'\n'});
+out+='\nball,layout,style,'+F.join(',')+',pin\n';let miss=0;
+document.querySelectorAll('.ball').forEach(b=>{const name=v(b.querySelector('.bn'));const lay={A:v(b.querySelector('.la')),B:v(b.querySelector('.lb'))},pin={A:b.querySelector('.pa').value,B:b.querySelector('.pb').value};
+b.querySelectorAll('tbody tr').forEach(tr=>{const r=F.map(f=>v(tr.querySelector('[data-f="'+f+'"]')));if(!r.some(x=>x))return;const st=tr.querySelector('.st').value;if(!st){miss++;return}
+out+=(name||'?')+','+(lay[tr.dataset.l]||tr.dataset.l)+','+nameOf(st)+','+r.join(',')+','+pin[tr.dataset.l]+'\n'})});
+if(miss){er.textContent='Pick a style for every row that has numbers.';return}
+const o=document.getElementById('out');o.value=out;o.select();
+(navigator.clipboard?navigator.clipboard.writeText(out):Promise.reject()).then(()=>er.textContent='Copied. Paste it into the chat.',()=>{document.execCommand('copy');er.textContent='Copied. Paste it into the chat.'})};
+</script></body></html>

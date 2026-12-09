@@ -1323,8 +1323,10 @@ const GRIT_ROUGH = { '360': .85, '500': .8, '1000': .7, '1500': .62, '2000': .55
    in levels from Medium (-2 Light .. +2 Heavy), scales oil grip by CR_OIL and dry grip by CR_DRY per level. A ball with
    no level counts as Medium. A ball's own pick (Advanced, or saved with an arsenal ball) wins, else the list's level
    found by name. Calibrated 2026-12-01 to the user's house-shot ladder (Light about half the hook of Heavy for the same
-   bowler; Light skids to ~43+ ft, Heavy reads the midlane at ~30-36 ft): +-30% backend grip and +-15% oil grip per level. */
-const CR_OIL = 0.15, CR_DRY = 0.3;
+   bowler; Light skids to ~43+ ft, Heavy reads the midlane at ~30-36 ft): +-30% backend grip and +-15% oil grip per level.
+   2026-12-08: cut to +-5% each, fitted to Radical's robot shots (robot-data/: 6 Radical balls, Easy Street). At 30%
+   their Heavy balls hooked ~10 boards more than the Medium-light ones on the same line; the robot shows them close. */
+const CR_OIL = 0.05, CR_DRY = 0.05;
 const DB_BY_NAME = new Map(DB_BALLS.map(b => [`${b.brand} ${b.name}`.toLowerCase(), b]));
 const listBall = b => b.info ? b : DB_BY_NAME.get(String(b.name || '').toLowerCase().trim());
 const oilOf = b => b.cover === 'plastic' ? 0 : +b.oil >= 1 && +b.oil <= 5 ? Math.round(+b.oil) : listBall(b)?.oil || 0; // 0 = no maker level
@@ -1631,7 +1633,8 @@ function effectiveLength(p) {
    18 in/s -> speed ≈ 7.14 x ft per load); buff-only rows use typical Ikon speeds (forward ~20 in/s, reverse ~30 in/s). */
 // BRUSH_LAY 0.05 (was 0.12, which emptied the brush ~2 ft past the last load): a saturated brush wipes its oil out
 // gradually through the buff-only zone and runs dry about where it lifts at the pattern length (Kegel)
-const MDY = 0.25, MNY = Math.round(NF / MDY), BRUSH_PICK = 0.5, BRUSH_LAY = 0.05, BURN_LANES = 2;
+// 0.02 since 2026-12-08: at 0.05 the outside boards were dry by ~10 ft and Radical's robot shots turned inside the oil
+const MDY = 0.25, MNY = Math.round(NF / MDY), BRUSH_PICK = 0.5, BRUSH_LAY = 0.02, BURN_LANES = 2;
 function machineLay(p, keepFrames = false) {
   const lane = new Float32Array(41 * MNY), R = new Float32Array(41);
   const cell = (b, yi) => b * MNY + yi;
@@ -1960,7 +1963,16 @@ function dualTiming(L, core, drilledInt) {
 }
 // base friction in the oil / on dry boards. Dry is the clean-lane value; oil sits at the low end of the published
 // 0.01-0.04 range (was 0.04 until 2026-12-01): at 0.04 the ball spent its slip in the heads and rolled out flat (2-3 deg)
-const MU_OIL = 0.02, MU_DRY = 0.20;
+// Dry was the clean-lane 0.20 until 2026-12-08; Radical's robot shots (robot-data/, known speed, revs and axis) went
+// ~6 boards high on their own lines at 0.20 and fit best at 0.12; once BRUSH_LAY carried the outside oil further
+// (0.02), 0.20 fit again: entry 4.1 / impact 5.1 deg vs the robot's 4.2 / 5.4 in Radical's Specto zones. 0.17 once the
+// carried film followed the oil depth (FILM_FULL): robot-line miss 3.2 -> 2.65 boards, entry 4.1 / impact 5.1.
+const MU_OIL = 0.02, MU_DRY = 0.17;
+/* Oil depth (uL per board-foot; 5 ~ 24 oil units) that fully loads the ball's track. Until 2026-12-08 any oil loaded it
+   fully, so a ball missing inside into a house shot's heavy middle left the pattern with the same film as one off the
+   thin edge and skidded no further: a 1-board inside miss at the arrows went ~3 boards high (straight line: 3.9), no
+   hold (Radical robot shots on Easy Street). With 5: ~2.2 high, ~1.3 light for the outside miss. */
+const FILM_FULL = 5;
 function makeFriction(lane, ball, L, spec) {
   const g = GRIT[ball.grit] || 1, cov = COVER[ball.cover] || COVER.solid;
   const da = dualTiming(L, ball.core, spec?.intdiff);
@@ -1979,7 +1991,8 @@ function makeFriction(lane, ball, L, spec) {
       const ul = laneOilUL(lane, y, b);
       const thin = ul != null ? clamp(1.25 - ul / 40, 0, 1) : clamp(y / lane.len, 0, 1);
       const mo = muO * gritInOil(g, thin) * (ul != null ? clamp(1.35 - ul / 60, 0.75, 1.35) : 0.6 + 0.8 * clamp(y / lane.len, 0, 1));
-      return [og * mo + (1 - og) * d, o]; }
+      // third: how loaded the ball's track gets here (a generic lane loads it fully anywhere it is oiled)
+      return [og * mo + (1 - og) * d, o, ul != null ? clamp(ul / FILM_FULL, 0, 1) : o > 0.05 ? 1 : 0]; }
   };
 }
 function releaseOrientation(b, geo, axis) { // local -> lane quaternion at release
@@ -2010,7 +2023,7 @@ function simulate(cfg, alphaDeg, record = false) {
   while (py < 60 && t < 6) {
     Rm = qToM(q);
     const Iinv = rart(Rm, cfg.inert.Inv), om = mv(Iinv, Lw);
-    const b = 20 - px / BW, [muLane0, o] = fr.at(py, b);
+    const b = 20 - px / BW, [muLane0, o, film] = fr.at(py, b);
     let muLane = muLane0;
     if (eInt) {
       const wl0 = V.norm(mtv(Rm, om));
@@ -2028,9 +2041,11 @@ function simulate(cfg, alphaDeg, record = false) {
     // oil carried on the cover cuts grip on dry lane (TRACK_PEN): a tight, re-used track stays oily and grips less;
     // flaring rings put fresh cover down each revolution, so more flare = more backend grip
     const mu = muLane0 > fr.muO ? muLane - (muLane0 - fr.muO) * bo * fr.trackPen : muLane;
-    // pick up oil in the pattern (the contact patch is ~1" wide, so neighbouring bins load too); wipe a little off on dry boards
-    if (o > 0.05) { ballOil[bin] = Math.min(1, bo + 0.2 * o); const l = bi * NLON + (bj + 1) % NLON, r = bi * NLON + (bj + NLON - 1) % NLON; ballOil[l] = Math.min(1, ballOil[l] + 0.1 * o); ballOil[r] = Math.min(1, ballOil[r] + 0.1 * o); }
-    else ballOil[bin] = bo * fr.wipe;
+    // the track loads toward the oil it rolls through (the contact patch is ~1" wide, so neighbouring bins load too) and
+    // wipes down toward it where there's less: a ball leaving the heavy middle carries more film than one off the edge
+    const load = (k, w) => { if (ballOil[k] < film) ballOil[k] = Math.min(film, ballOil[k] + w * o); };
+    if (o > 0.05) { load(bi * NLON + (bj + 1) % NLON, 0.1); load(bi * NLON + (bj + NLON - 1) % NLON, 0.1); }
+    if (bo < film) { if (o > 0.05) load(bin, 0.2); } else ballOil[bin] = film + (bo - film) * fr.wipe;
     if (i % 50 === 0) for (let k = 0; k < ballOil.length; k++) ballOil[k] *= absorbStep;
     // contact slip and exact Coulomb friction (stick if the needed impulse is within the friction cone)
     // r = contact point from the center of mass. Level ball: straight down one radius. With static weight the center of
@@ -2153,30 +2168,39 @@ function fixMove(cfg, lay, arrows, alpha, k = 0.5) {
   return { feet: n, eyes: n * k, exact, lay: lay + n, arrows: arrows + n * k };
 }
 /* Auto line = the line most likely to strike on the lane as tuned. Every logged shot retunes the lane, so Auto moves
-   with it. Each laydown is aimed at the pocket; its expected strike chance counts the aimed shot (half) and a
-   one-board miss either way at the arrows (a quarter each), so a forgiving line beats a knife-edge one. Nothing else
-   counts (user 2026-12-02): the breakpoint, the exit board and the entry angle are whatever the physics gives. */
+   with it. Each laydown is aimed at the pocket; its expected strike chance counts the aimed shot (0.4), a half-board
+   miss either way at the arrows (0.2 each) and a one-board miss (0.1 each), so a forgiving line beats a knife-edge one.
+   Lines are then ranked with their neighbors within one scan step (the bowler misses the laydown too): with only
+   +-1 board misses the score sat on the steep side of the carry curve and Auto jumped between laydown 4 and 36
+   (Radical robot shots on Easy Street, 2026-12-08). Nothing else counts (user 2026-12-02): the breakpoint, the exit
+   board and the entry angle are whatever the physics gives. */
 function bestStrikeLine(cfg, lane, weight, step = 2) {
   const dA = Math.atan2(BW, 15.5) * R2D;                   // one board at the arrows, as a launch-angle change
   const sOf = run => { const im = pocketImpact(run, weight); return im && !im.miss ? strikeChance(im.board, im.entry, weight) : 0; };
   const tryLay = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), run = simulate(c, a.alpha), st = motionStats(run, a.alpha); return { c, a, run, st }; };
   const playable = r => r.a.status === 'ok' && (r.st.gutter == null || r.st.gutter >= 60) && r.st.bpBoard >= 3;
-  let best = null, fallback = null; const tried = new Set();
+  let fallback = null; const tried = new Set(), lines = new Map();
   const consider = lay => {
     if (lay < 3 || lay > 39 || tried.has(lay)) return; tried.add(lay);
     const r = tryLay(lay);
     if (playable(r)) {
-      const exp = 0.5 * sOf(r.run) + 0.25 * sOf(simulate(r.c, r.a.alpha + dA)) + 0.25 * sOf(simulate(r.c, r.a.alpha - dA));
-      if (!best || exp > best.exp) best = { r, exp };
+      const s = k => sOf(simulate(r.c, r.a.alpha + k * dA));
+      lines.set(lay, { r, exp: 0.4 * sOf(r.run) + 0.2 * (s(0.5) + s(-0.5)) + 0.1 * (s(1) + s(-1)) });
       return;
     }
     // nothing playable? keep the try that gets closest to the pocket without the gutter
     const miss = Math.abs(r.st.pins - 17.5) + (r.st.gutter != null && r.st.gutter < 60 ? 20 : 0);
     if (isFinite(miss) && (!fallback || miss < fallback.miss)) fallback = { r, miss };
   };
+  // own line counts double; unplayable neighbors count as 0 (a miss there is a bad ball)
+  const ranked = lay => { let t = 2 * lines.get(lay).exp, n = 2;
+    for (let k = -step; k <= step; k++) if (k && tried.has(lay + k)) { t += lines.get(lay + k)?.exp ?? 0; n++; }
+    return t / n; };
+  const pick = () => [...lines.keys()].reduce((a, b) => a == null || ranked(b) > ranked(a) ? b : a, null);
   for (let lay = 4; lay <= 39; lay += step) consider(lay);
-  if (best) { const b0 = best.r.c.laydown; for (const k of step > 2 ? [-2, -1, 1, 2] : [-1, 1]) consider(b0 + k); }
-  return best ? { ...best.r, exp: best.exp } : fallback ? { ...fallback.r, exp: 0, none: true } : null;
+  let b0 = pick();
+  if (b0 != null) { for (const k of step > 2 ? [-2, -1, 1, 2] : [-1, 1]) consider(b0 + k); b0 = pick(); }
+  return b0 != null ? { ...lines.get(b0).r, exp: lines.get(b0).exp } : fallback ? { ...fallback.r, exp: 0, none: true } : null;
 }
 /* Where the ball is at the end of the pattern, shown next to the Rule of 31 board (pattern length - 31, e.g. 45 ft ->
    board 14; user 2026-12-01: off the pattern's end, not where the oil really ends). A guide for the bowler only. */
@@ -5223,9 +5247,10 @@ function quickMotion(state, ball, L0) {
   if (!r) return run(20);
   const st = r.st; lineScore(st, r.run, state.lane); st.ok = !r.none; st.laydown = r.c.laydown; st.exp = r.exp; st.run = r.run; return st;
 }
-let covTimer = null;
+let covTimer = null, covRun = 0; const covCache = new Map();
 function scheduleCoverage() { clearTimeout(covTimer); covTimer = setTimeout(() => { const p = getAll()[curBowler()]; drawCoverage(p ? p.arsenal || [] : []); }, 250); }
-function drawCoverage(ars) {
+function drawCoverage(ars, now = false) { // now: work out every ball before returning (the print sheet grabs the image at once)
+  const run = ++covRun; // a newer draw stops an older one still working through the bag
   const cv = $('covChart'), dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w || !last) return;
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
@@ -5242,8 +5267,22 @@ function drawCoverage(ars) {
   // total swing: boards out from the laydown to the breakpoint, plus boards back to where it hits the pins
   const swing = s => isFinite(s.pins) && isFinite(s.bpBoard) ? (s.laydown - s.bpBoard) + (s.pins - s.bpBoard) : NaN;
   const spare = (b, s) => b.cover === 'plastic' || s.hookStart == null;
-  const pts = ars.map(r => ({ r, s: quickMotion(state, { ...r.ball, weight: +r.ball.weight || +r.weight || 15 }, r.layout) }));
-  const cur = { s: quickMotion(state, state.ball, { da: last.res.A.L.da, p2p: last.res.A.L.p2p, val: last.res.A.L.val, pin: last.res.A.L.pin }), b: state.ball };
+  // each ball's Auto line takes ~0.7 s: work them out one per tick (cached) so the page never freezes for the whole bag
+  const jobs = [...ars.map(r => [{ ...r.ball, weight: +r.ball.weight || +r.weight || 15 }, r.layout]),
+    [state.ball, { da: last.res.A.L.da, p2p: last.res.A.L.p2p, val: last.res.A.L.val, pin: last.res.A.L.pin }]];
+  const base = JSON.stringify([state.b, state.grip, { ...state.lane, pat: state.lane.pat?.n, grid: undefined }]);
+  const keys = jobs.map(j => base + JSON.stringify(j));
+  if (now) keys.forEach((k, i) => covCache.has(k) || covCache.set(k, quickMotion(state, ...jobs[i])));
+  const todo = keys.findIndex(k => !covCache.has(k));
+  if (todo >= 0) {
+    g.fillStyle = getCss('--ink-2'); g.textAlign = 'center'; g.font = '13px system-ui';
+    g.fillText(`Working out each ball's line… ${todo + 1} of ${jobs.length}`, w / 2, h / 2);
+    cv.setAttribute('aria-label', 'Arsenal coverage chart: working out each ball\'s line');
+    setTimeout(() => { if (run !== covRun) return; if (covCache.size > 60) covCache.clear(); covCache.set(keys[todo], quickMotion(state, ...jobs[todo])); drawCoverage(ars); }, 0);
+    return;
+  }
+  const pts = ars.map((r, i) => ({ r, s: covCache.get(keys[i]) }));
+  const cur = { s: covCache.get(keys.at(-1)), b: state.ball };
   const hooks = [...pts.map(p => ({ b: p.r.ball, s: p.s })), cur].filter(p => !spare(p.b, p.s)).map(p => p.s.hookStart);
   const swings = [...pts.map(p => p.s), cur.s].map(swing).filter(isFinite);
   const L = 46, Rt = 14, T = 14, B = 34, SP = 64; // SP: right-hand column for spare balls (no hook start)
@@ -5480,7 +5519,7 @@ $('arsSpec').addEventListener('click', () => {
   if (!cloud.require('print')) return;
   const n = curBowler(); if (!n || !last) { alert('Load or save a bowler first.'); return; }
   const p = getAll()[n] || {}, ars = p.arsenal || [], s = last.state, rc = last.rec;
-  allViews(true); drawCoverage(ars); const img = $('covChart').toDataURL('image/png'); allViews(false);
+  allViews(true); drawCoverage(ars, true); const img = $('covChart').toDataURL('image/png'); allViews(false);
   $('sheet').innerHTML = `${letterhead()}<h1>Bowler spec sheet — ${n}</h1><div>${new Date().toLocaleDateString()}</div>
     <h2>Bowler</h2>${bowlerHead(n, { hand: s.b.hand, style: s.b.style, papOver: s.b.papOver, papUp: s.b.papUp, mph: rc.c.mph, revs: s.b.revs, tilt: rc.tilt.v, rot: rc.rot.v })}
     <p>${rc.c.cls}. ${clsMeaning(rc.c)}</p>
