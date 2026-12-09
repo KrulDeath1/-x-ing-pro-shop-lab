@@ -2230,8 +2230,8 @@ function pocketImpact(run, weightLb) {
 }
 /* Strike chance and likely leaves come from the pin-deck sim (js/pin-deck.js): the ball and all 10 pins colliding,
    run many times with the pins jittered on their spots, tabled by entry board x entry angle x ball weight
-   (js/pin-carry-table.js; rebuild with node js/pin-carry-build.mjs). Tuned to USBC's 2014 strike rates by board
-   (15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 at ~4 deg) and their typical leaves. More entry angle carries
+   (js/pin-carry-table.js; rebuild with node js/pin-carry-build.mjs). Set onto USBC's 2014 measured strike rates by board
+   (15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 at ~4 deg) and their leaves (js/pin-book.js). More entry angle carries
    more, mostly on light hits; speed barely matters; a lighter ball deflects a little more. A guide, not a promise. */
 const pinCarry = (board, entry, weight = 15) => carryFromTable(PIN_CARRY, board, entry, weight);
 function strikeChance(board, entry, weight = 15) { return pinCarry(board, entry, weight).strike; }

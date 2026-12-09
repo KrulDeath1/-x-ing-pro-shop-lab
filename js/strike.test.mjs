@@ -8,8 +8,10 @@ import { PIN_CARRY } from './pin-carry-table.js';
 const strike = (b, e, w = 15) => carryFromTable(PIN_CARRY, b, e, w).strike;
 const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a.toFixed(1)} vs ${b}`);
 
-it('around 4-5 degrees it follows the study board by board (pin action is chaotic: within 12 points)', () => {
-  for (const [b, p] of [[15.5, 49], [16, 51], [16.5, 58], [17, 76], [17.5, 85], [18, 74]]) near((strike(b, 4) + strike(b, 5)) / 2, p, 12);
+it('around 4-5 degrees it is the study board by board, leaves included', () => {
+  for (const [b, p] of [[15.5, 49], [16, 51], [16.5, 58], [17, 76], [17.5, 85], [18, 74]]) near((strike(b, 4) + strike(b, 5)) / 2, p, 1);
+  assert.deepEqual(carryFromTable(PIN_CARRY, 17.5, 4.5, 15).leaves[0], ['9', 8]); // the pocket 9
+  assert.deepEqual(carryFromTable(PIN_CARRY, 16.5, 4.5, 15).leaves[1], ['5-8', 11]);
 });
 it('the pocket carries best; big misses carry nothing; more angle helps a light hit', () => {
   assert.ok(strike(17.25, 5) > strike(15, 5) + 15 && strike(17.25, 5) > strike(19.5, 5) + 15);
