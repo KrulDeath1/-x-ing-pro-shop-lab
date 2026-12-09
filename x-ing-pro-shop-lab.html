@@ -78,6 +78,7 @@ body:not(.is-shop) .shopsub, body.is-shop .shop-head { display: none; }
 .btn.sm { padding: 3px 10px; font-size: var(--fs-meta); min-height: 28px; }
 .btn, .seg button { min-height: 32px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn[hidden] { display: none; }
 /* touch screens (the counter tablet, a phone at the lanes): bigger targets */
 @media (pointer: coarse) { .btn, .seg button { min-height: 40px; } .btn.sm { min-height: 36px; } }
 label.tog { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
@@ -735,6 +736,8 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <label class="f"><span>Style</span><select id="style"><option value="1H">One-handed</option><option value="2H">Two-handed</option></select></label>
         <label class="f"><span>PAP over (in)</span><input id="papOver" value="5 1/4"></label>
         <div class="f"><span id="papUpLbl">PAP vertical (in)</span><div class="row" style="flex-wrap:nowrap"><input id="papUp" value="1/2" aria-labelledby="papUpLbl"><select id="papDir" style="width:auto;min-width:72px;flex:none" aria-label="PAP up or down"><option value="up">up</option><option value="down">down</option></select></div></div>
+        <div class="f full"><div class="row"><button class="btn sm" id="btnPapRing" type="button">📷 Find PAP from an oil ring photo</button><span class="hint" style="margin:0" id="papNote"></span></div>
+          <details id="papHist" hidden><summary>PAP history</summary><ol class="hm-list" id="papHistList"></ol></details></div>
         <label class="f"><span>Ball speed (mph)</span><input id="speed" type="number" step="0.1" value="16.5"></label>
         <label class="f"><span>Speed measured at</span><select id="speedSrc"><option value="release">Release (tracking)</option><option value="monitor">Lane monitor</option></select></label>
         <label class="f"><span>Rev rate (rpm)</span><input id="revs" type="number" step="10" value="330"></label>
@@ -1128,15 +1131,20 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
 
 <dialog id="papDlg">
   <div class="dlg">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:16px">Tilt &amp; rotation from a release photo</h2><button class="btn sm" id="papClose" type="button">Close</button></div>
-    <ol class="hint" style="margin:8px 0 10px;padding-left:18px">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:16px" id="papTitle">Tilt &amp; rotation from a release photo</h2><button class="btn sm" id="papClose" type="button">Close</button></div>
+    <ol class="hint" id="papRingHow" hidden style="margin:8px 0 10px;padding-left:18px">
+      <li>Wipe the ball, throw 2–3 shots, and trace the <b>first oil ring</b> in wax pencil.</li>
+      <li>Shoot <b>straight down over the grip</b>, the ball filling the frame.</li>
+      <li>Keep all three holes and the ring in the shot. Then tap the ball's <b>center</b>, its <b>edge</b>, the <b>thumb</b>, <b>middle</b> and <b>ring</b> hole centers, and 5–8 points along the ring. Drag a dot to move it.</li>
+    </ol>
+    <ol class="hint" id="papRelHow" style="margin:8px 0 10px;padding-left:18px">
       <li>Put a piece of tape on the bowler's PAP.</li>
       <li>Film from <b>directly behind</b> the ball, low, in line with its path. Pick the frame just as the fingers leave the ball.</li>
       <li>Click the <b>center</b> of the ball, then its <b>edge</b>, then the <b>PAP tape</b>.</li>
     </ol>
-    <div class="row"><input type="file" id="papFile" accept="image/*,video/*" style="width:auto" aria-label="Release photo or video"><button class="btn sm" id="papGrab" type="button" hidden>Use this video frame</button><button class="btn sm" id="papReset" type="button">Redo clicks</button></div>
+    <div class="row"><input type="file" id="papFile" accept="image/*,video/*" style="width:auto" aria-label="Release photo or video"><button class="btn sm" id="papGrab" type="button" hidden>Use this video frame</button><button class="btn sm" id="papUndo" type="button">Undo last tap</button><button class="btn sm" id="papReset" type="button">Redo clicks</button></div>
     <video id="papVideo" controls playsinline muted hidden style="max-width:100%;margin-top:8px;border-radius:8px"></video>
-    <canvas id="papCanvas" role="img" aria-label="Release photo: click the ball center, its edge, then the PAP tape" aria-describedby="papMsg" style="max-width:100%;margin-top:8px;border-radius:8px;cursor:crosshair;display:block"></canvas>
+    <canvas id="papCanvas" role="img" aria-label="Release photo: click the ball center, its edge, then the PAP tape" aria-describedby="papMsg" style="max-width:100%;margin-top:8px;border-radius:8px;cursor:crosshair;display:block;touch-action:none"></canvas>
     <p id="papMsg" class="target" style="margin:8px 0">Load a photo or video to start. It stays on this device.</p>
     <div class="row"><button class="btn primary" id="papApply" type="button" disabled>Use these numbers</button></div>
   </div>
@@ -1216,6 +1224,36 @@ function bearing(a, b) {
   const y = Math.sin(b.lon - a.lon) * Math.cos(b.lat);
   const x = Math.cos(a.lat) * Math.sin(b.lat) - Math.sin(a.lat) * Math.cos(b.lat) * Math.cos(b.lon - a.lon);
   return Math.atan2(y, x);
+}
+/* PAP from a photo of the first oil ring, taken straight down over the grip. c / e = ball center and edge taps,
+   holes = [thumb, middle, ring] centers, ring = taps along the oil ring (all canvas pixels). The ring is a circle on the
+   ball: the plane through its taps gives the axis; the PAP is the pole on the PAP side, (90 + tilt) from the track. */
+function ringFit(c, e, holes, ring, hand) {
+  const r = Math.hypot(e.x - c.x, e.y - c.y);
+  // shortcut: orthographic view (camera far from the ball); a phone held close sees a little less than half the ball — check against spinner-measured PAPs
+  const toS = p => { const u = (p.x - c.x) / r, v = -(p.y - c.y) / r, q = 1 - u * u - v * v; return q < 0 ? null : [u, v, Math.sqrt(q)]; };
+  const [t, m, f] = holes.map(toS), Q = ring.map(toS);
+  if (!r || [t, m, f, ...Q].some(p => !p)) return { err: 'A tap is outside the ball outline — move it or undo it.' };
+  const fm = V.norm(V.add(m, f)), z = V.norm(V.add(t, fm)); // grip center: halfway from the thumb to between the fingers
+  const y = V.norm(V.sub(fm, V.sc(z, V.dot(fm, z)))), x = V.sc(V.cross(y, z), hand === 'L' ? -1 : 1); // y toward the fingers, x toward the PAP side
+  const pole = P => {
+    const cen = V.sc(P.reduce(V.add), 1 / P.length), C = [0, 1, 2].map(i => [0, 1, 2].map(j => P.reduce((s, p) => s + (p[i] - cen[i]) * (p[j] - cen[j]), 0)));
+    const tr = C[0][0] + C[1][1] + C[2][2];
+    let n = V.norm(V.cross(V.sub(P[P.length >> 1], P[0]), V.sub(P.at(-1), P[0])));
+    if (!isFinite(n[0])) n = [0, 0, 1];
+    for (let k = 0; k < 500; k++) n = V.norm([0, 1, 2].map(i => tr * n[i] - V.dot(C[i], n))); // power iteration on tr·I − C = the ring plane's normal
+    if (V.dot(n, x) < 0) n = V.sc(n, -1);
+    const g = vToLL([V.dot(n, x), V.dot(n, y), V.dot(n, z)]);
+    return { n, c: V.dot(n, cen), g };
+  };
+  const all = pole(Q), tilt = Math.asin(clamp(-all.c, -1, 1));
+  // ± = the most the PAP moves when any one ring tap is left out
+  const pm = Q.length < 5 ? NaN : Math.max(...Q.map((_, i) => gcDist(all.g, pole(Q.filter((_, k) => k !== i)).g)));
+  // how much of the ring the taps cover, seen from the axis (one short arc gives a shaky center)
+  const u1 = V.norm(V.cross(all.n, Math.abs(all.n[0]) < .9 ? [1, 0, 0] : [0, 1, 0])), u2 = V.cross(all.n, u1);
+  const ang = Q.map(p => Math.atan2(V.dot(p, u2), V.dot(p, u1)) * R2D).sort((a, b) => a - b);
+  const gap = Math.max(...ang.map((a, i) => (i ? a - ang[i - 1] : a + 360 - ang.at(-1))));
+  return { over: all.g.lon * R, up: all.g.lat * R, tilt: tilt * R2D, diam: 2 * R * (Math.PI / 2 - tilt), pm, cover: 360 - gap };
 }
 function circleAround(axis, rho, n = 96) {
   const ref = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
@@ -3989,7 +4027,8 @@ const LINE_DEFAULTS = { lineMode: 'auto', laydown: '22', myArrows: '12', myBpBoa
    Camera directly behind the ball, looking down the lane. The PAP tape's position inside the ball's outline, normalized by the
    radius (u right, v up), is the axis direction projected onto the image:  axis = (u, depth, v).
    tilt = asin(v);  rotation = angle between the axis and the line across the lane = atan2(sqrt(1 - u^2 - v^2), |u|). */
-const pap = { img: null, clicks: [], res: null };
+const pap = { img: null, clicks: [], res: null, mode: 'release', drag: null };
+let papPhoto = null; // the last PAP taken from an oil ring photo, until it's saved into the bowler's PAP history
 const pc = $('papCanvas'), pg = pc.getContext('2d');
 function papDraw() {
   if (!pap.img) return;
@@ -3998,6 +4037,7 @@ function papDraw() {
   pg.drawImage(pap.img, 0, 0, pc.width, pc.height);
   const [c, e, p] = pap.clicks;
   const dot = (pt, col) => { pg.fillStyle = col; pg.beginPath(); pg.arc(pt.x, pt.y, 5, 0, Math.PI * 2); pg.fill(); pg.strokeStyle = '#000'; pg.stroke(); };
+  if (pap.mode === 'ring') return ringDraw(dot);
   if (c) dot(c, '#ffd23f');
   if (c && e) {
     const r = Math.hypot(e.x - c.x, e.y - c.y), hs = $('hand').value === 'L' ? 1 : -1;
@@ -4018,9 +4058,40 @@ function papDraw() {
   $('papMsg').textContent = `Axis tilt ≈ ${pap.res.tilt}°, axis rotation ≈ ${pap.res.rot}°` + (side !== $('hand').value ? ` (the tape is on the ${side === 'R' ? 'left' : 'right'} side — that's a ${side === 'R' ? 'right' : 'left'}-hander's PAP; check the Hand setting)` : '') + (tilt < 0 ? ' — negative tilt: the tape is below center, check the click.' : '');
   $('papApply').disabled = false;
 }
-$('btnPapPhoto').addEventListener('click', () => $('papDlg').showModal());
+/* oil ring mode: taps = ball center, edge, thumb, middle, ring hole, then the ring (see ringFit) */
+const RING_STEPS = ['the center of the ball', 'the edge of the ball', 'the center of the thumb hole', 'the center of the middle finger hole', 'the center of the ring finger hole'];
+function ringDraw(dot) {
+  const k = pap.clicks, [c, e] = k, ring = k.slice(5);
+  if (c && e) { pg.strokeStyle = '#ffd23f'; pg.lineWidth = 2; pg.beginPath(); pg.arc(c.x, c.y, Math.hypot(e.x - c.x, e.y - c.y), 0, Math.PI * 2); pg.stroke(); }
+  k.forEach((pt, i) => dot(pt, i < 2 ? '#ffd23f' : i < 5 ? '#ff7a59' : '#3ddc84'));
+  pap.res = null; $('papApply').disabled = true;
+  if (k.length < 5) { $('papMsg').textContent = `Tap ${RING_STEPS[k.length]}.`; return; }
+  if (ring.length < 5) { $('papMsg').textContent = `Tap points along the oil ring: ${ring.length} of at least 5. Spread them as far around the ring as you can see.`; return; }
+  const f = ringFit(c, e, k.slice(2, 5), ring, $('hand').value);
+  if (f.err) { $('papMsg').textContent = f.err; return; }
+  const ou = { over: f.over, up: f.up };
+  pap.res = { ...ou, pm: f.pm, diam: f.diam };
+  $('papMsg').textContent = `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
+    + (f.cover < 90 ? ` — the taps cover only ${Math.round(f.cover)}° of the ring; spread them out for a steadier PAP.` : '')
+    + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole taps.' : '');
+  $('papApply').disabled = false;
+}
+function papOpen(mode) {
+  pap.mode = mode; pap.clicks = []; pap.res = null;
+  const ring = mode === 'ring';
+  $('papTitle').textContent = ring ? 'PAP from an oil ring photo' : 'Tilt & rotation from a release photo';
+  $('papRingHow').hidden = !ring; $('papRelHow').hidden = ring;
+  $('papFile').accept = ring ? 'image/*' : 'image/*,video/*';
+  $('papApply').textContent = ring ? 'Use this PAP' : 'Use these numbers';
+  pc.setAttribute('aria-label', ring ? 'Oil ring photo: tap the ball center, its edge, the three holes, then points along the ring' : 'Release photo: click the ball center, its edge, then the PAP tape');
+  if (pap.img) papDraw(); else $('papMsg').textContent = 'Load a photo or video to start. It stays on this device.';
+  $('papDlg').showModal();
+}
+$('btnPapPhoto').addEventListener('click', () => papOpen('release'));
+$('btnPapRing').addEventListener('click', () => papOpen('ring'));
 $('papClose').addEventListener('click', () => $('papDlg').close());
 $('papReset').addEventListener('click', () => { pap.clicks = []; papDraw(); });
+$('papUndo').addEventListener('click', () => { pap.clicks.pop(); papDraw(); });
 $('papFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   const url = URL.createObjectURL(f); pap.clicks = []; pap.res = null;
@@ -4035,11 +4106,31 @@ $('papGrab').addEventListener('click', () => {
   const v = $('papVideo'), c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
   pap.img = c; pap.clicks = []; papDraw();
 });
-pc.addEventListener('click', e => {
-  if (!pap.img || pap.clicks.length >= 3) return;
-  const r = pc.getBoundingClientRect(); pap.clicks.push({ x: (e.clientX - r.left) * pc.width / r.width, y: (e.clientY - r.top) * pc.height / r.height }); papDraw();
+// tap to add a point; press on an existing dot and drag to move it
+const papPt = e => { const r = pc.getBoundingClientRect(); return { x: (e.clientX - r.left) * pc.width / r.width, y: (e.clientY - r.top) * pc.height / r.height, near: 14 * pc.width / r.width }; };
+pc.addEventListener('pointerdown', e => {
+  if (!pap.img) return;
+  const p = papPt(e), i = pap.clicks.findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < p.near);
+  if (i >= 0) { pap.drag = i; pc.setPointerCapture(e.pointerId); return; }
+  if (pap.mode !== 'ring' && pap.clicks.length >= 3) return;
+  pap.clicks.push({ x: p.x, y: p.y }); papDraw();
 });
-$('papApply').addEventListener('click', () => { if (!pap.res) return; $('tilt').value = pap.res.tilt; $('rotation').value = pap.res.rot; $('axisSrc').value = 'photo'; axisSrcUI(); $('papDlg').close(); applyRec(); });
+pc.addEventListener('pointermove', e => { if (pap.drag == null) return; const p = papPt(e); pap.clicks[pap.drag] = { x: p.x, y: p.y }; papDraw(); });
+pc.addEventListener('pointerup', () => { pap.drag = null; });
+pc.addEventListener('pointercancel', () => { pap.drag = null; });
+$('papApply').addEventListener('click', () => {
+  if (!pap.res) return;
+  if (pap.mode === 'ring') {
+    const { over, up, pm, diam } = pap.res;
+    $('papOver').value = fmtIn(over).replace('"', ''); $('papUp').value = fmtIn(Math.abs(up)).replace('"', ''); $('papDir').value = up < 0 ? 'down' : 'up';
+    $('ringDiam').value = fmtIn(diam).replace('"', '');
+    papPhoto = { over: parseIn($('papOver').value), up: (up < 0 ? -1 : 1) * parseIn($('papUp').value), pm };
+    $('papDlg').close(); applyRec();
+    if (curBowler()) saveBowler(curBowler()); else papHistoryUI(); // saving records the history entry
+    return;
+  }
+  $('tilt').value = pap.res.tilt; $('rotation').value = pap.res.rot; $('axisSrc').value = 'photo'; axisSrcUI(); $('papDlg').close(); applyRec();
+});
 /* ---------- fit specs (pro shop drill sheet), 1/64" ---------- */
 const HOLES = [['th', 'Thumb'], ['mf', 'Middle'], ['rf', 'Ring']];
 /* Field keys are unchanged from the old table (fit_<hole>_<key>), so saved fits keep their values:
@@ -4497,9 +4588,36 @@ function saveBowler(n) {
   if (prev ? !canEditBowler(n) : !canAddBowler()) return false;
   const p = prev || {}, now = new Date().toISOString();
   all[n] = { ...p, ...Object.fromEntries([...BOWLER_FIELDS, ...Object.keys(LINE_DEFAULTS)].map(f => [f, f === 'lineMode' && $(f).dataset.was === 'mine' && $(f).value === 'pocket' ? 'mine' : $(f).value])), fit: readFit(), /* Simple keeps a saved My line */ arsenal: p.arsenal || [], shots: p.shots || [], created: p.created || p.saved || now, saved: now };
+  papHistoryAdd(all[n]);
   store.set(BKEY, all); fillBowlers(n); renderArsenal();
   return true;
 }
+/* PAP history: an entry each time a bowler is saved with a new PAP — 'photo' when it came from the oil ring tracer.
+   The untouched default PAP isn't a measurement, so it's never recorded. */
+const PAP_DEFAULT = { over: 5.25, up: 0.5 };
+const papNow = () => ({ over: parseIn($('papOver').value), up: ($('papDir').value === 'down' ? -1 : 1) * parseIn($('papUp').value) });
+const samePap = (a, b) => a && b && Math.abs(a.over - b.over) < 1e-6 && Math.abs(a.up - b.up) < 1e-6;
+function papHistoryAdd(rec) {
+  const cur = papNow(), h = rec.papHistory || [];
+  if (!isFinite(cur.over) || !isFinite(cur.up) || samePap(cur, h.at(-1)) || (!h.length && samePap(cur, PAP_DEFAULT) && !samePap(cur, papPhoto))) return;
+  const photo = samePap(cur, papPhoto);
+  rec.papHistory = [...h, { date: SW.isoDay(), ...cur, pm: photo && isFinite(papPhoto.pm) ? papPhoto.pm : null, source: photo ? 'photo' : 'typed' }];
+}
+function papHistoryUI() {
+  const h = getAll()[curBowler()]?.papHistory || [], cur = papNow(), last = h.at(-1);
+  $('papHist').hidden = !h.length; $('papHist').querySelector('summary').textContent = `PAP history (${h.length})`;
+  $('papHistList').innerHTML = h.map((e, i) => `<li><b>${escH(e.date)}</b> — ${escH(ouTxt(e))}${e.pm != null ? ` (± ${escH(fmtIn(e.pm))})` : ''} · ${e.source === 'photo' ? 'oil ring photo' : 'typed in'}
+    <button class="btn sm" type="button" data-pap="${i}">Load</button></li>`).reverse().join('');
+  $('papNote').textContent = samePap(cur, papPhoto) && !samePap(cur, last) ? 'From the oil ring photo — save the bowler to keep it.'
+    : samePap(cur, last) ? `Measured ${last.date}${last.source === 'photo' ? ' from an oil ring photo' : ''}.`
+    : samePap(cur, PAP_DEFAULT) ? 'Default — not measured.' : '';
+}
+$('papHistList').addEventListener('click', e => {
+  const x = getAll()[curBowler()]?.papHistory?.[+e.target.dataset.pap]; if (!x) return;
+  $('papOver').value = fmtIn(x.over).replace('"', ''); $('papUp').value = fmtIn(Math.abs(x.up)).replace('"', ''); $('papDir').value = x.up < 0 ? 'down' : 'up';
+  papHistoryUI(); applyRec();
+});
+['papOver', 'papUp', 'papDir'].forEach(id => $(id).addEventListener('input', papHistoryUI));
 $('bSave').addEventListener('click', () => { const n = $('bName').value.trim(); if (!n) { $('bName').focus(); return; } saveBowler(n); });
 $('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { if (p[f] != null) $(f).value = p[f]; }); delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ if (p.axisSrc == null) $('axisSrc').value = p.tilt || p.rotation ? 'photo' : 'guess'; axisSrcUI(); setFit(p.fit); applyRec(); renderArsenal();
   // picking a bowler loads the top ball of their arsenal list (the newest), with its layout; a refresh keeps the saved ball instead
@@ -5171,7 +5289,7 @@ $('arsAdd').addEventListener('click', () => {
   fillBowlers(n); $('arsNotes').value = ''; $('arsSerial').value = ''; renderArsenal();
 });
 function renderArsenal() {
-  dueCount(); renderShots(); fitHistoryUI(); eventUI(); nextBrandsUI(); ghostsSoon();
+  dueCount(); renderShots(); fitHistoryUI(); papHistoryUI(); eventUI(); nextBrandsUI(); ghostsSoon();
   const n = curBowler(), p = getAll()[n], ars = p ? (p.arsenal || []) : [];
   const plan = cloud.plan === 'pro' ? 'Pro' : 'Free', lockB = p && bowlerLocked(n), lim = cloud.limits;
   $('arsWho').textContent = n ? `— ${n}${lockB ? ' (read-only)' : ''}` : '— (save a bowler to start an arsenal)';
