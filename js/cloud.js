@@ -308,9 +308,9 @@ const css = `
 .acct { display:inline-flex; align-items:center; gap:8px; }
 .acct .sync { font-size:12px; color:var(--ink-2); }
 .acct .sync.offline { color:var(--warn-ink); }
-.plan-badge { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; padding:1px 7px; border-radius:999px; background:var(--chip); color:var(--ink-2); }
+.plan-badge { display:inline-block; font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--chip); color:var(--ink-2); }
 .plan-badge.paid { background:var(--accent); color:var(--accent-ink); }
-dialog.xd { border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); padding:0; width:min(420px, calc(100vw - 32px)); }
+dialog.xd { border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); padding:0; width:min(420px, calc(100% - 32px)); }
 dialog.xd::backdrop { background:rgba(0,0,0,.55); }
 .xd form, .xd .body { padding:18px 20px; display:grid; gap:10px; }
 .xd h2 { margin:0; font-size:18px; }
@@ -326,7 +326,7 @@ dialog.xd::backdrop { background:rgba(0,0,0,.55); }
 .xd .link { background:none; border:0; padding:0; color:var(--a); cursor:pointer; font:inherit; font-size:12px; justify-self:start; }
 .xd ul { margin:0; padding-left:18px; }
 .import-banner { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 16px; background:var(--warn-bg); color:var(--warn-ink); border-bottom:1px solid var(--line); font-size:13px; }
-#logBox.locked > span:first-child::after, .locked[data-badge]::after { content:attr(data-badge); margin-left:6px; font-size:12px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; padding:1px 6px; border-radius:999px; background:var(--accent); color:var(--accent-ink); vertical-align:middle; }
+#logBox.locked > span:first-child::after, .locked[data-badge]::after { content:attr(data-badge); margin-left:6px; font-size:12px; font-weight:600; padding:1px 6px; border-radius:999px; background:var(--chip); color:var(--ink-2); vertical-align:middle; }
 #logBox.locked > span:first-child::after { content:'Pro'; }
 .locked[data-badge] { opacity:.6; white-space:nowrap; }
 .locked[data-badge]:hover { opacity:.85; }
@@ -339,7 +339,7 @@ body.guest-locked main :is(input, select, textarea, button):disabled { opacity:.
 body.guest-locked :is(.guest-dim .btn.primary, .btn.primary.guest-dim, main .btn.primary) { background:transparent; color:var(--ink-2); border-color:var(--line); font-weight:500; }
 .guest-banner { background:var(--panel-2); color:var(--ink); padding:12px 16px; gap:8px 16px; }
 .guest-banner .gb-text { flex:1 1 420px; display:grid; gap:2px; }
-.guest-banner .gb-text b { font:700 18px/1.2 var(--font-shop, system-ui); text-transform:uppercase; letter-spacing:.04em; }
+.guest-banner .gb-text b { font:700 18px/1.2 var(--font-ui, system-ui); }
 .guest-banner .gb-text span { color:var(--ink-2); font-size:13px; max-width:68ch; }
 .guest-banner .gb-acts { display:flex; gap:8px; flex-wrap:wrap; }
 .guest-banner .btn.primary { padding:8px 16px; }

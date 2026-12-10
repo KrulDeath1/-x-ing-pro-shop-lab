@@ -37,14 +37,14 @@ const noBowler = async p => { await openInputs(p); await p.selectOption('#bSaved
 const game = (...fs) => steps(own, wizard, ...fs);
 
 /* Each shot: file name (help/<name>.jpg), the view to set up (prep), what to highlight (mark: CSS selectors, one box
-   around them all), and what to crop to (frame; default the whole screen). size: 'desktop' (default), 'phone' or 'both'
+   around them all), and what to crop to (frame: a selector list, cropped to all its matches; default the whole screen). size: 'desktop' (default), 'phone' or 'both'
    (both writes <name>.jpg and <name>-phone.jpg; only where the phone layout truly differs). plan: 'pro' shows a Pro account. */
 const SHOTS = [
   // Getting around
   { name: 'getting-around-1', prep: go('drill'), mark: ['nav.views'] },
   { name: 'getting-around-2', prep: go('drill'), mark: ['#inputs'] },
-  { name: 'getting-around-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header' },
-  { name: 'getting-around-4', prep: go('drill'), mark: ['#modeSeg'], frame: 'header' },
+  { name: 'getting-around-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header .brand, header .hgroup' },
+  { name: 'getting-around-4', prep: go('drill'), mark: ['#modeSeg'], frame: '#modeSeg, header label[data-plan=compare]' },
   { name: 'getting-around-5', size: 'phone', prep: steps(go('drill'), p => p.click('#moreBtn')), mark: ['#moreBtn'], frame: 'header' },
   // Set up your bowler file
   { name: 'bowler-file-1', prep: go('bowler'), mark: ['#bName'], frame: '#bowlerCard' },
@@ -61,7 +61,7 @@ const SHOTS = [
   // Add a ball and get a layout
   { name: 'ball-and-layout-1', prep: go('drill'), mark: ['#ballSearch', '#ballWt'], frame: '#ballCard' },
   { name: 'ball-and-layout-2', prep: go('drill'), mark: ['#grit'], frame: '#ballCard' },
-  { name: 'ball-and-layout-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header' },
+  { name: 'ball-and-layout-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header .brand, header .hgroup' },
   { name: 'ball-and-layout-4', prep: go('drill'), mark: ['#layCard'] },
   { name: 'ball-and-layout-5', prep: go('drill'), mark: ['#viewGrip', '#viewPap'], frame: '#viewCard' },
   { name: 'ball-and-layout-6', prep: go('bowler'), mark: ['#arsAdd'], frame: '#arsCard' },
@@ -93,20 +93,20 @@ function markAndCrop({ mark, frame }) {
   const vis = e => e.getClientRects().length;
   const els = [...document.querySelectorAll(mark.join(','))].filter(vis);
   if (!els.length) throw new Error('nothing to mark: ' + mark);
-  const fr = frame && document.querySelector(frame);
-  const union = () => els.map(e => e.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e9, t: 1e9, r: -1e9, b: -1e9 });
+  const frs = frame ? [...document.querySelectorAll(frame)].filter(vis) : []; // a selector list: crop to all its matches
+  const union = list => list.map(e => e.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e9, t: 1e9, r: -1e9, b: -1e9 });
   // scroll the frame (or, if it's taller than the screen, the marked part) into view
-  if (fr && fr.getBoundingClientRect().height < innerHeight - 40) fr.scrollIntoView({ block: 'center' });
+  if (frs.length && union(frs).b - union(frs).t < innerHeight - 40) frs[0].scrollIntoView({ block: 'center' });
   else els[0].scrollIntoView({ block: 'center' });
-  const u = union(), P = 6;
+  const u = union(els), P = 6;
   const o = document.createElement('div');
   o.id = 'hs-mark';
   Object.assign(o.style, { position: 'fixed', left: u.l - P + 'px', top: u.t - P + 'px', width: u.r - u.l + 2 * P + 'px', height: u.b - u.t + 2 * P + 'px',
     border: '3px solid #ff5a1f', borderRadius: '10px', boxShadow: '0 0 0 4px rgba(255,90,31,.25)', zIndex: 2147483647, pointerEvents: 'none' });
   (document.querySelector('dialog[open]') || document.body).append(o); // inside an open modal, or it sits under the top layer
-  const f = fr ? fr.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-  const M = 10, x = Math.max(0, Math.min(f.left, u.l) - M), y = Math.max(0, Math.min(f.top, u.t) - M);
-  return { x, y, width: Math.min(innerWidth, Math.max(f.right, u.r) + M) - x, height: Math.min(innerHeight, Math.max(f.bottom, u.b) + M) - y };
+  const f = frs.length ? union(frs) : { l: 0, t: 0, r: innerWidth, b: innerHeight };
+  const M = 10, x = Math.max(0, Math.min(f.l, u.l) - M), y = Math.max(0, Math.min(f.t, u.t) - M);
+  return { x, y, width: Math.min(innerWidth, Math.max(f.r, u.r) + M) - x, height: Math.min(innerHeight, Math.max(f.b, u.b) + M) - y };
 }
 
 async function shoot(browser, shot, size) {
