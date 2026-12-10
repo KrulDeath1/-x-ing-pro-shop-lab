@@ -46,6 +46,12 @@ it('measures where the track passes the grip and how far each hole is from it', 
   near(f.trackGap, ringIn - gc(P, { lat: 0, lon: 0 }), 0.06, 'track past the grip center');
   [ll(0, -1.6), ll(-0.45, 1.6), ll(0.45, 1.6)].forEach((q, i) => near(f.holeDist[i], gc(P, q) - ringIn, 0.06, 'hole ' + i));
 });
+it('reads flare as the distance between the first and last rings’ axes', () => {
+  // first ring around the PAP, last ring around an axis that migrated 3" toward the grip and up
+  const a = shoot({ over: 5.75, up: 1, tilt: 15 }), b = shoot({ over: 3.5, up: 2.9, tilt: 15 });
+  const gc = (p, q) => Math.acos(Math.cos(p.lat) * Math.cos(q.lat) * Math.cos(p.lon - q.lon) + Math.sin(p.lat) * Math.sin(q.lat)) * R;
+  near(gc(ll(a.over, a.up), ll(b.over, b.up)), gc(ll(5.75, 1), ll(3.5, 2.9)), 0.08, 'flare');
+});
 it('left-handers read over toward their PAP side, and a rolled, leaning photo changes nothing', () => {
   const f = shoot({ over: 4.5, up: -0.75, tilt: 25, hand: 'L', roll: 0.6, lean: 0.25 });
   near(f.over, 4.5, 0.06, 'over'); near(f.up, -0.75, 0.06, 'up'); near(f.tilt, 25, 0.5, 'tilt');
