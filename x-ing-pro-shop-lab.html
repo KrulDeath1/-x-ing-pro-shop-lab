@@ -20,6 +20,7 @@
   --accent: #b4441b; --accent-ink: #ffffff; --a: #2f6fdb; --b: #c2378f; --warn-bg: #fff4dc; --warn-ink: #7a4b00;
   --good: #1f8a4c; --chip: #efe9df; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05);
   --stage: #20262e; --tag-ink: #ffffff;
+  --num: #0e6b73; --line-num: #a8670a; /* important numbers: teal for results, lane-wood gold for the line */
   /* Type roles. One reading face (the platform UI font) and one condensed face for the shop's numbers and card titles,
      the way a drill sheet or a spec card is lettered. */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -34,13 +35,13 @@
   :root:not([data-theme="light"]) {
     --bg: #15171a; --panel: #1d2024; --panel-2: #23272c; --ink: #ece8e1; --ink-2: #a39e96; --line: #33373d;
     --accent: #e0703f; --accent-ink: #1a1a1a; --a: #6b9cf0; --b: #e070b6; --warn-bg: #3a2f17; --warn-ink: #f2c879;
-    --good: #5cc98a; --chip: #2b3036; --shadow: none; --stage: #101317; --tag-ink: #0f1216;
+    --good: #5cc98a; --chip: #2b3036; --shadow: none; --stage: #101317; --tag-ink: #0f1216; --num: #4fc3c9; --line-num: #e6a948;
   }
 }
 :root[data-theme="dark"] {
   --bg: #15171a; --panel: #1d2024; --panel-2: #23272c; --ink: #ece8e1; --ink-2: #a39e96; --line: #33373d;
   --accent: #e0703f; --accent-ink: #1a1a1a; --a: #6b9cf0; --b: #e070b6; --warn-bg: #3a2f17; --warn-ink: #f2c879;
-  --good: #5cc98a; --chip: #2b3036; --shadow: none; --stage: #101317; --tag-ink: #0f1216;
+  --good: #5cc98a; --chip: #2b3036; --shadow: none; --stage: #101317; --tag-ink: #0f1216; --num: #4fc3c9; --line-num: #e6a948;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -61,7 +62,7 @@ header > .acct { flex-wrap: wrap; }
 .views a:hover { background: var(--chip); }
 .views a[aria-current] { background: color-mix(in srgb, var(--accent) 18%, var(--chip)); }
 .views svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.views .jsum { display: block; font: 700 13px/1.2 var(--font-shop); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.views .jsum { display: block; font: 700 13px/1.2 var(--font-shop); font-variant-numeric: tabular-nums; color: var(--num); }
 .views .jsum b { display: none; }
 .views .cnt { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 11px; text-align: center; }
 .views .cnt:empty { display: none; }
@@ -379,13 +380,15 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; }
 .kv dt { color: var(--ink-2); }
 .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.kv dd.n-line, .kv dd.n-hit { font-weight: 600; } .kv dd.n-line { color: var(--line-num); } .kv dd.n-hit { color: var(--num); }
+.kv dd.n-line .hint, .kv dd.n-hit .hint { color: var(--ink-2); font-weight: 400; }
 /* the layout result, lettered like the drill sheet: the three Dual Angle numbers, then where the pin and PSA land */
 .ds-figs { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 4px 28px; margin: 0 0 14px; }
 .ds-figs div, .ds-marks div { display: grid; gap: 2px; min-width: 0; align-content: start; }
-.ds-figs b { font: 700 var(--fs-figure)/1 var(--font-shop); font-variant-numeric: tabular-nums; }
+.ds-figs b { font: 700 var(--fs-figure)/1 var(--font-shop); font-variant-numeric: tabular-nums; color: var(--num); }
 .ds-figs span, .ds-marks span { font-size: var(--fs-meta); color: var(--ink-2); }
 .ds-marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 20px; padding: 10px 0 12px; margin-bottom: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.ds-marks b { font: 600 var(--fs-mark)/1.1 var(--font-shop); font-variant-numeric: tabular-nums; }
+.ds-marks b { font: 600 var(--fs-mark)/1.1 var(--font-shop); font-variant-numeric: tabular-nums; color: var(--num); }
 .ds-marks small { display: block; margin-top: 3px; font: 500 var(--fs-meta)/1.35 var(--font-ui); color: var(--ink-2); }
 @media (max-width: 420px) { .ds-figs { gap: 4px 16px; } .ds-figs b { font-size: 34px; } }
 .why { margin: 10px 0 0; padding-left: 18px; max-width: 68ch; }
@@ -527,7 +530,7 @@ dialog.gw[open] > * { flex-shrink: 0; } /* long content (the lane view) scrolls;
 .gsheet .gn { font-size: 11px; color: var(--ink-2); text-align: center; border-bottom: 1px solid var(--line); }
 .gsheet .gm { display: flex; justify-content: flex-end; font: 600 13px var(--font-ui); min-height: 20px; }
 .gsheet .gm span { width: 18px; text-align: center; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.gsheet .gt { text-align: center; font-weight: 700; min-height: 20px; }
+.gsheet .gt { text-align: center; font-weight: 700; min-height: 20px; color: var(--num); }
 .gsheet .gl { text-align: center; font-size: 10px; color: var(--ink-2); min-height: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .coach { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
 .coach p { margin: 0 0 4px; } .coach .trend { color: var(--ink-2); }
@@ -543,9 +546,9 @@ dialog.pchk { width: min(560px, calc(100% - 32px)); }
 .pchk-sec > h3 { margin: 0; font: 700 var(--fs-title)/1.2 var(--font-ui); color: var(--ink-2); }
 .pchk-sec dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
 .pchk-sec dt { color: var(--ink-2); font-size: var(--fs-meta); align-self: baseline; }
-.pchk-sec dd { margin: 0; font: 600 18px/1.25 var(--font-shop); font-variant-numeric: tabular-nums; }
+.pchk-sec dd { margin: 0; font: 600 18px/1.25 var(--font-shop); font-variant-numeric: tabular-nums; color: var(--num); }
 .pchk-sec dd.miss { font: italic 500 var(--fs-meta)/1.5 var(--font-ui); color: var(--warn-ink); }
-.pchk-fig { font: 700 30px/1 var(--font-shop); font-variant-numeric: tabular-nums; }
+.pchk-fig { font: 700 30px/1 var(--font-shop); font-variant-numeric: tabular-nums; color: var(--num); }
 @media (max-width: 480px) { .pchk-sec { grid-template-columns: 1fr; } }
 /* hand marks (Pro): tap the hand outline in the Fit specs card */
 .hm { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; display: grid; gap: 10px; }
@@ -3773,23 +3776,23 @@ function myLineRows(state, s, f) {
 function renderStats(state, res) {
   const one = (X, r) => {
     const s = r.stats, f = v => isFinite(v) ? v.toFixed(1) : '—';
-    return `<div class="stat"><h3><span class="tag tag${X}">${X}</span>${Math.round(r.L.da)}° × ${fmtIn(r.L.p2p)} × ${Math.round(r.L.val)}°</h3>
+    return `<div class="stat"><h3 style="color:var(--${X.toLowerCase()})"><span class="tag tag${X}">${X}</span>${Math.round(r.L.da)}° × ${fmtIn(r.L.p2p)} × ${Math.round(r.L.val)}°</h3>
     <div class="hint" style="margin:-2px 0 6px"><span class="dot" style="background:${r.ball.color}"></span>${r.ball.name} · ${r.ball.weight || 15} lb · ${GRIT_LABEL[r.ball.grit] || r.ball.grit}</div>
     <dl class="kv">
-      <dt>Laydown → arrows</dt><dd>${s.laydown}${state.lane.auto ? ' (auto line)' : s.mine ? ' (my line)' : s.moved != null ? ' (moved)' : ''} → ${f(s.arrows)}${s.mine ? ` <span class="hint">at ${f(s.mine.arrowFt)} ft</span>` : ''}${s.autoExp != null ? `<br><span class="hint">Best strike line on this lane: ~${Math.round(s.autoExp)}% expected, counting a 1-board miss either way at the arrows</span>` : ''}</dd>
+      <dt>Laydown → arrows</dt><dd class="n-line">${s.laydown}${state.lane.auto ? ' (auto line)' : s.mine ? ' (my line)' : s.moved != null ? ' (moved)' : ''} → ${f(s.arrows)}${s.mine ? ` <span class="hint">at ${f(s.mine.arrowFt)} ft</span>` : ''}${s.autoExp != null ? `<br><span class="hint">Best strike line on this lane: ~${Math.round(s.autoExp)}% expected, counting a 1-board miss either way at the arrows</span>` : ''}</dd>
       ${s.mine ? myLineRows(state, s, f) : ''}
-      <dt>End of the pattern (${s.patLen} ft)</dt><dd>board ${f(s.exit)} <span class="hint">· Rule of 31: ${s.exitTarget}</span></dd>
-      <dt>Breakpoint</dt><dd>board ${f(s.bpBoard)} at ${f(s.bpFt)} ft</dd>
-      <dt>Hook starts</dt><dd>${s.hookStart != null ? f(s.hookStart) + ' ft' : '—'}</dd>
-      <dt>Into a roll</dt><dd>${s.roll != null && s.roll < 60 ? f(s.roll) + ' ft' : 'still hooking at the pins'}</dd>
-      <dt>Boards of hook</dt><dd>${f(s.totalHook)}</dd>
-      <dt>Entry angle</dt><dd>${f(s.entry)}° ${isFinite(s.entry) ? (s.entry < 3 ? '(flat)' : s.entry < 4 ? '(fair: most bowlers get 3–4°)' : '(good: 4°+ carries best)') : ''}</dd>
-      ${s.impact ? s.impact.miss ? `<dt>Pocket hit</dt><dd>board ${f(s.impact.board)} — misses the headpin</dd>` : `
-      <dt>Pocket hit</dt><dd>board ${f(s.impact.board)} at ${f(s.impact.mph)} mph</dd>
+      <dt>End of the pattern (${s.patLen} ft)</dt><dd class="n-line">board ${f(s.exit)} <span class="hint">· Rule of 31: ${s.exitTarget}</span></dd>
+      <dt>Breakpoint</dt><dd class="n-line">board ${f(s.bpBoard)} at ${f(s.bpFt)} ft</dd>
+      <dt>Hook starts</dt><dd class="n-line">${s.hookStart != null ? f(s.hookStart) + ' ft' : '—'}</dd>
+      <dt>Into a roll</dt><dd class="n-line">${s.roll != null && s.roll < 60 ? f(s.roll) + ' ft' : 'still hooking at the pins'}</dd>
+      <dt>Boards of hook</dt><dd class="n-line">${f(s.totalHook)}</dd>
+      <dt>Entry angle</dt><dd class="n-hit">${f(s.entry)}° ${isFinite(s.entry) ? (s.entry < 3 ? '(flat)' : s.entry < 4 ? '(fair: most bowlers get 3–4°)' : '(good: 4°+ carries best)') : ''}</dd>
+      ${s.impact ? s.impact.miss ? `<dt>Pocket hit</dt><dd class="n-hit">board ${f(s.impact.board)} — misses the headpin</dd>` : `
+      <dt>Pocket hit</dt><dd class="n-hit">board ${f(s.impact.board)} at ${f(s.impact.mph)} mph</dd>
       <dt>Headpin goes</dt><dd>${f(s.impact.pinAngle)}° left at ${f(s.impact.pinMph)} mph</dd>
       <dt>Ball after the hit</dt><dd>knocked ${f(s.impact.deflect)}° right, ${f(s.impact.ballMph)} mph</dd>
       <dt>At the 5-pin</dt><dd>${impactVerdict(s.impact)}</dd>
-      <dt>Strike chance</dt><dd>${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
+      <dt>Strike chance</dt><dd class="n-hit">${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
       ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span></dd>` : ''}
     </dl>
     <p class="hint" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
