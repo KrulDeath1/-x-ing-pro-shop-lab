@@ -392,8 +392,8 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; }
 .kv dt { color: var(--ink-2); }
 .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
-.kv dd.n-line, .kv dd.n-hit { font-weight: 600; } .kv dd.n-line { color: var(--line-num); } .kv dd.n-hit { color: var(--num); }
-.kv dd.n-line .hint, .kv dd.n-hit .hint { color: var(--ink-2); font-weight: 400; }
+.n-line, .n-hit { font-weight: 600; } .n-line { color: var(--line-num); } .n-hit { color: var(--num); }
+.n-line .hint, .n-hit .hint { color: var(--ink-2); font-weight: 400; }
 /* the layout result, lettered like the drill sheet: the three Dual Angle numbers, then where the pin and PSA land */
 .ds-figs { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 4px 28px; margin: 0 0 14px; }
 .ds-figs div, .ds-marks div { display: grid; gap: 2px; min-width: 0; align-content: start; }
@@ -3743,11 +3743,11 @@ function layoutBlock(state, X, r) {
       ${psa ? `<div><span>${r.psaOU ? 'PSA' : 'PSA after drilling'}</span><b>${mark(psa)}</b>${r.psaOU ? '' : '<small>symmetric ball: 1" from the center of the thumb toward the PAP side</small>'}</div>` : ''}
     </div>
     <dl class="kv">
-      <dt>VLS</dt><dd>${fmtIn(L.p2p)} × ${g.psa2pap != null ? fmtIn(g.psa2pap) : 'n/a'} × ${fmtIn(g.buffer)}</dd>
-      <dt>Revs up</dt><dd>${!r.stats.cross ? 'no — the axis doesn’t reach the pin-to-spin line before the pins' : r.stats.cross.onLine ? 'right away — the PAP sits on the pin-to-spin line' : `at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(axis crosses the pin-to-spin line ${r.stats.cross.oil > 0.5 ? 'in the oil, so it mostly keeps skidding' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards, so it grabs'})</span>`}</dd>
-      <dt>Track flare (simulated)</dt><dd>${r.stats.flareSim.toFixed(1)}" <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
-      <dt>RG at the PAP</dt><dd>${r.stats.rgPap.toFixed(3)} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
-      <dt>Drilled RG / diff / int.</dt><dd>${r.stats.spec.rg.toFixed(3)} / ${r.stats.spec.diff.toFixed(3)} / ${r.stats.spec.intdiff.toFixed(3)} <span class="hint">(${(r.stats.spec.rg - state.ball.rg >= 0 ? '+' : '') + (r.stats.spec.rg - state.ball.rg).toFixed(3)} RG from drilling; ${r.stats.spec.chart
+      <dt>VLS</dt><dd class="n-hit">${fmtIn(L.p2p)} × ${g.psa2pap != null ? fmtIn(g.psa2pap) : 'n/a'} × ${fmtIn(g.buffer)}</dd>
+      <dt>Revs up</dt><dd class="n-line">${!r.stats.cross ? 'no — the axis doesn’t reach the pin-to-spin line before the pins' : r.stats.cross.onLine ? 'right away — the PAP sits on the pin-to-spin line' : `at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(axis crosses the pin-to-spin line ${r.stats.cross.oil > 0.5 ? 'in the oil, so it mostly keeps skidding' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards, so it grabs'})</span>`}</dd>
+      <dt>Track flare (simulated)</dt><dd class="n-hit">${r.stats.flareSim.toFixed(1)}" <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
+      <dt>RG at the PAP</dt><dd class="n-hit">${r.stats.rgPap.toFixed(3)} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
+      <dt>Drilled RG / diff / int.</dt><dd class="n-hit">${r.stats.spec.rg.toFixed(3)} / ${r.stats.spec.diff.toFixed(3)} / ${r.stats.spec.intdiff.toFixed(3)} <span class="hint">(${(r.stats.spec.rg - state.ball.rg >= 0 ? '+' : '') + (r.stats.spec.rg - state.ball.rg).toFixed(3)} RG from drilling; ${r.stats.spec.chart
         ? `from the maker’s drilling chart${r.stats.spec.chart.near ? `, layout ${r.stats.spec.chart.near.id} (${r.stats.spec.chart.near.name})` : `, blended from the nearest chart layouts (closest: ${r.stats.spec.chart.closest.id} ${r.stats.spec.chart.closest.name})`}${state.b.style === '2H' ? '; the chart assumes a thumb hole' : ''}`
         : 'pin-up layouts add about 0.01–0.02, pin-down about −0.01, pin below the ring finger about −0.05'})</span></dd>
       <dt>Holes</dt><dd>${g.holes.map(h => `${h.name} ${fmt64(h.d)}"${h.w > h.d ? ` (oval ${fmt64(h.w)}")` : ''}`).join(', ')} <span class="hint">(${g.holes.fromFit ? 'drilled from the Fit specs card: spans, sizes, oval, pitches' : g.holes.sizesFromFit ? 'sizes from the Fit specs card; placed by the Grip card span until the fit has cut-to-cut spans, hole sizes and the bridge' : 'stock sizes placed by the Grip card span — fill in the Fit specs card to drill the real holes'})</span></dd>
@@ -4197,8 +4197,8 @@ const rcVideo = () => { const r = +$('rc_rev').value, f = +$('rc_fr').value, fps
 const rcRings = () => { const n = +$('rc_rings').value, s = +$('rc_mph').value, L = +$('rc_len').value; return n > 0 && s > 0 && L > 0 ? Math.round(n * (s + 1) * 88 / L) : NaN; };
 function rcShow() {
   const v = rcVideo(), o = rcRings();
-  $('rc_vOut').innerHTML = isFinite(v) ? `→ <b>${v} rpm</b>` : ''; $('rc_vUse').disabled = !isFinite(v);
-  $('rc_oOut').innerHTML = isFinite(o) ? `→ <b>${o} rpm</b> (rough)` : ''; $('rc_oUse').disabled = !isFinite(o);
+  $('rc_vOut').innerHTML = isFinite(v) ? `→ <b class="n-hit">${v} rpm</b>` : ''; $('rc_vUse').disabled = !isFinite(v);
+  $('rc_oOut').innerHTML = isFinite(o) ? `→ <b class="n-hit">${o} rpm</b> (rough)` : ''; $('rc_oUse').disabled = !isFinite(o);
 }
 $('revCalc').addEventListener('input', rcShow); rcShow();
 for (const [btn, fn] of [['rc_vUse', rcVideo], ['rc_oUse', rcRings]]) $(btn).addEventListener('click', () => { const v = fn(); if (!isFinite(v)) return; $('revs').value = v; $('revSrc').value = 'measured'; schedule(); });
@@ -6764,7 +6764,7 @@ function renderPastGames(p) {
   const done = (p?.games || []).filter(g => !BL.nextBall(g.frames));
   // shortcut: lists the newest 10 games only; add paging if bowlers keep long histories in one browser
   $('pastGames').innerHTML = done.length ? '<h3 style="margin:0 0 4px;font-size:13px">Past games</h3>' + done.slice(-10).reverse().map(g =>
-    `<div class="pg-row"><span>${escH(g.date)} · <b>${BL.gameScore(g.frames)}</b> · ${escH(g.ball)} · ${escH(g.pattern)}</span><span class="row" style="flex-wrap:nowrap"><button class="btn sm" type="button" data-edit="${escH(g.id)}">Edit</button><button class="btn sm" type="button" data-del="${escH(g.id)}">Delete</button></span></div>`).join('') : '';
+    `<div class="pg-row"><span>${escH(g.date)} · <b class="n-hit">${BL.gameScore(g.frames)}</b> · ${escH(g.ball)} · ${escH(g.pattern)}</span><span class="row" style="flex-wrap:nowrap"><button class="btn sm" type="button" data-edit="${escH(g.id)}">Edit</button><button class="btn sm" type="button" data-del="${escH(g.id)}">Delete</button></span></div>`).join('') : '';
 }
 $('pastGames').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'); if (ed) return gwEditOpen(ed.dataset.edit); if (!del) return;
@@ -6824,8 +6824,8 @@ function renderGameStats(p) {
   if (!cloud.can('gamestats')) { $('gameStats').innerHTML = `<p class="hint">${done.length} game${done.length > 1 ? 's' : ''} logged. <button class="btn sm locked" type="button" data-upsell="gamestats" data-badge="Pro">See game stats</button></p>`; return; }
   const s = BL.gameStats(games);
   $('gameStats').innerHTML = `<h3 style="margin:0 0 4px;font-size:13px">Games</h3>
-    <p class="hint" style="margin:0 0 6px">${s.games} games · average ${s.avg.toFixed(1)} · strikes ${pct(s.strikes, s.firstBalls)} of first balls · spares ${s.spares} of ${s.spareTries} (${pct(s.spares, s.spareTries)})</p>
-    <div style="overflow-x:auto"><table class="ars"><tr><th>Spare leave</th><th>Made</th><th>%</th></tr>${s.byLeave.slice(0, 10).map(e => `<tr><td>${escH(leaveName(e.leave))}</td><td>${e.made} / ${e.tries}</td><td><b>${pct(e.made, e.tries)}</b></td></tr>`).join('')}</table></div>
+    <p class="hint" style="margin:0 0 6px">${s.games} games · average <b class="n-hit">${s.avg.toFixed(1)}</b> · strikes <b class="n-hit">${pct(s.strikes, s.firstBalls)}</b> of first balls · spares ${s.spares} of ${s.spareTries} (<b class="n-hit">${pct(s.spares, s.spareTries)}</b>)</p>
+    <div style="overflow-x:auto"><table class="ars"><tr><th>Spare leave</th><th>Made</th><th>%</th></tr>${s.byLeave.slice(0, 10).map(e => `<tr><td>${escH(leaveName(e.leave))}</td><td>${e.made} / ${e.tries}</td><td><b class="n-hit">${pct(e.made, e.tries)}</b></td></tr>`).join('')}</table></div>
     ${s.best.length ? `<p class="hint" style="margin:6px 0 0"><b>Best ball per pattern:</b> ${s.best.map(e => `${escH(e.pattern)}: ${escH(e.ball)} (${e.avg.toFixed(0)} avg, ${e.games} game${e.games > 1 ? 's' : ''})`).join(' · ')}</p>` : ''}`;
 }
 function renderShots() {
@@ -6844,7 +6844,7 @@ function renderShots() {
     const leaves = new Map(); for (const s of g) if (s.leave.length) { const nm = leaveInfo(s.leave).name; leaves.set(nm, (leaves.get(nm) || 0) + 1); }
     const top = [...leaves.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([nm, c]) => `${nm}${c > 1 ? ' ×' + c : ''}`).join(', ');
     const misses = g.filter(s => s.missBoards).length;
-    return `<tr><td><span class="dot" style="background:${s0.color}"></span>${s0.ball}</td><td>${s0.lay} → ${s0.target ?? s0.arr}${misses ? `<br><span class="hint">${misses} missed target</span>` : ''}</td><td>${g.length}</td><td><b>${pct(x, g.length)}</b></td><td>${Math.round(exp)}%</td><td>${s0.pred.call}</td><td class="hint">${top || '—'}</td></tr>`;
+    return `<tr><td><span class="dot" style="background:${s0.color}"></span>${s0.ball}</td><td><span class="n-line">${s0.lay} → ${s0.target ?? s0.arr}</span>${misses ? `<br><span class="hint">${misses} missed target</span>` : ''}</td><td>${g.length}</td><td><b class="n-hit">${pct(x, g.length)}</b></td><td>${Math.round(exp)}%</td><td>${s0.pred.call}</td><td class="hint">${top || '—'}</td></tr>`;
   });
   $('shotSummary').innerHTML = rows.length ? `<h3 style="margin:0 0 4px;font-size:13px">Carry by line on this pattern</h3><div style="overflow-x:auto"><table class="ars"><tr><th>Ball</th><th>Line (aimed)</th><th>Shots</th><th>Strikes</th><th>App expected</th><th>App’s pocket call</th><th>Most left</th></tr>${rows.join('')}</table></div>
     <p class="hint">Strikes well below what the app expected on a pocket line usually means the pocket isn’t carrying: check entry angle, ball speed or the 5-pin verdict. Above it, the app is too pessimistic for this lane.</p>` : '';
