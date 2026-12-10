@@ -7413,7 +7413,7 @@ function showHelp(k) {
   } else {
     host.innerHTML = `<a href="#help" class="btn sm help-back">Back to all help</a><h2 class="help-title">${a.title}</h2><p class="help-for">${a.for}</p>
       ${a.need.length ? `<h3>Before you start</h3><ul>${li(a.need)}</ul>` : ''}
-      <h3>Steps</h3><ol class="help-steps">${a.steps.map(s => `<li>${s.text}${s.img ? `<img src="${s.img}" alt="" loading="lazy">` : ''}</li>`).join('')}</ol>
+      <h3>Steps</h3><ol class="help-steps">${a.steps.map(s => `<li>${s.text}${s.img ? `<picture>${s.imgPhone ? `<source media="(max-width: 900px)" srcset="${s.imgPhone}">` : ''}<img src="${s.img}" alt="" loading="lazy"></picture>` : ''}</li>`).join('')}</ol>
       <h3>What you’ll see</h3><ul>${li(a.see)}</ul>
       <h3>If it looks wrong</h3><ul>${li(a.wrong)}</ul>
       ${a.lefty ? `<p class="hint">${a.lefty}</p>` : ''}

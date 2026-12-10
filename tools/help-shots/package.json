@@ -1,0 +1,12 @@
+{
+  "name": "help-shots",
+  "private": true,
+  "description": "Dev-only: retakes the Help pictures (help/*.jpg). Never shipped. Run: npm run shots",
+  "type": "module",
+  "scripts": {
+    "shots": "node shots.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
