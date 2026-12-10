@@ -115,6 +115,8 @@ components:
 
 # Design System: X-ING Pro Shop Lab
 
+This file holds two systems on purpose. Everything down to **Do's and Don'ts** (and the tokens above) is the **website**: the front page and the public `/help/` pages. The last part, **The App**, is the drilling tool at `/app/` (`x-ing-pro-shop-lab.html`), which keeps its own warm system. A change to one does not change the other.
+
 ## Overview
 
 **Creative North Star: "The Lit Lane"**
@@ -243,3 +245,111 @@ A white paper card with 12px corners and the Paper shadow, showing the printed s
 - **Don't** put shadows on cards or panels; only paper, captures and the hero window cast one.
 - **Don't** set paragraphs in Slate Muted.
 - **Don't** use stock photos or illustration where an app screen or sheet can show the real thing.
+
+# The App
+
+The drilling tool at `/app/`. Its tokens live in `:root` at the top of `x-ing-pro-shop-lab.html` (light, and a dark set used by `prefers-color-scheme` and `data-theme="dark"`); `js/cloud.js` adds the account and plan styles. Recorded 2026-12-10 from the code as shipped. This is the app's own system, kept on purpose; it is not meant to match the website.
+
+## Overview
+
+**Creative North Star: "The Bench"**
+
+The website is the lane under bright light; the app is the bench in the pro shop: warm cream ground, white cards like sheets laid on the bench, near-black ink, and one burnt-orange mark for the thing to do next. It is used standing up, at the counter or at the lanes on a phone, so it is dense and direct: inputs on one side, the answer on the other.
+
+The answer is the hero of every screen. The layout figures (55° · 5" · 45°), the pin and PSA positions, the lane numbers and the score are set in a condensed shop face, the way a drill sheet or a spec card is lettered, and coloured so the eye finds them first. Everything around them stays plain.
+
+**Key Characteristics:**
+- Warm cream ground (#f4f2ee) with white cards; one burnt-orange accent (#b4441b).
+- Two faces: the platform UI font for everything read, Barlow Condensed for figures and the wordmark.
+- Small, tight type (14px body, 12px labels) for a dense working screen.
+- 8px corners on controls, 12px on cards; flat with a faint shadow in light mode, none in dark.
+- Three views of real work (Drill, Lane, Bowler file), plus Shop and Help, from a left sidebar that becomes a bottom tab bar on a phone.
+
+## App colors
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--bg` | #f4f2ee | #15171a | page ground |
+| `--panel` | #ffffff | #1d2024 | cards, sidebar, dialogs |
+| `--panel-2` | #f8f7f4 | #23272c | inputs, sub-panels |
+| `--ink` | #1d1b19 | #ece8e1 | all read text, the on state of a switch |
+| `--ink-2` | #5f5a53 | #a39e96 | labels, hints, captions |
+| `--line` | #e2ded6 | #33373d | card and input borders, rules |
+| `--chip` | #efe9df | #2b3036 | chips, hover fills, plan badges |
+| `--accent` | #b4441b | #e0703f | the primary button, focus rings, the active view's tint (18% over chip), counters |
+| `--accent-ink` | #ffffff | #1a1a1a | text on the accent |
+| `--num` | #0e6b73 | #4fc3c9 | result figures: the layout, pin/PSA, strike chance, game totals |
+| `--line-num` | #a8670a | #e6a948 | lane line numbers (laydown, breakpoint, exit board) |
+| `--a` / `--b` | #2f6fdb / #c2378f | #6b9cf0 / #e070b6 | Layout A and Layout B: their tags and lines, never anything else |
+| `--good` | #1f8a4c | #5cc98a | a good outcome: a close plug color match, a job that is ready |
+| `--warn-bg` / `--warn-ink` | #fff4dc / #7a4b00 | #3a2f17 / #f2c879 | notes for the driller, estimates to check |
+| `--stage` | #20262e | #101317 | the 3D and lane canvases (a radial from #39424e) |
+
+### Named rules
+**The One Orange Rule.** Burnt orange marks the one main action on a screen (Recommend layout, Save, Get recipes), focus, and where you are. Plan badges ("Pro", "Shop") are chip-coloured and sentence case, never orange: "you can't have this" must not look like "do this".
+
+**The Coloured Number Rule.** A number the user came for is teal (`--num`) in Barlow Condensed with tabular figures; a lane line number is gold (`--line-num`). Labels around them stay ink or ink-2. Colour is never the only signal: each figure has its plain label under or beside it.
+
+**The A/B Rule.** Blue and magenta mean Layout A and Layout B and nothing else, in the tags, the ball view and the lane lines.
+
+## App typography
+
+**Reading face:** `--font-ui`, the platform UI font (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`).
+**Shop face:** `--font-shop`, Barlow Condensed 600/700 (fallbacks Roboto Condensed, Arial Narrow), loaded from Google Fonts.
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--fs-figure` | 40px, Barlow 700 | the layout itself (drilling angle, pin to PAP, VAL angle) |
+| `--fs-mark` | 22px, Barlow 600/700 | pin and PSA positions, stat heads, plug recipes |
+| `--fs-title` | 17px, UI 700, sentence case | card titles (`.card h2`); asides in the title drop to 12px ink-2 |
+| `--fs-body` | 14px, line-height 1.5 | reading text, inputs, data lists |
+| `--fs-meta` | 12px | field labels, hints, legends, chips, sidebar labels |
+
+The wordmark "X-ING Pro Shop Lab" is Barlow 700 22px. Card titles were tracked condensed capitals until 2026-12-10; they are now the UI face in sentence case, so Barlow belongs to the numbers.
+
+## App layout
+
+- **Wide (over 1120px):** a 210px sidebar on the left (wordmark, Recommend layout, Print drill sheet, account, the views, then Simple/Advanced and Compare at the bottom). The view sits right of it: the Bowler and Ball inputs in a sticky left column, the view's cards beside them.
+- **Tablet (601–1120px):** the sidebar becomes an 88px icon rail, each label small under its icon.
+- **Phone (600px and under):** a top bar (wordmark, Recommend, ⋯ menu) and the views as a bottom tab bar. The inputs fold into one "Bowler & ball" summary line at the top; Lane splits into Motion, Shots and Spares tabs.
+- **Views:** Drill (layout and why), Lane (ball motion, shots and games, spares), Bowler file (inputs, fit, arsenal), Shop (Shop accounts: work board, customers, plug colors, due for service, price list, weekly summary; one tool at a time, full width), Help.
+- Spacing is mostly 8–16px between controls and 14px card padding: dense, for a working screen.
+
+## App elevation and shape
+
+- **Cards** (`.card`): white panel, 1px `--line` border, 12px corners, 14px padding, `--shadow` (a hairline plus a faint 20px drop) in light mode, no shadow in dark.
+- **Pop-ups** (the tour card, the ball search list): `--shadow-pop` (0 4px 12px, stronger in dark).
+- **Dialogs:** panel background, 12px corners, a 55% black backdrop for modal ones; Shop tools open as full-width pages instead.
+- **Controls:** 8px corners (inputs 7px); chips, badges and counters are full pills; the canvases ("stages") 10px.
+
+## App components
+
+- **Buttons** (`.btn`): white with a hairline border, 8px corners, 32px tall (28px small), 40px (36px small) on touch screens. **Primary** (`.btn.primary`) is the accent with white 600 text. Hover darkens the border to ink-2.
+- **Segmented switch** (`.seg`): bordered group; the chosen option is filled ink with panel-coloured text (Simple/Advanced, Board/Calendar, Motion/Shots/Spares).
+- **Inputs and selects:** `--panel-2` fill, hairline border, 7px corners, full width of their grid cell; label above in 12px ink-2.
+- **Focus:** a 2px accent outline, 2px offset, on every control.
+- **Locked features:** the control greys to 60% and gets a chip-coloured "Pro" or "Shop" pill after it; tapping it shows the plans.
+- **Result figures** (`.ds-figs`, `.ds-marks`): Barlow, teal, tabular, each with a small plain label under it.
+- **Notes for the driller** (`.warns`): warm warn panels, 8px corners, one line each.
+- **Stages:** the dark 3D ball view and lane canvases, with a small pill label top-left.
+- **Help "?" link** (`.help-q`): a 24px ring in ink-2 at the right end of a card title (40px touch area), on sections that have a Help article only.
+- **Tour card** (`#tour`): a non-modal white card, bottom-left on desktop, above the tab bar on a phone, with "n of 6" and Back / End tour / Next.
+- **Print sheets** (`#sheet`): black on white for paper, outside the screen tokens.
+
+## App do's and don'ts
+
+### Do:
+- **Do** read every colour and font from the `:root` tokens; add a token before adding a colour.
+- **Do** keep the accent for the one main action, focus and the active view.
+- **Do** set numbers the user came for in Barlow Condensed, teal, tabular, with a plain label.
+- **Do** check every screen at 1280, 390 and in dark mode.
+
+### Don't:
+- **Don't** use the website's cobalt or Host Grotesk in the app, or the app's orange on the website.
+- **Don't** make plan badges orange or tracked capitals.
+- **Don't** use blue or magenta for anything but Layout A and B.
+- **Don't** use emoji as icons; the sidebar's inline line icons are the icon style.
+
+### Open, not decided (from the 2026-12-10 Hallmark audit)
+- Reading size: the app's 14px body and 12px grey labels are below the website's Ink Floor Rule. Raising them touches every view.
+- Desktop layout: the full Bowler form fills the left of Drill and Lane; the phone's one-line summary could replace it there.
