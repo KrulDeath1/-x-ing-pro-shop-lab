@@ -202,6 +202,9 @@ body:not(.allv) #arsCard > [data-at]:not(.on) { display: none; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 14px; min-width: 0; }
 .card h2 { font: 700 var(--fs-title)/1.15 var(--font-ui); color: var(--ink); margin: 0 0 12px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; text-wrap: balance; }
 /* the plain-text asides in a card title ("— inches, 1/64ths", the bowler's name) read as ordinary text */
+.help-q { margin-left: auto; flex: none; align-self: center; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%;
+  font: 600 var(--fs-meta)/1 var(--font-ui); color: var(--ink-2); text-decoration: none; }
+.help-q:hover { color: var(--ink); background: var(--chip); }
 .card h2 > span:not(.tag) { font-family: var(--font-ui); font-size: var(--fs-meta); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
 .tag { display: inline-block; font: 700 var(--fs-meta)/1.5 var(--font-ui); text-transform: none; letter-spacing: 0; padding: 0 7px; border-radius: 99px; color: var(--tag-ink); align-self: center; }
 .tagA { background: var(--a); } .tagB { background: var(--b); }
@@ -749,7 +752,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
 <main>
   <section class="form" id="inputs" aria-label="Inputs">
     <div class="card" id="bowlerCard">
-      <h2>Bowler</h2>
+      <h2 data-help="bowler-file">Bowler</h2>
       <div class="grid2">
         <label class="f full"><span>Name</span><input id="bName" placeholder="Bowler name"></label>
         <div class="f full"><span>Saved bowlers</span>
@@ -759,7 +762,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         <label class="f"><span>Style</span><select id="style"><option value="1H">One-handed</option><option value="2H">Two-handed</option></select></label>
         <label class="f"><span>PAP over (in)</span><input id="papOver" value="5 1/4"></label>
         <div class="f"><span id="papUpLbl">PAP vertical (in)</span><div class="row" style="flex-wrap:nowrap"><input id="papUp" value="1/2" aria-labelledby="papUpLbl"><select id="papDir" style="width:auto;min-width:72px;flex:none" aria-label="PAP up or down"><option value="up">up</option><option value="down">down</option></select></div></div>
-        <div class="f full"><div class="row"><button class="btn sm" id="btnPapRing" type="button">Find PAP from an oil ring photo</button><span class="hint" style="margin:0" id="papNote"></span></div>
+        <div class="f full"><div class="row" data-help="pap-trace"><button class="btn sm" id="btnPapRing" type="button">Find PAP from an oil ring photo</button><span class="hint" style="margin:0" id="papNote"></span></div>
           <details id="papHist" hidden><summary>PAP history</summary><ol class="hm-list" id="papHistList"></ol></details></div>
         <label class="f"><span>Ball speed (mph)</span><input id="speed" type="number" step="0.1" value="16.5"></label>
         <label class="f"><span>Speed measured at</span><select id="speedSrc"><option value="release">Release (tracking)</option><option value="monitor">Lane monitor</option></select></label>
@@ -892,7 +895,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
 
     <div class="seg lanetabs" id="laneTabs" data-v="lane" role="group" aria-label="Lane part"><button type="button" data-lt="motion" aria-pressed="true">Motion</button><button type="button" data-lt="shots" aria-pressed="false">Shots</button><button type="button" data-lt="spares" aria-pressed="false">Spares</button></div>
     <div class="card" id="motionCard" data-v="lane">
-      <h2>Ball motion</h2>
+      <h2 data-help="ball-motion">Ball motion</h2>
       <div class="ballchips" role="group" aria-label="Balls in the arsenal: tap one to load it; tick up to 4 for ghost lines (Pro)">
         <span id="ballChips" style="display:contents"></span>
         <span class="bs-wrap trywrap"><button class="bchip trybtn" type="button" id="tryBtn" aria-expanded="false">+ Try a ball</button><input id="tryBall" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tryList" aria-label="Try a ball from the list" placeholder="Ball, brand or cover" hidden><div id="tryList" class="bs-list" role="listbox" hidden></div></span>
@@ -1000,7 +1003,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
             </div>
           </div>
             <div id="shotCard" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
-      <h2 style="margin-top:0">Log &amp; stats <span id="shotWho" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)"></span></h2>
+      <h2 style="margin-top:0" data-help="log-a-game">Log &amp; stats <span id="shotWho" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)"></span></h2>
       <p id="shotLast" style="margin:0 0 8px"></p>
       <div class="ctl" style="margin-bottom:6px"><button class="btn sm" id="shotClearLog" type="button">Clear log</button></div>
       <div id="gameStats" style="margin-top:10px"></div>
@@ -1075,7 +1078,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
     </div>
 
     <div class="card" id="spareCard" data-v="lane">
-      <h2>Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
+      <h2 data-help="spare-system">Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
       <div class="grid2">
         <label class="f"><span>Laydown distance (boards)</span><input id="sp_lay" type="number" step="0.5" value="6" title="Boards from the inside edge of your slide shoe to the middle of the ball at the foul line"></label>
         <label class="f"><span>Drift on right-side spares (10, 6, 3, 9)</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="sp_drift" type="number" step="1" value="0" style="flex:1;min-width:4em" aria-label="Drift on right-side spares, boards"><select id="sp_driftDir" aria-label="Drift direction on right-side spares"><option value="none">none</option><option value="R">right</option><option value="L">left</option></select></div></label>
@@ -2516,9 +2519,12 @@ function impactVerdict(im) {
 }
 
 /* ==================== UI: layout cards ==================== */
+/* "?" link to a section's Help article (only sections that have one: spec step 4) */
+function helpQ(id) { const t = articleById(id).title; return `<a class="help-q" href="#help/${id}" aria-label="Help: ${t}" title="Help: ${t}">?</a>`; }
+document.querySelectorAll('[data-help]').forEach(el => el.insertAdjacentHTML('beforeend', helpQ(el.dataset.help)));
 function layoutCardHTML(X) {
   return `
-  <h2>Layout <span class="tag tag${X}">${X}</span></h2>
+  <h2>Layout <span class="tag tag${X}">${X}</span>${helpQ('ball-and-layout')}</h2>
   <div class="sys"><label><input type="radio" name="${X}_sys" value="dual" checked> Dual Angle</label><label><input type="radio" name="${X}_sys" value="vls"> VLS</label></div>
   <fieldset id="${X}_dual"><div class="grid3">
     <label class="f"><span>Drilling angle °</span><input id="${X}_da" type="number" step="5" value="50"></label>
