@@ -1160,7 +1160,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       <li>Film from <b>directly behind</b> the ball, low, in line with its path. Pick the frame just as the fingers leave the ball.</li>
       <li>Click the <b>center</b> of the ball, then its <b>edge</b>, then the <b>PAP tape</b>.</li>
     </ol>
-    <div class="row"><input type="file" id="papFile" accept="image/*,video/*" style="width:auto" aria-label="Release photo or video"><button class="btn sm" id="papCamBtn" type="button" hidden>📷 Use the camera</button><button class="btn sm" id="papGrab" type="button" hidden>Use this video frame</button><label class="row" id="papGapWrap" style="gap:6px;margin:0;display:none"><span class="hint" style="margin:0">Phone to ball</span><select id="papGap" style="width:auto">
+    <div class="row"><input type="file" id="papFile" accept="image/*,video/*" style="width:auto" aria-label="Release photo or video"><button class="btn sm" id="papCamBtn" type="button" hidden>📷 Use the camera</button><button class="btn sm" id="papGrab" type="button" hidden>Use this video frame</button><label class="row" id="papBallWrap" style="gap:6px;margin:0" hidden><span class="hint" style="margin:0">Ball in the photo</span><select id="papBall" style="width:auto"></select></label><label class="row" id="papGapWrap" style="gap:6px;margin:0;display:none"><span class="hint" style="margin:0">Phone to ball</span><select id="papGap" style="width:auto">
       <option value="auto" selected>Auto (from fit spans)</option><option value="6">6 in</option><option value="9">9 in</option><option value="12">1 ft</option><option value="18">1½ ft</option><option value="24">2 ft</option><option value="36">3 ft</option><option value="48">4 ft or more</option></select></label><button class="btn sm" id="papEdgeHand" type="button" hidden>Mark the edge by hand</button><button class="btn sm" id="papUndo" type="button">Undo</button><button class="btn sm" id="papReset" type="button">Redo clicks</button></div>
     <video id="papVideo" controls playsinline muted hidden style="max-width:100%;margin-top:8px;border-radius:8px"></video>
     <div id="papCam" hidden style="margin-top:8px">
@@ -4308,7 +4308,7 @@ function ringDraw(dot) {
     .map((v, i) => `${['thumb', 'middle', 'ring'][i]} ${v <= 0 ? 'on the track ⚠' : fmtIn(v)}`).join(', ');
   const clearTxt = clearOf(f);
   // flare: the last ring's axis against the first's (how far the spin axis migrated, as the simulation reports it)
-  let flareTxt = '';
+  let flareTxt = '', flareIn = NaN;
   if (pap.ring2At) {
     const f2 = ring2.length >= 5 ? ringFit(c, e, k.slice(2, 5), ring2, $('hand').value, g.gap) : null;
     if (!f2) flareTxt = ` · Now slide along the last, widest oil ring (blue dots; ${ring2.length} of at least 5).`;
@@ -4316,11 +4316,12 @@ function ringDraw(dot) {
     else if (f2.cover < 110) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, edge to edge.`;
     else {
       const meas = gcDist(ll(f.over, f.up), ll(f2.over, f2.up)), sim = last?.res?.A?.stats?.flareSim;
-      flareTxt = ` · Flare: ${fmtIn(meas)} measured (± ${fmtIn(Math.hypot(f.pm, f2.pm))})` + (isFinite(sim) ? `, ${fmtIn(sim)} simulated for ball A` : '')
+      flareIn = meas;
+      flareTxt = ` · Flare: ${fmtIn(meas)} measured (± ${fmtIn(Math.hypot(f.pm, f2.pm))})` + (isFinite(sim) ? `, ${fmtIn(sim)} simulated for ${escH(last.state.ball.name || 'ball A')}` : '')
         + ` · from the last ring, hole edges: ${clearOf(f2)}`;
     }
   }
-  pap.res = { ...ou, pm: f.pm, diam: f.diam };
+  pap.res = { ...ou, pm: f.pm, diam: f.diam, flare: flareIn };
   msg(g.note + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
     + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole dots.' : '')
     + ` · Track: ${sel.textContent.split(' — ')[0].toLowerCase()}, ${fmtIn(Math.abs(f.trackGap))} ${f.trackGap < 0 ? 'short of' : 'past'} the grip center · from the track, hole edges: ${clearTxt}`
@@ -4334,6 +4335,12 @@ function papOpen(mode) {
   $('papTitle').textContent = ring ? 'PAP from an oil ring photo' : 'Tilt & rotation from a release photo';
   $('papRingHow').hidden = !ring; $('papRelHow').hidden = ring; $('papGapWrap').style.display = ring ? '' : 'none'; $('papEdgeHand').hidden = !ring;
   $('papCamBtn').hidden = !ring || !navigator.mediaDevices?.getUserMedia; $('papRing2').hidden = true;
+  { // ball in the photo: picking one loads it as ball A, so the flare is compared with that ball and saved on it
+    const ars = (getAll()[curBowler()]?.arsenal || []).slice().reverse();
+    $('papBall').innerHTML = '<option value="">The ball set up now (A)</option>' + ars.map(r => `<option value="${escH(r.id)}">${escH(r.ball.name)} · ${escH(r.date)}</option>`).join('');
+    $('papBall').value = loadedRec?.n === curBowler() && ars.some(r => r.id === loadedRec.id) ? loadedRec.id : '';
+    $('papBallWrap').hidden = !ring || !ars.length;
+  }
   $('papFile').accept = ring ? 'image/*' : 'image/*,video/*';
   $('papApply').textContent = ring ? 'Use this PAP' : 'Use these numbers';
   pc.setAttribute('aria-label', ring ? 'Oil ring photo: tap the ball, the three holes, then slide along the ring' : 'Release photo: click the ball center, its edge, then the PAP tape');
@@ -4381,6 +4388,7 @@ $('papShoot').addEventListener('click', () => {
   papDraw();
 });
 $('papDlg').addEventListener('close', camStop);
+$('papBall').addEventListener('change', e => { const r = (getAll()[curBowler()]?.arsenal || []).find(x => x.id === e.target.value); if (r) loadRecord(r); papDraw(); });
 $('btnPapPhoto').addEventListener('click', () => papOpen('release'));
 $('btnPapRing').addEventListener('click', () => papOpen('ring'));
 $('papClose').addEventListener('click', () => $('papDlg').close());
@@ -4474,6 +4482,8 @@ $('papApply').addEventListener('click', () => {
     $('papOver').value = fmtIn(over).replace('"', ''); $('papUp').value = fmtIn(Math.abs(up)).replace('"', ''); $('papDir').value = up < 0 ? 'down' : 'up';
     $('ringDiam').value = fmtIn(diam).replace('"', '');
     papPhoto = { over: parseIn($('papOver').value), up: (up < 0 ? -1 : 1) * parseIn($('papUp').value), pm };
+    const n = curBowler(), all = getAll(), rb = (all[n]?.arsenal || []).find(x => x.id === $('papBall').value);
+    if (isFinite(pap.res.flare) && rb && canEditBowler(n) && !ballLocked(all[n], rb.id)) { BL.addFlare(rb, pap.res.flare, SW.isoDay()); store.set(BKEY, all); } // before saveBowler reads the list
     $('papDlg').close(); applyRec();
     if (curBowler()) saveBowler(curBowler()); else papHistoryUI(); // saving records the history entry
     return;
@@ -5649,14 +5659,14 @@ function renderArsenal() {
   if (!ars.length) { $('arsTable').innerHTML = `<tr><td class="hint">No balls yet. Set up the ball and Layout A, then press “Add current ball & Layout A”.</td></tr>`; drawCoverage([]); return; }
   $('arsTable').innerHTML = `<tr><th>Date</th><th>Ball</th><th>Layout (Dual Angle)</th><th>VLS</th><th>Surface</th><th>Pattern when drilled</th><th>Care</th><th></th></tr>` +
     ars.slice().reverse().map(r => `<tr>
-      <td>${r.date}${r.driller ? `<br><span class="hint">${r.driller}</span>` : ''}</td>
-      <td><span class="dot" style="background:${r.ball.color}"></span><b>${r.ball.name}</b><br><span class="hint">${r.ball.cover} · ${r.ball.core === 'asym' ? 'asym' : 'sym'} · ${r.weight || '?'} lb${r.serial ? ' · #' + r.serial : ''}</span>${r.notes ? `<br><span class="hint">${r.notes}</span>` : ''}</td>
+      <td>${r.date}${r.updated ? `<br><span class="hint">updated ${r.updated}</span>` : ''}${r.driller ? `<br><span class="hint">${r.driller}</span>` : ''}</td>
+      <td><span class="dot" style="background:${r.ball.color}"></span><b>${r.ball.name}</b><br><span class="hint">${r.ball.cover} · ${r.ball.core === 'asym' ? 'asym' : 'sym'} · ${r.weight || '?'} lb${r.serial ? ' · #' + r.serial : ''}</span>${r.notes ? `<br><span class="hint">${r.notes}</span>` : ''}${r.flare?.length ? `<br><span class="hint">flare ${fmtIn(r.flare[0].in)} measured ${r.flare[0].date}</span>` : ''}</td>
       <td>${layTxt(r)}<br><span class="hint">pin ${ouTxt(r.pinOU)}</span></td>
       <td>${vlsTxt(r)}</td>
       <td>${GRIT_LABEL[r.ball.grit] || r.ball.grit}</td>
       <td class="hint">${r.pattern}<br>BP ${isFinite(r.pred.bpBoard) ? r.pred.bpBoard.toFixed(1) : '—'} @ ${isFinite(r.pred.bpFt) ? r.pred.bpFt.toFixed(0) : '—'} ft</td>
       <td class="care">${careCell(r, lockB || ballLocked(p, r.id))}</td>
-      <td><div class="row"><button class="btn sm" data-act="load" data-id="${r.id}">Load</button><button class="btn sm" data-act="print" data-id="${r.id}">Print</button>${lockB || ballLocked(p, r.id) ? '<span class="chip">read-only</span>' : `<button class="btn sm" data-act="dup" data-id="${r.id}">Duplicate</button>`}<button class="btn sm" data-act="del" data-id="${r.id}">✕</button></div></td></tr>`).join('');
+      <td><div class="row">${loadedRec?.n === n && loadedRec.id === r.id && !(lockB || ballLocked(p, r.id)) ? `<button class="btn sm primary" data-act="update" data-id="${r.id}" title="Save the ball, layout and surface set up now over this ball (its date, serial, notes and care stay)">Update this ball</button>` : ''}<button class="btn sm" data-act="load" data-id="${r.id}">Load</button><button class="btn sm" data-act="print" data-id="${r.id}">Print</button>${lockB || ballLocked(p, r.id) ? '<span class="chip">read-only</span>' : `<button class="btn sm" data-act="dup" data-id="${r.id}">Duplicate</button>`}<button class="btn sm" data-act="del" data-id="${r.id}">✕</button></div></td></tr>`).join('');
   scheduleCoverage();
 }
 /* A: ball care. Games since service (typed now; logged games add to it) and the bowler's own interval. Pro and up. */
@@ -5676,7 +5686,9 @@ $('arsTable').addEventListener('change', e => {
   if (k === 'games') r.ball.games = v; else r.dueEvery = v || undefined;
   store.set(BKEY, all); renderArsenal();
 });
+var loadedRec; // the arsenal record last loaded ({ n: bowler, id }): its row offers "Update this ball" (var: set before this line runs)
 function loadRecord(r) {
+  loadedRec = { n: curBowler(), id: r.id };
   const b = r.ball;
   // records saved before the ID change (db-<number>) or after a ball was replaced: fall back to the ball's name
   const all = allBalls(), want = String(b.name || '').toLowerCase().trim();
@@ -5687,12 +5699,15 @@ function loadRecord(r) {
   $('ballName').value = b.name; $('core').value = b.core; $('rg').value = b.rg; $('diff').value = b.diff; $('intdiff').value = b.intdiff;
   $('cover').value = b.cover; $('absorb').value = b.absorb || ''; $('oilLvl').value = b.oil || pb?.oil || ''; $('grit').value = b.grit; $('pin2psa').value = fmtIn(b.pin2psa).replace('"', ''); $('ballColor').value = b.color;
   setStatic(b.stat); $('wearGames').value = b.games || 0;
-  setLayoutInputs('A', r.layout); compute();
+  setLayoutInputs('A', r.layout); compute(); renderArsenal();
 }
 $('arsTable').addEventListener('click', e => {
   const act = e.target.dataset.act, id = e.target.dataset.id; if (!act) return;
   const n = curBowler(), all = getAll(), ars = all[n]?.arsenal || [], r = ars.find(x => x.id === id); if (!r) return;
   if (act === 'load') loadRecord(r);
+  if (act === 'update' && last && canEditBowler(n) && confirm(`Save the setup now over ${r.ball.name} (${r.date})? Its date, serial, notes and care count stay.`)) {
+    all[n].arsenal[ars.indexOf(r)] = BL.updateRecord(r, makeRecord(), SW.isoDay()); store.set(BKEY, all); fillBowlers(n); renderArsenal();
+  }
   if (act === 'serviced' && canEditBowler(n)) { BL.markServiced(r, SW.isoDay()); store.set(BKEY, all); renderArsenal(); }
   if (act === 'print' && cloud.require('print')) printBallSheet(n, r);
   if (act === 'dup' && canEditBowler(n) && canAddBall(n)) { const c = { ...JSON.parse(JSON.stringify(r)), id: Date.now().toString(36), date: SW.isoDay(), notes: (r.notes ? r.notes + ' · ' : '') + 'duplicate of ' + r.date }; all[n].arsenal.push(c); store.set(BKEY, all); renderArsenal(); loadRecord(c); }
