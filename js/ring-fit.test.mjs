@@ -41,6 +41,11 @@ it('finds a right-hander’s PAP, tilt and ring diameter from clean taps', () =>
   near(f.diam, 2 * R * (75 * Math.PI / 180), 0.06, 'ring diameter');
   assert.ok(f.pm < 0.02 && f.cover > 90);
 });
+it('measures where the track passes the grip and how far each hole is from it', () => {
+  const f = shoot({ over: 5.75, up: 1, tilt: 15 }), P = ll(5.75, 1), ringIn = 105 * Math.PI / 180 * R, gc = (a, b) => Math.acos(Math.cos(a.lat) * Math.cos(b.lat) * Math.cos(a.lon - b.lon) + Math.sin(a.lat) * Math.sin(b.lat)) * R;
+  near(f.trackGap, ringIn - gc(P, { lat: 0, lon: 0 }), 0.06, 'track past the grip center');
+  [ll(0, -1.6), ll(-0.45, 1.6), ll(0.45, 1.6)].forEach((q, i) => near(f.holeDist[i], gc(P, q) - ringIn, 0.06, 'hole ' + i));
+});
 it('left-handers read over toward their PAP side, and a rolled, leaning photo changes nothing', () => {
   const f = shoot({ over: 4.5, up: -0.75, tilt: 25, hand: 'L', roll: 0.6, lean: 0.25 });
   near(f.over, 4.5, 0.06, 'over'); near(f.up, -0.75, 0.06, 'up'); near(f.tilt, 25, 0.5, 'tilt');
