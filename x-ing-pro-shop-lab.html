@@ -148,6 +148,9 @@ body:not([data-view=shop]) #shopView { display: none; }
 .help-steps img { display: block; max-width: 100%; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; }
 .help details { margin-top: 14px; }
 .views .helplink { margin-top: 10px; }
+/* the arsenal's note: a plan limit is a warning; the sample bowler's note is only information */
+#limitNote { margin: 0 0 10px; background: var(--warn-bg); color: var(--warn-ink); padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+#limitNote.quiet { background: var(--panel-2); color: var(--ink); }
 #shopView { grid-column: 1 / -1; min-width: 0; }
 #shopView:has(#shopPages dialog[open]) #shopPh, body:not([data-shop=plug]) #plugCard, body[data-shop=plug] :is(#shopPages, #shopPh) { display: none; }
 /* a Shop tool that is a dialog elsewhere shows here as a page: in the flow, full width, no backdrop */
@@ -1028,7 +1031,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       <h2>Arsenal &amp; drill history <span id="arsWho" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)"></span></h2>
       <div class="seg arstabs" id="arsTabs" role="group" aria-label="Arsenal part"><button type="button" data-at="list" class="on" aria-pressed="true">Balls</button><button type="button" data-at="cov" data-plan="coverage" aria-pressed="false">Coverage</button><button type="button" data-at="next" data-plan="nextball" aria-pressed="false">Next ball</button><button type="button" data-at="event" data-plan="eventprep" aria-pressed="false">Event prep</button></div>
       <div data-at="list" class="on">
-      <p class="hidden" id="limitNote" style="margin:0 0 10px;background:var(--warn-bg);color:var(--warn-ink);padding:6px 10px;border-radius:8px;font-size:13px"></p>
+      <p class="hidden" id="limitNote"></p>
       <div class="grid3" style="margin-bottom:10px">
         <label class="f"><span>Driller</span><input id="arsDriller" placeholder="Initials / name"></label>
         <label class="f"><span>Ball weight (lb)</span><input id="arsWeight" type="number" step="1" value="15"></label>
@@ -1198,6 +1201,7 @@ import { OIL_LEVEL, OIL_WORDS, OIL_SHORT, coverStep } from './js/oil-level.js'; 
 import * as BL from './js/bowler.js'; // ball care, games and spares, next ball, event bag (no DOM)
 import { simulateDeck, carryFromTable, PIN_SPOTS, TUNE as PIN_TUNE, BOARD_IN as PIN_BOARD_IN } from './js/pin-deck.js'; // ball + 10 pins on the deck
 import { PIN_CARRY } from './js/pin-carry-table.js'; // strike % / leaves tabled from the pin-deck sim
+import { SAMPLE_NAME, SAMPLE_BOWLER, withoutSample } from './js/sample-bowler.js'; // the read-only sample bowler new users can look around with
 import { GROUPS as HELP_GROUPS, filterArticles, articleById } from './js/help.js'; // Help articles (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
@@ -4668,7 +4672,7 @@ $('fitNew').addEventListener('click', () => {
   if (!n) { $('bName').focus(); return; }
   if (!reason) { $('fitReason').focus(); $('fitReason').placeholder = 'Type why the fit changed first'; return; }
   if (!saveBowler(n)) return;
-  const all = getAll(); BL.addFit(all[n], { date: SW.isoDay(), reason, fit: readFit() }); store.set(BKEY, all);
+  const all = getAll(); BL.addFit(all[n], { date: SW.isoDay(), reason, fit: readFit() }); setAll(all);
   $('fitReason').value = ''; fitHistoryUI();
 });
 $('fitHistList').addEventListener('click', e => { const i = e.target.dataset.fit; if (i == null) return; const f = getAll()[curBowler()]?.fitHistory?.[+i]?.fit; if (f) setFit({ ...readFit(), ...f }); });
@@ -4892,34 +4896,45 @@ function hmPrint(f, hand) {
 
 /* ---------- bowlers + arsenal (this device; export/import JSON) ---------- */
 const BKEY = 'layoutlab.bowlers';
-const getAll = () => store.get(BKEY, {});
+/* The sample bowler (js/sample-bowler.js): shown to everyone until deleted on this device, never stored, never counted
+   against a plan, never changed (canEditBowler says why). getAll(false) leaves it out, for the shop's lists and exports. */
+const SAMPLE_OFF = 'xing.sampleOff';
+function getAll(sample = true) {
+  const all = store.get(BKEY, {});
+  if (sample && !(SAMPLE_NAME in all) && localStorage.getItem(SAMPLE_OFF) !== '1') all[SAMPLE_NAME] = structuredClone(SAMPLE_BOWLER);
+  return all;
+}
+const setAll = all => store.set(BKEY, withoutSample(all));
+const isSample = n => !!getAll()[n]?.sample;
 const curBowler = () => $('bSaved').value || $('bName').value.trim();
 /* Plan limits (cloud.limits): Free 1 bowler / 9 arsenal balls, Pro 5 bowlers, Shop unlimited. Nothing over the limit
    is deleted: the oldest bowlers (by when they were first saved) and each bowler's first balls stay editable, the rest
    can be loaded, printed and deleted but not changed or added to. */
 const bornAt = p => p.created || p.saved || '';
 function activeBowlers(all = getAll()) {
-  const lim = cloud.limits.bowlers, names = Object.keys(all);
+  const lim = cloud.limits.bowlers, names = Object.keys(all).filter(n => !all[n].sample);
   if (names.length <= lim) return new Set(names);
   return new Set(names.sort((a, b) => bornAt(all[a]).localeCompare(bornAt(all[b])) || a.localeCompare(b)).slice(0, lim));
 }
-const bowlerLocked = n => !!getAll()[n] && !activeBowlers().has(n);
+const bowlerLocked = n => { const p = getAll()[n]; return !!p && !p.sample && !activeBowlers().has(n); };
 const ballLocked = (p, id) => (p.arsenal || []).findIndex(r => r.id === id) >= cloud.limits.balls;
 const limitWhy = what => cloud.require(what) && false; // shows the upgrade window; always "not allowed"
 /** may this bowler be changed? (false, with the upgrade window, for a read-only bowler) */
-function canEditBowler(n) { return !bowlerLocked(n) || limitWhy(cloud.plan === 'pro' ? 'bowlers6' : 'bowlers2'); }
+function canEditBowler(n) {
+  if (isSample(n)) { alert('The sample bowler is here to look around with, so it can’t be changed. To keep your own numbers, type your name in the Bowler card and press Save.'); return false; }
+  return !bowlerLocked(n) || limitWhy(cloud.plan === 'pro' ? 'bowlers6' : 'bowlers2'); }
 /** may a new bowler be created? */
-function canAddBowler() { return Object.keys(getAll()).length < cloud.limits.bowlers || limitWhy(cloud.plan === 'pro' ? 'bowlers6' : 'bowlers2'); }
+function canAddBowler() { return Object.keys(getAll(false)).length < cloud.limits.bowlers || limitWhy(cloud.plan === 'pro' ? 'bowlers6' : 'bowlers2'); }
 /** may one more ball go into this bowler's arsenal? */
 function canAddBall(n) { return ((getAll()[n] || {}).arsenal || []).length < cloud.limits.balls || limitWhy('balls10'); }
-function fillBowlers(sel) { const s = $('bSaved'); const all = getAll(), act = activeBowlers(all); s.innerHTML = '<option value="">— load a bowler —</option>'; Object.keys(all).sort().forEach(n => s.append(new Option(`${n} (${(all[n].arsenal || []).length} balls)${act.has(n) ? '' : ' · read-only'}`, n))); if (sel) s.value = sel;  saveSetup(); }
+function fillBowlers(sel) { const s = $('bSaved'); const all = getAll(), act = activeBowlers(all); s.innerHTML = '<option value="">— load a bowler —</option>'; Object.keys(all).sort().forEach(n => s.append(new Option(`${n} (${(all[n].arsenal || []).length} balls)${act.has(n) || all[n].sample ? '' : ' · read-only'}`, n))); if (sel) s.value = sel;  saveSetup(); }
 function saveBowler(n) {
   const all = getAll(); const prev = all[n];
   if (prev ? !canEditBowler(n) : !canAddBowler()) return false;
   const p = prev || {}, now = new Date().toISOString();
   all[n] = { ...p, ...Object.fromEntries([...BOWLER_FIELDS, ...Object.keys(LINE_DEFAULTS)].map(f => [f, f === 'lineMode' && $(f).dataset.was === 'mine' && $(f).value === 'pocket' ? 'mine' : $(f).value])), fit: readFit(), /* Simple keeps a saved My line */ arsenal: p.arsenal || [], shots: p.shots || [], created: p.created || p.saved || now, saved: now };
   papHistoryAdd(all[n]);
-  store.set(BKEY, all); fillBowlers(n); renderArsenal();
+  setAll(all); fillBowlers(n); renderArsenal();
   return true;
 }
 /* PAP history: an entry each time a bowler is saved with a new PAP — 'photo' when it came from the oil ring tracer.
@@ -4953,7 +4968,7 @@ $('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]
   // picking a bowler loads the top ball of their arsenal list (the newest), with its layout; a refresh keeps the saved ball instead
   if (!restoringSetup && p.arsenal?.length) loadRecord(p.arsenal.at(-1)); });
 var restoringSetup = false;
-$('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; const all = getAll(); delete all[n]; store.set(BKEY, all); fillBowlers(); renderArsenal(); });
+$('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; if (isSample(n)) localStorage.setItem(SAMPLE_OFF, '1'); const all = getAll(); delete all[n]; setAll(all); fillBowlers(); renderArsenal(); });
 
 /* ---------- Shop: customer list ----------
    Contact cards (phone, email, notes) live in Supabase table `customers`, one per bowler name; the bowler's
@@ -5186,7 +5201,7 @@ const wbServices = () => wbPriceStore().services;
 const wbShopName = () => brand()?.name || (cloud.profile?.account_type === 'shop' ? cloud.profile.display_name : '') || '';
 const wbContact = name => custCache.find(c => c.bowler_key === name) || {};
 // every customer name: saved bowlers + contact cards
-const wbNames = () => [...new Set([...Object.keys(getAll()), ...custCache.map(c => c.bowler_key)])].sort((a, b) => a.localeCompare(b));
+const wbNames = () => [...new Set([...Object.keys(getAll(false)), ...custCache.map(c => c.bowler_key)])].sort((a, b) => a.localeCompare(b));
 const wbBallTxt = r => `${r.ball.name}${r.weight ? ` · ${r.weight} lb` : ''}${r.serial ? ` · #${r.serial}` : ''} · drilled ${r.date}`;
 
 function openWorkBoard() {
@@ -5468,7 +5483,7 @@ function openReadyMessage(job, own = {}) {
 /* A (Shop): every customer's ball past its service interval -> a prefilled job or a "your ball is due" message */
 function openDueList(jobOpts = {}) {
   const d = document.createElement('dialog'); d.className = 'xd cust'; d.setAttribute('aria-labelledby', 'dueTitle');
-  const due = BL.dueList(getAll());
+  const due = BL.dueList(getAll(false));
   d.innerHTML = `<div class="body"><h2 id="dueTitle">Due for service</h2>
     ${due.length ? `<table class="ars"><tr><th>Customer</th><th>Ball</th><th>Games</th><th></th></tr>${due.map((x, i) => `<tr>
       <td><b>${escH(x.name)}</b></td><td>${escH(x.r.ball.name)}${x.last ? `<br><span class="hint" style="margin:0">last service ${x.last}</span>` : ''}</td>
@@ -5559,7 +5574,7 @@ function openWeekSummary(list) {
   // first time each name appeared: a bowler saved in the app or a contact card, whichever came first
   const people = () => {
     const first = new Map(), add = (n, t) => { const day = SW.dayOf(t); if (n && day && (!first.has(n) || day < first.get(n))) first.set(n, day); };
-    for (const [n, p] of Object.entries(getAll())) add(n, p.created || p.saved);
+    for (const [n, p] of Object.entries(getAll(false))) add(n, p.created || p.saved);
     for (const c of custCache) add(c.bowler_key, c.created_at);
     return [...first].map(([name, created]) => ({ name, created }));
   };
@@ -5615,7 +5630,7 @@ $('arsAdd').addEventListener('click', () => {
   let n = curBowler(); if (!n) { alert('Enter the bowler’s name (and Save) first.'); $('bName').focus(); return; }
   if (getAll()[n] ? !canEditBowler(n) : !saveBowler(n)) return;
   if (!canAddBall(n)) return;
-  const all = getAll(); all[n].arsenal = [...(all[n].arsenal || []), makeRecord()]; store.set(BKEY, all);
+  const all = getAll(); all[n].arsenal = [...(all[n].arsenal || []), makeRecord()]; setAll(all);
   fillBowlers(n); $('arsNotes').value = ''; $('arsSerial').value = ''; renderArsenal();
 });
 function renderArsenal() {
@@ -5623,10 +5638,11 @@ function renderArsenal() {
   const n = curBowler(), p = getAll()[n], ars = p ? (p.arsenal || []) : [];
   const plan = cloud.plan === 'pro' ? 'Pro' : 'Free', lockB = p && bowlerLocked(n), lim = cloud.limits;
   $('arsWho').textContent = n ? `— ${n}${lockB ? ' (read-only)' : ''}` : '— (save a bowler to start an arsenal)';
-  $('limitNote').innerHTML = lockB ? `<b>${escH(n)} is read-only on ${plan}</b> (up to ${lim.bowlers} bowler${lim.bowlers > 1 ? 's' : ''}). You can open, print and delete it, but not change it. <button class="btn sm" type="button" data-upsell="${cloud.plan === 'pro' ? 'bowlers6' : 'bowlers2'}">See plans</button>`
+  $('limitNote').innerHTML = p?.sample ? `<b>This is the sample bowler</b>, here to look around with: open its balls, games and shots, but it can’t be changed. When you’re done, press Delete in the Bowler card (on a phone, tap Bowler &amp; ball at the top first).`
+    : lockB ? `<b>${escH(n)} is read-only on ${plan}</b> (up to ${lim.bowlers} bowler${lim.bowlers > 1 ? 's' : ''}). You can open, print and delete it, but not change it. <button class="btn sm" type="button" data-upsell="${cloud.plan === 'pro' ? 'bowlers6' : 'bowlers2'}">See plans</button>`
     : p && ars.length > lim.balls ? `<b>${ars.length - lim.balls} ball${ars.length - lim.balls > 1 ? 's are' : ' is'} read-only on Free</b> (up to ${lim.balls} in an arsenal). <button class="btn sm" type="button" data-upsell="balls10">See plans</button>`
     : p && ars.length === lim.balls ? `This arsenal is full on Free (${lim.balls} balls). <button class="btn sm" type="button" data-upsell="balls10">See plans</button>` : '';
-  $('limitNote').classList.toggle('hidden', !$('limitNote').innerHTML);
+  $('limitNote').classList.toggle('hidden', !$('limitNote').innerHTML); $('limitNote').classList.toggle('quiet', !!p?.sample);
   if (!ars.length) { $('arsTable').innerHTML = `<tr><td class="hint">No balls yet. Set up the ball and Layout A, then press “Add current ball & Layout A”.</td></tr>`; drawCoverage([]); return; }
   $('arsTable').innerHTML = `<tr><th>Date</th><th>Ball</th><th>Layout (Dual Angle)</th><th>VLS</th><th>Surface</th><th>Pattern when drilled</th><th>Care</th><th></th></tr>` +
     ars.slice().reverse().map(r => `<tr>
@@ -5655,7 +5671,7 @@ $('arsTable').addEventListener('change', e => {
   const n = curBowler(), all = getAll(), r = (all[n]?.arsenal || []).find(x => x.id === id); if (!r || !canEditBowler(n)) return;
   const v = Math.max(0, Math.min(9999, Math.round(+e.target.value) || 0));
   if (k === 'games') r.ball.games = v; else r.dueEvery = v || undefined;
-  store.set(BKEY, all); renderArsenal();
+  setAll(all); renderArsenal();
 });
 function loadRecord(r) {
   const b = r.ball;
@@ -5674,10 +5690,10 @@ $('arsTable').addEventListener('click', e => {
   const act = e.target.dataset.act, id = e.target.dataset.id; if (!act) return;
   const n = curBowler(), all = getAll(), ars = all[n]?.arsenal || [], r = ars.find(x => x.id === id); if (!r) return;
   if (act === 'load') loadRecord(r);
-  if (act === 'serviced' && canEditBowler(n)) { BL.markServiced(r, SW.isoDay()); store.set(BKEY, all); renderArsenal(); }
+  if (act === 'serviced' && canEditBowler(n)) { BL.markServiced(r, SW.isoDay()); setAll(all); renderArsenal(); }
   if (act === 'print' && cloud.require('print')) printBallSheet(n, r);
-  if (act === 'dup' && canEditBowler(n) && canAddBall(n)) { const c = { ...JSON.parse(JSON.stringify(r)), id: Date.now().toString(36), date: SW.isoDay(), notes: (r.notes ? r.notes + ' · ' : '') + 'duplicate of ' + r.date }; all[n].arsenal.push(c); store.set(BKEY, all); renderArsenal(); loadRecord(c); }
-  if (act === 'del' && confirm(`Remove ${r.ball.name} (${r.date}) from ${n}'s arsenal?`)) { all[n].arsenal = ars.filter(x => x.id !== id); store.set(BKEY, all); fillBowlers(n); renderArsenal(); }
+  if (act === 'dup' && canEditBowler(n) && canAddBall(n)) { const c = { ...JSON.parse(JSON.stringify(r)), id: Date.now().toString(36), date: SW.isoDay(), notes: (r.notes ? r.notes + ' · ' : '') + 'duplicate of ' + r.date }; all[n].arsenal.push(c); setAll(all); renderArsenal(); loadRecord(c); }
+  if (act === 'del' && (!all[n].sample || canEditBowler(n)) && confirm(`Remove ${r.ball.name} (${r.date}) from ${n}'s arsenal?`)) { all[n].arsenal = ars.filter(x => x.id !== id); setAll(all); fillBowlers(n); renderArsenal(); }
 });
 
 /* coverage: every ball simulated for the current bowler on the current pattern, same laydown */
@@ -5782,7 +5798,7 @@ function nextBrandsUI() {
 }
 $('nextBrands').addEventListener('change', () => {
   const v = [...$('nextBrands').querySelectorAll('input:checked')].map(i => i.value), n = curBowler(), all = getAll();
-  if (all[n] && canEditBowler(n)) { all[n].nextBrands = v; store.set(BKEY, all); } else nextBrandsTmp = v;
+  if (all[n] && !all[n].sample && canEditBowler(n)) { all[n].nextBrands = v; setAll(all); } else nextBrandsTmp = v;
   nextBrandsUI();
 });
 function suggestNext() {
@@ -5909,7 +5925,7 @@ function planEvent() {
   const n = curBowler(), ars = getAll()[n]?.arsenal || [];
   if (!ars.length) { $('evOut').innerHTML = '<p class="hint">Add the bowler’s balls to the arsenal first.</p>'; return; }
   const pats = [...new Set([$('evPat1').value, $('evPat2').value].filter(Boolean))], gpb = clamp(+$('evGames').value || 6, 1, 20), size = clamp(Math.round(+$('evBag').value) || 6, 1, 12);
-  { const all = getAll(); if (all[n] && canEditBowler(n)) { all[n].event = { pats, games: gpb, bag: size }; store.set(BKEY, all); } }
+  { const all = getAll(); if (all[n] && !all[n].sample && canEditBowler(n)) { all[n].event = { pats, games: gpb, bag: size }; setAll(all); } }
   const st0 = last.state, hand = st0.b.hand, run = ++evRun;
   const laneFor = (pv, cond) => { const p = ALL_PATTERNS[+pv.slice(2)], key = p.calib || p.n;
     return { ...st0.lane, pat: p, grid: laneSide(p.grid, hand), len: p.d, vol: p.v >= 26 ? 'heavy' : p.v <= 23 ? 'light' : 'medium', shape: p.ra >= 5 ? 'house' : 'sport', eff: p.eff, cond,
@@ -5983,7 +5999,7 @@ $('arsSpec').addEventListener('click', () => {
 
 /* ---------- export / import ---------- */
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-$('arsExport').addEventListener('click', () => cloud.require('export') && download(`x-ing-bowlers-${SW.isoDay()}.json`, JSON.stringify({ app: 'X-ING Pro Shop Lab', version: 1, bowlers: getAll(), myBalls: store.get('layoutlab.balls', []) }, null, 1), 'application/json'));
+$('arsExport').addEventListener('click', () => cloud.require('export') && download(`x-ing-bowlers-${SW.isoDay()}.json`, JSON.stringify({ app: 'X-ING Pro Shop Lab', version: 1, bowlers: getAll(false), myBalls: store.get('layoutlab.balls', []) }, null, 1), 'application/json'));
 $('arsCsv').addEventListener('click', () => {
   const n = curBowler(), ars = getAll()[n]?.arsenal || []; if (!ars.length) { alert('No arsenal to export for this bowler.'); return; }
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
@@ -5995,14 +6011,14 @@ $('arsCsv').addEventListener('click', () => {
 $('arsImport').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    const data = JSON.parse(await f.text()), inc = data.bowlers || {}, all = getAll(); let nb = 0, nballs = 0;
+    const data = JSON.parse(await f.text()), inc = data.bowlers || {}, all = getAll(false); let nb = 0, nballs = 0;
     for (const [n, p] of Object.entries(inc)) {
       if (!all[n]) { all[n] = p; nb++; nballs += (p.arsenal || []).length; continue; }
       const have = new Set((all[n].arsenal || []).map(r => r.id)); const add = (p.arsenal || []).filter(r => !have.has(r.id));
       all[n].arsenal = [...(all[n].arsenal || []), ...add]; nballs += add.length; if (!all[n].fit && p.fit) all[n].fit = p.fit;
       const haveS = new Set((all[n].shots || []).map(r => r.id)); all[n].shots = [...(all[n].shots || []), ...(p.shots || []).filter(r => !haveS.has(r.id))];
     }
-    store.set(BKEY, all);
+    setAll(all);
     if (Array.isArray(data.myBalls)) { const mine = store.get('layoutlab.balls', []); const ids = new Set(mine.map(b => b.id)); store.set('layoutlab.balls', [...mine, ...data.myBalls.filter(b => !ids.has(b.id))]); }
     fillBowlers(curBowler()); renderArsenal(); const over = Object.keys(all).length - cloud.limits.bowlers;
     alert(`Imported ${nb} new bowler(s) and ${nballs} ball record(s).${over > 0 ? ` Your plan edits up to ${cloud.limits.bowlers} bowler${cloud.limits.bowlers > 1 ? 's' : ''}, so ${over} ${over > 1 ? 'are' : 'is'} read-only (nothing was deleted).` : ''}`);
@@ -6333,7 +6349,7 @@ function logShot(strike) {
     ...(trk ? { trk } : {}),
   };
   rec.read = leaveRead(rec.leave, state.b.hand, rec.pinType);
-  const all = getAll(); all[n].shots = [...(all[n].shots || []), rec]; store.set(BKEY, all);
+  const all = getAll(); all[n].shots = [...(all[n].shots || []), rec]; setAll(all);
   shotPins.clear(); renderDeck(); pinTypeUI(); $('pinType').value = '';
   for (const id of ['calMiss', 'calBoard', 'calFt', 'calHit', 'trkMph', 'trkRpm', 'trkTilt', 'trkRot']) $(id).value = ''; $('calBad').checked = false;
   // Auto line on: the line goes back to the new Auto line (blank boxes follow the screen line) once the lane retunes
@@ -6362,7 +6378,7 @@ function calibrateFromShot(state, rec, n, prefix = '', move = '') {
     const kb = Math.round((kb0 + (best.kb - kb0) * LANE_STEP) * 100) / 100, ko = Math.round((ko0 + (best.ko - ko0) * LANE_STEP) * 100) / 100;
     const all = store.get('xing.calib', {}); all[state.lane.calibKey] = kb; store.set('xing.calib', all);
     const allO = store.get('xing.calibOil', {}); if (Math.abs(ko - 1) > 0.004) allO[state.lane.calibKey] = ko; else delete allO[state.lane.calibKey]; store.set('xing.calibOil', allO);
-    const b = getAll(), r = b[n]?.shots?.find(x => x.id === rec.id); if (r) { r.calib = { kb, ko, fitKb: best.kb, fitKo: best.ko }; store.set(BKEY, b); }
+    const b = getAll(), r = b[n]?.shots?.find(x => x.id === rec.id); if (r) { r.calib = { kb, ko, fitKb: best.kb, fitKo: best.ko }; setAll(b); }
     // the same line on the retuned lane, and the app's own 2:1 move back to the pocket from it
     const now = tryK(kb, ko).st, pc = pocketCall(now.hit), pm = physMove(state, rec.lay, rec.arr, kb, ko, now.hit);
     const pct0 = v => Math.round(v * 100) + '%', chg = (a, c) => a === c ? pct0(c) : `${pct0(a)} → ${pct0(c)}`;
@@ -6472,7 +6488,7 @@ function gameBall(standing) {
   if (line && [line.lay, line.target].every(isFinite)) fr.line = line;
   const done = !BL.nextBall(g.frames);
   if (done && g.ballId) { const r = (p.arsenal || []).find(x => x.id === g.ballId); if (r) r.ball.games = (+r.ball.games || 0) + 1; } // ball care count
-  store.set(BKEY, all);
+  setAll(all);
   shotPins.clear(); $('frameBall').value = '';
   coach(p, g, { fresh, standing, before: nb.standing, pinType, done, spareMiss });
   gameUI(); if (done) renderArsenal();
@@ -6481,12 +6497,12 @@ $('gStrike').addEventListener('click', () => gameBall([]));
 $('gNext').addEventListener('click', () => { if (deckAllow && !shotPins.size) { $('calInfo').textContent = 'Tap the pins still standing, or press Spare.'; return; } gameBall([...shotPins]); });
 $('gUndo').addEventListener('click', () => {
   const n = curBowler(), all = getAll(), g = openGame(all[n]); if (!g) return;
-  BL.undoBall(g.frames); if (!g.frames.length) all[n].games.pop(); store.set(BKEY, all); $('coachBox').hidden = true; gameUI();
+  BL.undoBall(g.frames); if (!g.frames.length) all[n].games.pop(); setAll(all); $('coachBox').hidden = true; gameUI();
 });
 $('gNew').addEventListener('click', () => {
   const n = curBowler(), all = getAll(), g = openGame(all[n]); if (!g) return;
   if (!confirm('Drop the game in progress and start a new one?')) return;
-  all[n].games.pop(); store.set(BKEY, all); $('coachBox').hidden = true; gameUI();
+  all[n].games.pop(); setAll(all); $('coachBox').hidden = true; gameUI();
 });
 
 /* ---------- game wizard (2026-12-04: testers found the all-at-once Game form complicated) ----------
@@ -6603,7 +6619,7 @@ $('gwMoves').addEventListener('click', e => {
   const b = e.target.closest('[data-i]'); if (!b || !gwTipAt) return;
   const m = gwTipAt.moves[+b.dataset.i], on = b.getAttribute('aria-pressed') !== 'true';
   const all = getAll(), g = all[curBowler()]?.games?.find(x => x.id === gwTipAt.gameId), fr = g?.frames[gwTipAt.frame]; if (!fr) return;
-  const prev = fr.move; fr.move = on ? { ...m } : undefined; store.set(BKEY, all);
+  const prev = fr.move; fr.move = on ? { ...m } : undefined; setAll(all);
   $('gwMoves').querySelectorAll('[data-i]').forEach(x => x.setAttribute('aria-pressed', x === b && on));
   // the line boxes follow the move (board numbers rise toward the inside: left for a righty, right for a lefty)
   const shift = (mv, sgn) => { if (!mv || mv.ball) return; const inn = $('hand').value === 'L' ? 'right' : 'left', k = (mv.dir === inn ? 1 : -1) * sgn;
@@ -6679,7 +6695,7 @@ function gwEditSave() {
     const l = { lay: +($('calLay').value || $('calLay').placeholder), target: +($('calArrows').value || $('calArrows').placeholder), miss: Math.abs(+$('calMiss').value || 0), dir: $('calMissDir').value };
     if ([l.lay, l.target].every(isFinite)) fr.line = l;
   }
-  store.set(BKEY, all);
+  setAll(all);
   Object.assign(gwEdit, { frame: null, balls: [] }); renderShots(); gwRender();
   $('calInfo').textContent = `Frame ${i + 1} saved · score ${BL.gameScore(g.frames)}. The lane is unchanged.`;
 }
@@ -6697,7 +6713,7 @@ $('pastGames').addEventListener('click', e => {
   if (!confirm(`Delete the ${g.date} game (${BL.gameScore(g.frames)})? This can’t be undone.`)) return;
   p.games = p.games.filter(x => x !== g);
   const r = g.ballId && (p.arsenal || []).find(x => x.id === g.ballId); if (r) r.ball.games = Math.max(0, (+r.ball.games || 0) - 1); // no longer counts toward the ball's service
-  store.set(BKEY, all); renderShots(); renderArsenal();
+  setAll(all); renderShots(); renderArsenal();
 });
 /* spare system: stand board and target arrow from the Spares card. Key pin = the front pin; a leave across the lane
    stands halfway between its outside pins' boards. Corner pins: a straight spare ball. */
@@ -6790,12 +6806,12 @@ $('shotClearLog').addEventListener('click', () => {
   if (!here.length) { alert('No shots logged on this pattern.'); return; }
   const pat = last.state.lane.pat ? last.state.lane.pat.n : 'this pattern';
   if ((prompt(`Delete ${n}’s ${here.length} logged shot${here.length > 1 ? 's' : ''} on ${pat}? This can’t be undone. (The lane tuning stays — use “Reset lane” for that.)\n\nType CLEAR to confirm.`) || '').trim().toLowerCase() !== 'clear') return;
-  all[n].shots = shots.filter(s => s.calibKey !== key); store.set(BKEY, all); renderShots(); compute();
+  all[n].shots = shots.filter(s => s.calibKey !== key); setAll(all); renderShots(); compute();
 });
 $('shotTable').addEventListener('click', e => {
   const act = e.target.dataset.shot, id = e.target.dataset.id; if (!act) return;
   const n = curBowler(), all = getAll(), shots = all[n]?.shots || [], s = shots.find(x => x.id === id); if (!s) return;
-  if (act === 'del' && confirm(`Remove this shot (${shotDay(s.t)} ${shotTime(s.t)})?`)) { all[n].shots = shots.filter(x => x.id !== id); store.set(BKEY, all); renderShots(); }
+  if (act === 'del' && confirm(`Remove this shot (${shotDay(s.t)} ${shotTime(s.t)})?`)) { all[n].shots = shots.filter(x => x.id !== id); setAll(all); renderShots(); }
   if (act === 'cal') {
     // the shot is simulated with the ball and pattern on screen, so they have to match the shot's
     const st = last.state, pat = st.lane.pat ? st.lane.pat.n : 'generic';
@@ -7376,7 +7392,7 @@ function allViews(on) {
   document.body.classList.toggle('allv', on);
   if (on) Object.values(views).forEach(v => v && (v.resize(), v.renderer.render(v.scene, v.camera)));
 }
-function dueCount() { $('dueCnt').textContent = cloud.isShop ? BL.dueList(getAll()).length || '' : ''; }
+function dueCount() { $('dueCnt').textContent = cloud.isShop ? BL.dueList(getAll(false)).length || '' : ''; }
 addEventListener('hashchange', route);
 document.querySelector('.shop-head').addEventListener('click', e => { if (!cloud.isShop) { e.preventDefault(); cloud.require('workboard'); } });
 /* narrow screens: the summary line that folds the inputs, the ⋯ menu, and Lane's tabs (Lane and Arsenal tabs remembered here) */
@@ -7412,6 +7428,9 @@ fillBallSelect(startBall); loadBall(startBall);
 if (setup.wt && [...$('ballWt').options].some(o => o.value === String(setup.wt))) { $('ballWt').value = setup.wt; applyWeight(); }
 fillBowlers(); renderArsenal(); calibUI();
 if (setup.bowler && getAll()[setup.bowler]) { restoringSetup = true; $('bSaved').value = setup.bowler; $('bSaved').dispatchEvent(new Event('change')); restoringSetup = false; }
+// a signed-in user with no bowlers of their own starts on the sample, so the first screens have balls and games to show
+// (signed-out visitors keep the worked example the guest banner describes)
+else if (cloud.user && !setup.bowler && !Object.keys(getAll(false)).length && getAll()[SAMPLE_NAME]) { $('bSaved').value = SAMPLE_NAME; $('bSaved').dispatchEvent(new Event('change')); }
 if ([...$('patPreset').options].some(o => o.value === setup.pat)) {
   $('patPreset').value = setup.pat; $('patPreset').dispatchEvent(new Event('change'));
   if (setup.pat === 'custom') { $('patLen').value = setup.len; $('patVol').value = setup.vol; $('patShape').value = setup.shape; patternUI(); }
