@@ -93,3 +93,18 @@ it('ghost ticks: add keeps order, untick removes, at most 4, no duplicates', () 
   assert.deepEqual(BW.toggleTick(['a', 'b', 'c', 'd'], 'e', true), ['a', 'b', 'c', 'd']);
   assert.deepEqual(BW.toggleTick(['a', 'b', 'c', 'd'], 'c', true), ['a', 'b', 'c', 'd']);
 });
+
+it('arsenal edit: the new specs and layout replace the old, the ball keeps its id, dates, notes, care and flare', () => {
+  const old = { id: 'x1', date: '2026-10-01', driller: 'Sam', serial: 'S9', notes: 'spare ball', dueEvery: 60, serviced: '2026-11-01',
+    flare: [{ in: 2.5, date: '2026-11-20' }], layout: { da: 45 }, weight: '15', ball: { name: 'Phaze', grit: '2000', games: 33 } };
+  const fresh = { id: 'new', date: '2026-12-09', driller: '', serial: '', notes: '', layout: { da: 60 }, weight: '14', ball: { name: 'Phaze', grit: '3000', games: 0 } };
+  const u = BW.updateRecord(old, fresh, '2026-12-09');
+  assert.deepEqual([u.id, u.date, u.driller, u.serial, u.notes, u.dueEvery, u.serviced, u.updated], ['x1', '2026-10-01', 'Sam', 'S9', 'spare ball', 60, '2026-11-01', '2026-12-09']);
+  assert.deepEqual([u.layout.da, u.weight, u.ball.grit, u.ball.games], [60, '14', '3000', 33]);
+  assert.equal(u.flare, old.flare);
+});
+it('measured flare: newest first, rounded, at most 10', () => {
+  const r = { ball: {} };
+  for (let i = 0; i < 12; i++) BW.addFlare(r, 2 + i / 3, 'd' + i);
+  assert.equal(r.flare.length, 10); assert.deepEqual(r.flare[0], { in: 5.67, date: 'd11' });
+});

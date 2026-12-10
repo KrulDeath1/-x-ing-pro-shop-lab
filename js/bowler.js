@@ -182,3 +182,17 @@ export function toggleTick(ticks, id, on, max = 4) {
   if (on) return ticks.includes(id) || ticks.length >= max ? ticks : [...ticks, id];
   return ticks.filter(x => x !== id);
 }
+
+/* ---------- arsenal: edit a ball in place ----------
+   fresh = a new record from the current setup; the old record keeps who it is and its life on the ball: id, drilled date,
+   driller, serial, notes, care (games since service, interval, last service) and measured flare. */
+export function updateRecord(old, fresh, today) {
+  return { ...fresh, id: old.id, date: old.date, driller: old.driller, serial: old.serial, notes: old.notes,
+    dueEvery: old.dueEvery, serviced: old.serviced, flare: old.flare, updated: today,
+    ball: { ...fresh.ball, games: old.ball?.games ?? fresh.ball?.games } };
+}
+/** saves a measured track flare (inches, from an oil ring photo) on an arsenal record; newest first, at most 10 kept */
+export function addFlare(r, inches, today) {
+  r.flare = [{ in: Math.round(inches * 100) / 100, date: today }, ...(r.flare || [])].slice(0, 10);
+  return r;
+}
