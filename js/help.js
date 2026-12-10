@@ -58,7 +58,7 @@ export const ARTICLES = [
     need: ['A drilled ball you throw well', 'A wax pencil or a dry-erase marker', 'A phone with a camera'],
     steps: [
       { text: 'Wipe the ball clean, throw 2 or 3 good shots, and trace the <b>first oil ring</b> on the ball in wax pencil.', img: 'help/pap-trace-1.svg' },
-      { text: 'In the <b>Bowler</b> card press <b>📷 Find PAP from an oil ring photo</b>.', img: 'help/pap-trace-2.jpg' },
+      { text: 'In the <b>Bowler</b> card press <b>Find PAP from an oil ring photo</b>.', img: 'help/pap-trace-2.jpg' },
       { text: 'Press <b>Use the camera</b> (or pick a photo you already took). Hold the phone flat, straight down over the grip, and move until the ball fills the circle. Best: stand back about 3 ft and zoom in.', img: 'help/pap-trace-3.jpg' },
       { text: 'Keep all three holes and the whole ring in the shot and take the photo.', img: 'help/pap-trace-4.svg' },
       { text: 'Tap <b>anywhere on the ball</b>, then inside the <b>thumb</b>, <b>middle</b> and <b>ring</b> holes. Drag a dot to move it.', img: 'help/pap-trace-5.svg' },
