@@ -130,8 +130,22 @@ main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px
 body[data-view=drill]:not(.allv) .out > :not([data-v=drill]),
 body[data-view=lane]:not(.allv) .out > :not([data-v=lane]),
 body[data-view=bowler]:not(.allv) .out > :not([data-v=bowler]),
-body[data-view=shop]:not(.allv) main > :is(.form, .out),
+body:is([data-view=shop], [data-view=help]):not(.allv) main > :is(.form, .out),
+body:not([data-view=help]) #helpView,
 body:not([data-view=shop]) #shopView { display: none; }
+/* Help (#help, #help/<article>): articles from js/help.js, one column, readable width */
+#helpView { grid-column: 1 / -1; width: 100%; max-width: 760px; margin: 0 auto; }
+.help .help-title { font-size: 24px; text-transform: none; letter-spacing: 0; margin: 12px 0 4px; }
+.help h3 { margin: 18px 0 6px; font-size: 15px; }
+.help :is(ol, ul) { padding-left: 20px; line-height: 1.5; } .help li { margin: 4px 0; }
+.help .help-for { margin: 0; color: var(--ink-2); }
+.help .help-list { list-style: none; padding: 0; display: grid; gap: 6px; }
+.help-list a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.help-list a:hover { background: var(--chip); }
+.help-list span { display: block; color: var(--ink-2); font-size: var(--fs-meta); }
+.help-steps img { display: block; max-width: 100%; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; }
+.help details { margin-top: 14px; }
+.views .helplink { margin-top: 10px; }
 #shopView { grid-column: 1 / -1; min-width: 0; }
 #shopView:has(#shopPages dialog[open]) #shopPh, body:not([data-shop=plug]) #plugCard, body[data-shop=plug] :is(#shopPages, #shopPh) { display: none; }
 /* a Shop tool that is a dialog elsewhere shows here as a page: in the flow, full width, no backdrop */
@@ -142,7 +156,7 @@ dialog.xd.page [data-a=close] { display: none; }
 /* narrow screens (one column): the inputs fold behind a summary line, and Lane splits into Motion / Shots / Spares */
 .insum, .lanetabs, .more { display: none; }
 @media (max-width: 900px) {
-  body:not([data-view=shop]) .insum { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+  body:not([data-view=shop]):not([data-view=help]) .insum { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
     background: var(--panel); color: var(--ink); font: 600 var(--fs-meta)/1.35 var(--font-ui); text-align: left; cursor: pointer; }
   .insum > span { flex: 1; min-width: 0; }
   .insum-cap { display: block; font: 700 11px/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin-bottom: 2px; }
@@ -714,6 +728,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
         <a href="#shop/week" data-go="shop" data-k="week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Weekly summary</span></a>
       </div>
     </div>
+    <a href="#help" class="helplink"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.1"/></svg><span>Help</span></a>
   </nav>
   <div class="hfoot">
     <div class="seg" id="modeSeg"><button data-mode="simple" class="on">Simple</button><button data-mode="advanced" data-plan="advanced">Advanced</button></div>
@@ -1097,6 +1112,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
       </div>
 
   </section>
+  <section id="helpView" aria-label="Help"><div class="card help" id="helpCard"></div></section>
 </main>
 <dialog class="xd wb gw" id="gw" aria-label="Log a game">
   <div class="gw-top">
@@ -1180,6 +1196,7 @@ import { OIL_LEVEL, OIL_WORDS, OIL_SHORT, coverStep } from './js/oil-level.js'; 
 import * as BL from './js/bowler.js'; // ball care, games and spares, next ball, event bag (no DOM)
 import { simulateDeck, carryFromTable, PIN_SPOTS, TUNE as PIN_TUNE, BOARD_IN as PIN_BOARD_IN } from './js/pin-deck.js'; // ball + 10 pins on the deck
 import { PIN_CARRY } from './js/pin-carry-table.js'; // strike % / leaves tabled from the pin-deck sim
+import { GROUPS as HELP_GROUPS, filterArticles, articleById } from './js/help.js'; // Help articles (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
   s = String(s).trim().replace(/["”]/g, '');
@@ -1396,7 +1413,12 @@ function ringFit(c, e, holes, ring, hand, gapIn = Infinity) {
     const out = new Set(order.filter((_, k) => Math.floor(k * G / Q.length) === g));
     return gcDist(all.g, pole(Q.filter((_, i) => !out.has(i))).g);
   }));
-  return { over: all.g.lon * R, up: all.g.lat * R, tilt: tilt * R2D, diam: 2 * R * (Math.PI / 2 - tilt), pm, cover: 360 - gap };
+  // the track: how far it passes beyond the grip center (away from the PAP), and each hole center's distance to it
+  // (+ = beyond the track, − = on the PAP side), in inches along the ball
+  const over = all.g.lon * R, up = all.g.lat * R, ringA = Math.PI / 2 + tilt;
+  const trackGap = ringA * R - gcDist(ll(over, up), { lat: 0, lon: 0 });
+  const holeDist = [t, m, f].map(h => (Math.acos(clamp(V.dot(all.n, h), -1, 1)) - ringA) * R);
+  return { over, up, tilt: tilt * R2D, diam: 2 * R * (Math.PI / 2 - tilt), pm, cover: 360 - gap, trackGap, holeDist };
 }
 function circleAround(axis, rho, n = 96) {
   const ref = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
@@ -4273,9 +4295,16 @@ function ringDraw(dot) {
   // under ~110° of ring, "over" swings by 1/4–1/2" (real photos, 2026-12-09); seen straight over the grip ~120–145° shows
   if (f.cover < 110) return msg(g.note + `Your ring dots cover ${Math.round(f.cover)}° of the ring — trace more of it before the PAP is shown: from where it goes over the ball’s edge on one end to where it goes over on the other (use the zoom near the edges). If the ring runs out of view, turn the ball a little so more of it faces the phone, keeping all three holes in the photo.`);
   const ou = { over: f.over, up: f.up };
+  // track type, shown only: the nearest "Where does the oil track pass the grip?" choice (values = gap past the grip center);
+  // not filled in, because that box outranks the ring diameter for tilt and is coarser
+  const sel = [...$('trackSel').options].filter(o => o.value !== '').reduce((a, o) => Math.abs(o.value - f.trackGap) < Math.abs(a.value - f.trackGap) ? o : a);
+  const fit = gripFit() || {}, sizes = holeMeasure(c, e, k.slice(2, 5), g.gap).size;
+  const clear = ['th', 'mf', 'rf'].map((hk, i) => { const s = fit.size?.[hk] >= 0.5 && fit.size[hk] <= 1.75 ? fit.size[hk] : sizes[i]; return Math.abs(f.holeDist[i]) - (isFinite(s) ? s / 2 : 0); });
+  const clearTxt = clear.map((v, i) => `${['thumb', 'middle', 'ring'][i]} ${v <= 0 ? 'on the track ⚠' : fmtIn(v)}`).join(', ');
   pap.res = { ...ou, pm: f.pm, diam: f.diam };
   msg(g.note + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
     + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole dots.' : '')
+    + ` · Track: ${sel.textContent.split(' — ')[0].toLowerCase()}, ${fmtIn(Math.abs(f.trackGap))} ${f.trackGap < 0 ? 'short of' : 'past'} the grip center · from the track, hole edges: ${clearTxt}`
     + (g.indep ? ringSpanText(k, g.gap) : ''));
   $('papApply').disabled = false;
 }
@@ -7286,12 +7315,12 @@ const VIEWS = ['drill', 'lane', 'bowler'];
 const SHOP = { work: () => openWorkBoard(), cust: () => openCustomers(), plug: null, due: () => openDueList(), prices: () => openPriceList(),
   week: () => { if (cloud.require('weeksummary')) jobs.list().then(openWeekSummary).catch(err => alert(err.message)); } };
 function showView(v, k = '') {
-  const hash = v === 'shop' ? `shop/${k}` : v, b = document.body;
+  const hash = v === 'shop' || (v === 'help' && k) ? `${v}/${k}` : v, b = document.body;
   if (b.dataset.view !== v) { scrollTo(0, 0); setInputsOpen(false); const sum = $('inSum'); sum.classList.remove('pulse'); void sum.offsetWidth; sum.classList.add('pulse'); }
   document.querySelector('header').classList.remove('menu-open'); $('moreBtn').setAttribute('aria-expanded', false);
   b.dataset.view = v; b.dataset.shop = k;
   if (v === 'lane') { mpHome(); mpRefresh(); } // coming back always opens on the Lane panel
-  document.querySelectorAll('.views a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + hash || (v === 'shop' && a.classList.contains('shop-head'))));
+  document.querySelectorAll('.views a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + hash || (v === 'shop' && a.classList.contains('shop-head')) || (v === 'help' && a.classList.contains('helplink'))));
   if (location.hash !== '#' + hash) location.hash = hash;
   localStorage.setItem('xing.lastView', hash);
 }
@@ -7311,7 +7340,35 @@ function openShop(k) {
 function route() {
   const [v, k] = (location.hash.slice(1) || localStorage.getItem('xing.lastView') || 'bowler').split('/');
   if (v === 'shop') { if (cloud.isShop) openShop(k); else showView('bowler'); return; }
+  if (v === 'help') return showHelp(k);
   showView(VIEWS.includes(v) ? v : 'bowler');
+}
+/* Help: the article list (grouped by role, with a filter) or one article. Article text is our own, from js/help.js. */
+function helpListHTML(q) {
+  const hits = filterArticles(q);
+  return HELP_GROUPS.map(g => {
+    const as = hits.filter(a => a.role === g.role);
+    return as.length ? `<h3>${g.title}</h3><ul class="help-list">${as.map(a => `<li><a href="#help/${a.id}"><b>${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
+  }).join('') || '<p class="hint">No articles match. Try fewer words.</p>';
+}
+function showHelp(k) {
+  const a = articleById(k), host = $('helpCard'), li = xs => xs.map(x => `<li>${x}</li>`).join('');
+  if (!a) {
+    host.innerHTML = `<h2 class="help-title">Help</h2><p class="help-for">How to use each part of the app, step by step.</p>
+      <label class="f" style="margin-top:12px"><span>Find an article</span><input id="helpQ" type="search" autocomplete="off" placeholder="e.g. PAP, spare, game"></label>
+      <div id="helpList">${helpListHTML('')}</div>`;
+    $('helpQ').addEventListener('input', e => { $('helpList').innerHTML = helpListHTML(e.target.value); });
+  } else {
+    host.innerHTML = `<a href="#help" class="btn sm">← All help</a><h2 class="help-title">${a.title}</h2><p class="help-for">${a.for}</p>
+      ${a.need.length ? `<h3>Before you start</h3><ul>${li(a.need)}</ul>` : ''}
+      <h3>Steps</h3><ol class="help-steps">${a.steps.map(s => `<li>${s.text}${s.img ? `<img src="${s.img}" alt="" loading="lazy">` : ''}</li>`).join('')}</ol>
+      <h3>What you’ll see</h3><ul>${li(a.see)}</ul>
+      <h3>If it looks wrong</h3><ul>${li(a.wrong)}</ul>
+      ${a.lefty ? `<p class="hint">${a.lefty}</p>` : ''}
+      ${a.drillers ? `<details><summary>For drillers</summary><p>${a.drillers}</p></details>` : ''}`;
+  }
+  showView('help', a ? k : '');
+  scrollTo(0, 0);
 }
 function allViews(on) {
   document.body.classList.toggle('allv', on);
