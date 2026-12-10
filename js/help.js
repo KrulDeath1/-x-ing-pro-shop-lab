@@ -15,7 +15,7 @@ export const ARTICLES = [
     need: [],
     steps: [
       { text: 'The sidebar on the left (the tab bar at the bottom on a phone) has the views: <b>Drill</b>, <b>Lane</b>, <b>Bowler file</b> and <b>Help</b>. Shop accounts also see <b>Shop</b>.', img: 'help/getting-around-1.jpg' },
-      { text: 'Your numbers (the <b>Bowler</b> card) and the ball you are looking at (the <b>Ball</b> card) sit beside every view. On a phone they fold into one line at the top: tap it to open them, tap <b>Close</b> to fold them again.', img: 'help/getting-around-2.jpg' },
+      { text: 'Your numbers (the <b>Bowler</b> card) and the ball you are looking at (the <b>Ball</b> card) are on <b>Bowler file</b>. On <b>Drill</b> and <b>Lane</b> (and every view on a phone) they fold into one line at the top, so the answer gets the room: press <b>Edit</b> to open them, <b>Close</b> to fold them again.', img: 'help/getting-around-2.jpg' },
       { text: '<b>Recommend layout</b> at the top picks a layout for the bowler and ball on screen and opens Drill.', img: 'help/getting-around-3.jpg' },
       { text: '<b>Simple</b> shows only what most bowlers need. <b>Advanced</b> (Pro) shows every measurement, the rev-rate calculator, static weights and lane tuning.', img: 'help/getting-around-4.jpg' },
       { text: 'On a phone, the <b>⋯</b> button at the top opens Print, your account, Simple/Advanced and Compare.', img: 'help/getting-around-5.jpg' },
@@ -78,10 +78,10 @@ export const ARTICLES = [
     for: 'Pick a ball, get the layout that suits you with the reasons, and keep it in your arsenal.',
     need: ['A bowler file with your numbers'],
     steps: [
-      { text: 'In the <b>Ball</b> card, type in <b>Search all balls</b>: a name, brand, core, cover or year. Pick the ball and its <b>Weight</b>.', img: 'help/ball-and-layout-1.jpg' },
+      { text: 'Open <b>Bowler file</b> (or press <b>Edit</b> on the line at the top of Drill). In the <b>Ball</b> card, type in <b>Search all balls</b>: a name, brand, core, cover or year. Pick the ball and its <b>Weight</b>.', img: 'help/ball-and-layout-1.jpg' },
       { text: 'Set the <b>Surface</b> grit the ball has now (out of the box, or after a resurface).', img: 'help/ball-and-layout-2.jpg' },
       { text: 'Press <b>Recommend layout</b> at the top. The app picks a layout for this ball and you and opens <b>Drill</b>.', img: 'help/ball-and-layout-3.jpg' },
-      { text: 'Read the <b>Layout</b> card: it gives the layout and, underneath, why it fits you.', img: 'help/ball-and-layout-4.jpg' },
+      { text: 'Read the <b>Layout</b> card: the layout comes first, then why it fits you. To try other numbers, open <b>Change layout</b> under it.', img: 'help/ball-and-layout-4.jpg' },
       { text: 'Look at the <b>Ball view</b>: drag to turn the ball. <b>Face grip</b> and <b>Face PAP</b> jump to those sides.', img: 'help/ball-and-layout-5.jpg' },
       { text: 'Open <b>Bowler file</b> and press <b>+ Add current ball &amp; Layout A</b> in <b>Arsenal &amp; drill history</b>. Add the driller, serial number or notes if you like.', img: 'help/ball-and-layout-6.jpg' },
     ],
