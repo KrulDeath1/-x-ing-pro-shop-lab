@@ -33,7 +33,7 @@ it('filter matches every word anywhere in the article, ignoring case and markup'
 
 it('every bowler step has a picture, and every picture is in help/ (shipped by build-site.js)', async () => {
   const { existsSync } = await import('node:fs');
-  for (const a of ARTICLES.filter(a => a.role === 'bowler'))
+  for (const a of ARTICLES)
     for (const s of a.steps) for (const f of [s.img, s.imgPhone].filter(Boolean)) {
       assert.match(f, /^help\/[a-z0-9-]+\.(jpg|svg)$/, a.id);
       assert.ok(existsSync(new URL('../' + f, import.meta.url)), f);

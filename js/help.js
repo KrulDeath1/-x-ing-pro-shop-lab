@@ -163,6 +163,95 @@ export const ARTICLES = [
     ],
     lefty: 'Left-handers: the table mirrors for you, so read it the same way.',
   },
+  // For pro shops (spec: the later batch). Pictures from tools/help-shots with a Shop account.
+  {
+    id: 'customers', role: 'shop', plan: 'shop',
+    title: 'Keep your customer list',
+    for: 'Every bowler you drill for, with their phone, email and notes, one tap from their specs.',
+    need: ['A Shop account'],
+    steps: [
+      { text: 'Open <b>Shop</b> and pick <b>Customers</b>. Every bowler you have saved is already listed.', img: 'help/customers-1.jpg' },
+      { text: 'Press <b>Add customer</b>, type the <b>Bowler name</b>, and add a <b>Phone</b>, <b>Email</b> and <b>Notes</b> if you like. Press <b>Save</b>.', img: 'help/customers-2.jpg' },
+      { text: 'Type in the search box to find someone by name, phone, email or a word in the notes.', img: 'help/customers-3.jpg' },
+      { text: 'Press <b>Open</b> to load that bowler’s file, fit and arsenal. A customer with no bowler saved yet opens an empty file to fill in.', img: 'help/customers-4.jpg' },
+    ],
+    see: ['Each row shows how many balls the bowler has and when you last drilled one. <i>No contact details</i> means you saved the bowler but not their phone or email.'],
+    wrong: [
+      'Someone is missing: contact details are saved to your account, so the list needs a connection to load them.',
+      'You want to forget someone’s phone and email: press <b>Edit</b>, then <b>Remove contact details</b>. Their bowler file stays.',
+    ],
+  },
+  {
+    id: 'fit-specs', role: 'shop', plan: 'free',
+    title: 'Record a bowler’s fit',
+    for: 'Write the grip down like a pro shop fit card, so the next ball fits like the last one.',
+    need: ['A span ruler and the bowler’s current ball, or their old fit card'],
+    steps: [
+      { text: 'Open <b>Bowler file</b> and find <b>Fit specs</b>. It is laid out like a grip card, looking at the ball with the finger holes up.', img: 'help/fit-specs-1.jpg' },
+      { text: 'Type each hole size inside its circle and each pitch in the box on the side it points to. Sizes are in inches and 1/64ths.', img: 'help/fit-specs-2.jpg' },
+      { text: 'For each span, pick <b>Cut to cut</b> (thumb-hole edge to finger-hole edge, which the layout math uses) or <b>Full span</b>, then type it.', img: 'help/fit-specs-3.jpg' },
+      { text: 'When the fit changes, write why (for example <i>thumb too tight, span +1/8</i>) and press <b>Save as new fit</b> (Pro). The old fit goes into <b>Fit history</b>.', img: 'help/fit-specs-4.jpg' },
+    ],
+    see: ['The fit is saved with the bowler. It prints on the drill sheet and, with <b>Print fit card</b> (Pro), on its own card.'],
+    wrong: [
+      'The holes land in the wrong place on the ball view: check that the spans are cut to cut, not full span with inserts.',
+      'Two-handed bowler: set <b>Grip</b> to <i>Two-handed (no thumb)</i>; the thumb boxes go away.',
+    ],
+  },
+  {
+    id: 'work-board', role: 'shop', plan: 'shop',
+    title: 'Track jobs on the work board',
+    for: 'Every ball a customer drops off, from drop-off to pick-up, with what you promised and what it costs.',
+    need: ['A Shop account', 'Your services and prices in <b>Price list</b> (do this once)'],
+    steps: [
+      { text: 'Open <b>Shop</b> and pick <b>Work board</b>. Jobs sit in four columns: <b>Dropped off</b>, <b>In progress</b>, <b>Ready</b> and <b>Picked up</b>.', img: 'help/work-board-1.jpg' },
+      { text: 'Press <b>Price list</b> once to set your services, prices and how long each takes.', img: 'help/work-board-2.jpg' },
+      { text: 'Press <b>New job</b>. Pick the <b>Customer</b> and the <b>Ball</b>, tick the services, and set the <b>Promised ready</b> date. Press <b>Save</b>.', img: 'help/work-board-3.jpg' },
+      { text: 'As you work, drag the job to the next column, or use its arrow buttons. A job past its promised date is marked late.' },
+      { text: 'When a job reaches <b>Ready</b>, the app writes a message to the customer. <b>Copy</b> it, or open your own texts or email with it filled in. X-ING sends nothing itself.' },
+      { text: 'Switch to <b>Calendar</b> to see jobs by promised date, by week or month. <b>Weekly summary</b> totals the week.', img: 'help/work-board-6.jpg' },
+    ],
+    see: ['Each card shows the customer, the ball, the total and the promised date. <b>Due for service</b> lists balls with enough games on them since their last service to need a resurface and oil extraction.'],
+    wrong: [
+      'The board is empty after you added jobs: jobs are saved to your account, so you need to be online.',
+      'A total looks wrong: check the price and quantity of each service in the job, then your <b>Price list</b>.',
+    ],
+  },
+  {
+    id: 'drill-sheets', role: 'shop', plan: 'pro',
+    title: 'Print a drill sheet',
+    for: 'One page for the drill press: the grip, the layout and the ball, checked before you print.',
+    need: ['A bowler with fit specs', 'The ball and Layout A on screen', 'A Pro or Shop account'],
+    steps: [
+      { text: 'Load the bowler, pick the ball and its <b>Weight</b>, and get the layout you want as <b>Layout A</b>.', img: 'help/drill-sheets-1.jpg' },
+      { text: 'Press <b>Print drill sheet</b>. <b>Check before printing</b> shows the grip, the layout and the weight. Anything marked <i>not entered</i> prints blank.', img: 'help/drill-sheets-2.jpg' },
+      { text: 'Press <b>Back to edit</b> to fill a gap, or <b>Print drill sheet</b> to print. On the work board, a job’s <b>Drill sheet</b> button prints the same page for that ball.' },
+    ],
+    see: ['The sheet has the bowler, the fit card, the ball, Layout A in Dual Angle and VLS with the pin and PSA positions, and notes for the driller. Shop accounts get their shop name and logo at the top.'],
+    wrong: [
+      'The grip is blank on the sheet: fill in <b>Fit specs</b> on the Bowler file first.',
+      'The weight is missing: pick it in the <b>Ball</b> card. The layout math changes with the weight.',
+    ],
+    drillers: 'The sheet gives the layout both ways: Dual Angle (drilling angle, pin to PAP, VAL angle) and VLS (pin to PAP, PSA to PAP, pin buffer).',
+  },
+  {
+    id: 'plug-colors', role: 'shop', plan: 'shop',
+    title: 'Match a plug color',
+    for: 'Drop recipes for your tint kit, so a plug blends into the ball’s cover.',
+    need: ['A Shop account', 'A photo of the ball’s cover, in daylight if you can', 'Your plug material and tint kit'],
+    steps: [
+      { text: 'Open <b>Shop</b> and pick <b>Plug colors</b>. Find the ball by name, if it is in the list.', img: 'help/plug-colors-1.jpg' },
+      { text: 'Add a photo of the cover.', img: 'help/plug-colors-2.jpg' },
+      { text: 'Tap the colors in the photo you want the plug to match, then press <b>Get recipes</b>.', img: 'help/plug-colors-3.jpg' },
+      { text: 'Save the recipe you mix. Saved recipes can be searched and rated, so the good ones are easy to find next time.', img: 'help/plug-colors-4.jpg' },
+      { text: 'Once, under <b>Tints and batch size</b>: photograph a small cured puck of each tint to calibrate it. Every recipe after that uses your kit’s real colors.', img: 'help/plug-colors-5.jpg' },
+    ],
+    see: ['A few recipes, each in drops of each tint per batch. A recipe is a starting point: test-mix a small batch before you plug the ball.'],
+    wrong: [
+      'The mix is too dark or too light: calibrate the tints from cured pucks. Until then the tint colors are rough guesses.',
+      'You changed the batch size: double the batch and each drop is half as strong, so calibrate again.',
+    ],
+  },
 ];
 
 // shortcut: plain substring match over the text; fine for a few dozen articles, swap for an index if it grows past that.

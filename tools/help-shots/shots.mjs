@@ -86,6 +86,26 @@ const SHOTS = [
   { name: 'spare-system-3', prep: laneTab('spares'), mark: ['#sp_drift', '#sp_driftDir', '#sp_driftL', '#sp_driftDirL'], frame: '#spareCard' },
   { name: 'spare-system-4', prep: laneTab('spares'), mark: ['[id^="sp_arrow_"]'], frame: '#spareCard' },
   { name: 'spare-system-5', prep: laneTab('spares'), mark: ['#spareHost td:nth-last-child(1)'], frame: '#spareCard' },
+  // For pro shops (a Shop account; offline, so the server lists — saved jobs, contact details — come up empty)
+  { name: 'customers-1', plan: 'shop', prep: go('shop/cust'), mark: ['.shopsub [data-k=cust]'] },
+  { name: 'customers-2', plan: 'shop', prep: steps(go('shop/cust'), p => p.click('dialog.cust [data-a=new]')), mark: ['#custForm'], frame: 'dialog.cust' },
+  { name: 'customers-3', plan: 'shop', prep: go('shop/cust'), mark: ['#custSearch'], frame: 'dialog.cust' },
+  { name: 'customers-4', plan: 'shop', prep: go('shop/cust'), mark: ['.cust-row [data-a=open]'], frame: 'dialog.cust' },
+  { name: 'fit-specs-1', prep: go('bowler'), mark: ['#fitHost'], frame: '#fitCard' },
+  { name: 'fit-specs-2', prep: go('bowler'), mark: ['#fitHost .fc-hole'], frame: '#fitCard' },
+  { name: 'fit-specs-3', prep: go('bowler'), mark: ['#fitHost .fc-sp'], frame: '#fitCard' },
+  { name: 'fit-specs-4', plan: 'pro', prep: go('bowler'), mark: ['#fitReason', '#fitNew'], frame: '#fitCard' },
+  { name: 'work-board-1', plan: 'shop', prep: go('shop/work'), mark: ['#wbBody'] },
+  { name: 'work-board-2', plan: 'shop', prep: go('shop/prices'), mark: ['dialog.wbp'] },
+  { name: 'work-board-3', plan: 'shop', prep: steps(go('shop/work'), p => p.click('dialog.wb [data-a=new]')), mark: ['dialog.wbf'], frame: 'dialog.wbf' },
+  { name: 'work-board-6', plan: 'shop', prep: steps(go('shop/work'), p => p.click('#wbView [data-v=cal]')), mark: ['#wbView'] },
+  { name: 'drill-sheets-1', plan: 'pro', prep: go('drill'), mark: ['#ballWt'], frame: '#ballCard' },
+  { name: 'drill-sheets-2', plan: 'pro', prep: steps(go('drill'), p => p.click('#btnPrint')), mark: ['#printChkBody'], frame: '#printChk' },
+  { name: 'plug-colors-1', plan: 'shop', prep: go('shop/plug'), mark: ['#pcBall'], frame: '#plugCard .pc-step:nth-of-type(1), #plugCard .pc-lead' },
+  { name: 'plug-colors-2', plan: 'shop', prep: go('shop/plug'), mark: ['#pcPicker'], frame: '#plugCard .pc-step:nth-of-type(2)' },
+  { name: 'plug-colors-3', plan: 'shop', prep: go('shop/plug'), mark: ['#pcTargets', '#pcGo'], frame: '#plugCard .pc-step:nth-of-type(3)' },
+  { name: 'plug-colors-4', plan: 'shop', prep: go('shop/plug'), mark: ['#pcSearch', '#pcMin'], frame: '#plugCard .pc-step:nth-of-type(4)' },
+  { name: 'plug-colors-5', plan: 'shop', prep: steps(go('shop/plug'), p => p.click('#pcKit summary')), mark: ['#pcKit'] },
 ];
 
 // Draws the highlight over the marked elements, then returns the crop (screen pixels) of the frame, kept on screen.
@@ -116,12 +136,13 @@ async function shoot(browser, shot, size) {
     // cloud.js, with the auth library blocked, stays signed in from this cached session (offline); u:<id>: keys are its storage
     localStorage.setItem('sb-yeoraqksuvaohauxvvgt-auth-token', JSON.stringify({ user: { id: 'help-shots', email: 'sample@example.com' } }));
     localStorage.setItem('u:help-shots:__profile', JSON.stringify({ display_name: 'Sample', plan, plan_status: 'active' }));
+    localStorage.setItem('xing.tour', 'done'); // no first-visit tour card in the pictures
   }, shot.plan || 'free');
   const page = await ctx.newPage();
   page.on('dialog', d => d.dismiss());
   await page.goto(`http://127.0.0.1:${PORT}/x-ing-pro-shop-lab.html`);
   await page.waitForFunction(() => document.getElementById('bSaved')?.value === 'Sample bowler', null, { timeout: 20000 });
-  await page.addStyleTag({ content: '.sync { visibility: hidden }' }); // "Offline": true here, but not what a reader sees
+  await page.addStyleTag({ content: '.sync, #wbMsg, #custMsg { visibility: hidden }' }); // "Offline" and "Sign in to see…": true here, not what a reader sees
   await page.waitForTimeout(800);
   if (shot.prep) await shot.prep(page);
   await page.waitForTimeout(500);
