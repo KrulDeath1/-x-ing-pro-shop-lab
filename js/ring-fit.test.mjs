@@ -149,6 +149,18 @@ it('snaps to the cut, not the shadow inside the hole', () => {
   const b = findCircle(bare, { x: 104, y: 96 }, 70, 'cut');
   near(b.r, 17, 1.5, 'bare hole radius');
 });
+it('keeps the cut near the fit card size, so a flare around the sleeve is not taken', () => {
+  // a sleeve (orange, r 30) inside a wide flare/shadow (dark, r 52), dark opening (r 17), in a magenta ball
+  const W = 240, H = 240, data = new Uint8ClampedArray(W * H * 4), C = { x: 120, y: 120 };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot(x - C.x, y - C.y);
+    data.set([...(d <= 17 ? [10, 10, 10] : d <= 30 ? [240, 90, 30] : d <= 52 ? [90, 20, 70] : [200, 40, 160]), 255], (y * W + x) * 4);
+  }
+  const img = { data, width: W, height: H };
+  near(findCircle(img, { x: 122, y: 118 }, 100, 'cut', 30).r, 30, 1.5, 'cut with the card size');
+  const bad = findCircle(img, { x: 122, y: 118 }, 100, 'cut', 12); // an odd card size: nothing fits, the opening stands in
+  near(bad.r, 17, 1.5, 'falls back to the opening');
+});
 it('works out the phone distance from the cut sizes alone, then measures the spans', () => {
   const gap = 12, D = 1 + gap / R, F = 300 * Math.sqrt(D * D - 1);
   const pts = [ll(0, -1.6), ll(-0.45, 1.6), ll(0.45, 1.6)].map(llToV), proj = v => ({ x: 400 + F * v[0] / (D - v[2]), y: 350 - F * v[1] / (D - v[2]) });
