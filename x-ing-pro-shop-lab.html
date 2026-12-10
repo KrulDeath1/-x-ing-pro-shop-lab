@@ -1304,10 +1304,12 @@ function exifFocal35(buf) {
    the insert or thumb sleeve meets the ball, so shadows inside the hole don't pull the center), fit a circle, drop the stray
    points (holes, the ring line, background clutter), refit, then repeat once from the fitted center.
    shortcut: plain color-step edges; a ball the same color as the background needs the 3-tap fallback. */
-function findCircle(img, seed, maxR, pick = 'strongest') {
+function findCircle(img, seed, maxR, pick = 'strongest', wantR = NaN) {
   if (pick === 'cut') { // the opening first, then the circle around it (up to 2.5×) that most rays cross; none = no insert: the opening is the cut
+    // wantR = the cut's radius the fit card expects (px), when the phone's distance is known: a cut more than 15% off it is a shadow or flare
     const inner = findCircle(img, seed, maxR, 'first'); if (!inner) return null;
-    const ok = c => Math.hypot(c.x - inner.x, c.y - inner.y) < inner.r * 0.5 && c.r > inner.r + Math.max(3, inner.r * 0.1) && c.r < inner.r * 2.5;
+    const ok = c => Math.hypot(c.x - inner.x, c.y - inner.y) < inner.r * 0.5 && c.r > inner.r + Math.max(3, inner.r * 0.1) && c.r < inner.r * 2.5
+      && !(Math.abs(c.r - wantR) > wantR * 0.15);
     const cut = findCircle(img, inner, Math.min(maxR, inner.r * 2.6 + 4), ok);
     return { ...(cut || inner), inner };
   }
@@ -4213,6 +4215,14 @@ function circle3([a, b, c]) {
 /* The phone-to-ball distance: picked; or from the lens (the photo's camera info, or this phone's calibration); or from the
    fit card's cut sizes; or from its spans. indep = found without the spans, so the photo's spans can be checked against the card. */
 const ftIn = g => g >= 24 ? (g / 12).toFixed(1).replace('.0', '') + ' ft' : Math.round(g) + ' in';
+// the distance known without the holes (picked, a calibration photo, or the lens), for checking cut sizes; NaN if not known
+function ringGapKnown(c, e) {
+  const v = $('papGap').value;
+  if (v !== 'auto') return +v;
+  if (pap.calib && pap.live) return pap.calib;
+  const lens = pap.lensK ? gapFromLens(c, e, pap.lensK, Math.hypot(pc.width, pc.height)) : NaN;
+  return lens > 2 && lens < 200 ? lens : NaN;
+}
 function ringGap(k) {
   const v = $('papGap').value;
   if (v !== 'auto') return { gap: +v, note: '', indep: true };
@@ -4223,7 +4233,9 @@ function ringGap(k) {
   if (sizes && sizes.rms < 0.06) return { gap: sizes.gap, note: `Phone ≈ ${ftIn(sizes.gap)} from the ball (from the cut sizes on the fit card). `, indep: true, learn: true };
   const all = fit && gapFromFit(k[0], k[1], holes, fit);
   if (all && all.rms < 0.4) return { gap: all.gap, note: `Phone ≈ ${ftIn(all.gap)} from the ball (from the fit card’s spans). `, learn: true };
-  return { gap: 36, note: fit && (isFinite(fit.ccM) || isFinite(fit.size?.th)) ? 'The holes don’t match the fit card — check the hole dots, or set Phone to ball. Using 3 ft. ' : 'No fit card or camera info — set Phone to ball. Using 3 ft. ' };
+  // no guess: a wrong distance moves "over" by up to 1/2", so ask
+  return { gap: NaN, ask: true, note: (fit && (isFinite(fit.ccM) || isFinite(fit.size?.th)) ? 'The holes don’t match the fit card — check the hole dots. ' : 'The app can’t tell how far the phone was (no fit card, camera info or calibration). ')
+    + 'How far was the phone from the ball? Pick it in “Phone to ball” above. ' };
 }
 /* Spans (center to center) and cut sizes measured off the photo, next to the fit card's; ⚠ = more than 1/16" apart. */
 function ringSpanText(k, gap) {
@@ -4255,6 +4267,7 @@ function ringDraw(dot) {
     g.note += 'Learned this phone’s lens from the fit card. ';
   }
   if (ring.length < 5) return msg(g.note + `Slide a finger along the oil ring, or tap points on it (${ring.length} of at least 5). Cover as much of the ring as you can see.`);
+  if (g.ask) { $('papGap').focus(); return msg(g.note); }
   const f = ringFit(c, e, k.slice(2, 5), ring, $('hand').value, g.gap);
   if (f.err) return msg(f.err);
   const ou = { over: f.over, up: f.up };
@@ -4311,7 +4324,9 @@ $('papCamStop').addEventListener('click', camStop);
 $('papShoot').addEventListener('click', () => {
   const v = $('papLive'); if (!v.videoWidth) return;
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-  const calib = parseIn($('papCalib').value); $('papCalib').value = '';
+  const calib = parseIn($('papCalib').value);
+  if (!(calib > 0) && !localStorage.getItem('xing.lensK')) { $('papLensNote').textContent = 'First photo on this phone: measure the phone-to-ball distance with a tape and type it in the box above, then take the photo.'; $('papCalib').focus(); return; }
+  $('papCalib').value = '';
   camStop(); pap.img = c; papClear(); pap.data = null; pap.live = true; pap.calib = calib > 0 ? calib : null;
   const k = parseFloat(localStorage.getItem('xing.lensK')); pap.lensK = k || null; pap.lensSrc = 'this phone’s lens';
   papDraw();
@@ -4371,7 +4386,9 @@ function ringBall(p) { // first tap in oil ring mode: find the outline, or colle
 }
 function ringSnap(i) { // a hole dot moves to the center of the hole's cut (insert / thumb sleeve edge), keeping the cut's radius
   const k = pap.clicks, br = Math.hypot(k[1].x - k[0].x, k[1].y - k[0].y), p = k[i];
-  const h = findCircle(pap.data, p, br * 0.3, 'cut');
+  const gap = ringGapKnown(k[0], k[1]), card = gripFit()?.size?.[['th', 'mf', 'rf'][i - 2]];
+  const perPx = isFinite(gap) && card >= 0.5 && card <= 1.75 ? holeMeasure(k[0], k[1], [{ x: p.x, y: p.y, r: 1 }], gap).size[0] : NaN; // inches across per px of radius; odd card sizes skipped
+  const h = findCircle(pap.data, p, br * 0.3, 'cut', card / perPx);
   if (h && h.r > br * 0.02 && h.r < br * 0.35 && Math.hypot(h.x - p.x, h.y - p.y) < h.r) k[i] = { x: h.x, y: h.y, r: h.r };
 }
 pc.addEventListener('pointerdown', e => {
