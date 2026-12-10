@@ -25,8 +25,8 @@
      the way a drill sheet or a spec card is lettered. */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-shop: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", var(--font-ui);
-  --fs-meta: 12px;   /* field labels, hints, legends, chips */
-  --fs-body: 14px;   /* reading text, inputs, data lists */
+  --fs-meta: 13px;   /* field labels, hints, legends, chips */
+  --fs-body: 15px;   /* reading text, inputs, data lists */
   --fs-title: 17px;  /* card titles */
   --fs-mark: 22px;   /* second-tier figures: pin and PSA position */
   --fs-figure: 40px; /* the layout itself */
@@ -74,6 +74,7 @@ body:not(.is-shop) .shopsub, body.is-shop .shop-head { display: none; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; font: inherit; cursor: pointer; }
 .seg button.on { background: var(--ink); color: var(--panel); }
+header .seg button { padding-inline: 10px; } /* Simple / Advanced + its Pro badge fit the 210px sidebar */
 .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px 12px; border-radius: 8px; font: inherit; cursor: pointer; }
 .btn:hover { border-color: var(--ink-2); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -240,21 +241,21 @@ h2 > .help-q { margin-left: auto; }
 .bs-list[hidden] { display: none; }
 .bs-opt { display: flex; flex-direction: column; gap: 1px; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
 .bs-opt b { font-weight: 600; color: var(--ink); font-size: 14px; }
-.bs-opt small { color: var(--ink-2); font-size: 12px; }
+.bs-opt small { color: var(--ink-2); font-size: var(--fs-meta); }
 .bs-opt.on, .bs-opt:hover { background: var(--chip); }
-.bs-more, .bs-none { padding: 7px 8px; font-size: 12px; color: var(--ink-2); }
+.bs-more, .bs-none { padding: 7px 8px; font-size: var(--fs-meta); color: var(--ink-2); }
 /* Shop: customer list dialog (dialog.xd base styles come from js/cloud.js) */
 dialog.cust { width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 48px); }
 .cust .body { padding: 18px 20px; display: grid; gap: 12px; }
 .cust .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cust .head h2 { margin: 0; font-size: 18px; flex: 1; }
-.cust .count { font-size: 12px; color: var(--ink-2); font-weight: 400; }
+.cust .count { font-size: var(--fs-meta); color: var(--ink-2); font-weight: 400; }
 .cust-list { display: grid; gap: 2px; max-height: min(52vh, 460px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px; }
 .cust-row { display: flex; gap: 10px; align-items: center; padding: 9px 8px; border-radius: 8px; border-bottom: 1px solid var(--line); }
 .cust-row:hover { background: var(--panel-2); }
 .cust-row .who { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .cust-row .who b { font-weight: 600; overflow-wrap: anywhere; }
-.cust-row .who span, .cust-row .who small { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.cust-row .who span, .cust-row .who small { font-size: var(--fs-meta); color: var(--ink-2); overflow-wrap: anywhere; }
 .cust-row .who small.none { font-style: italic; }
 .cust-row .acts { display: flex; gap: 6px; flex: none; }
 .cust-empty { padding: 18px 8px; color: var(--ink-2); font-size: 13px; text-align: center; }
@@ -269,7 +270,7 @@ dialog.cust { width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 48p
 .cust.balladm { width: min(680px, calc(100% - 32px)); }
 .balladm .wts { grid-column: 1 / -1; border-collapse: collapse; width: 100%; font-size: 13px; }
 .balladm .wts th, .balladm .wts td { padding: 3px 4px; text-align: left; }
-.balladm .wts th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
+.balladm .wts th { font-weight: 600; color: var(--ink-2); font-size: var(--fs-meta); }
 .balladm .wts input { width: 100%; min-width: 0; }
 .balladm .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .balladm .tabs .on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
@@ -336,7 +337,7 @@ dialog.cust { width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 48p
 .pc-rec img, .pc-rec .ph { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; background: var(--panel-2); border: 1px solid var(--line); }
 .pc-rec .who { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .pc-rec .who b { font-weight: 600; overflow-wrap: anywhere; }
-.pc-rec .who small { color: var(--ink-2); font-size: 12px; }
+.pc-rec .who small { color: var(--ink-2); font-size: var(--fs-meta); }
 .pc-rec .who .pc-mono { overflow-wrap: anywhere; }
 .pc-rec .acts { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 .pc-rec .sws { display: flex; gap: 3px; }
@@ -346,7 +347,7 @@ dialog.cust { width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 48p
 .pc-tints { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 2px; }
 .pc-tints li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .pc-tints li > span { flex: 1 1 140px; min-width: 0; display: grid; }
-.pc-tints li small { color: var(--ink-2); font-size: 12px; }
+.pc-tints li small { color: var(--ink-2); font-size: var(--fs-meta); }
 dialog.xd.pc-cal { width: min(560px, calc(100% - 32px)); max-height: calc(100vh - 32px); }
 .pc-cal ol { margin: 0; padding-left: 18px; font-size: 13px; }
 @media (max-width: 520px) { .pc-rec { flex-wrap: wrap; } .pc-rec .acts { width: 100%; } .pc-recipe { font-size: 20px; } }
@@ -365,6 +366,8 @@ label.btn:has(input:focus-visible) { outline: 2px solid var(--accent); outline-o
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .mv { display: block; margin-top: 4px; }
 .hint { font-size: var(--fs-meta); line-height: 1.5; color: var(--ink-2); margin: 6px 0 0; max-width: 68ch; text-wrap: pretty; }
+/* a paragraph people read to act on (the speed check, Play it): body size, in ink */
+.hint.read { font-size: var(--fs-body); color: var(--ink); max-width: 72ch; }
 .sys { display: flex; gap: 12px; margin-bottom: 8px; }
 .sys label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
 .sys input { width: auto; }
@@ -474,7 +477,7 @@ body[data-mode="advanced"] .simple-only { display: none !important; }
 .fc { display: grid; grid-template-columns: auto auto auto; grid-template-areas: "mf br rf" "smf th srf"; gap: 6px 10px; justify-content: center; align-items: center; justify-items: center; width: max-content; margin: 0 auto; }
 .fc.lh { grid-template-areas: "rf br mf" "srf th smf"; }
 .fc-hole { display: grid; grid-template-columns: 54px 64px 54px; gap: 4px; align-items: center; justify-items: center; }
-.fc-hole .nm { grid-area: 1 / 1 / 2 / 4; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.fc-hole .nm { grid-area: 1 / 1 / 2 / 4; font-size: var(--fs-meta); font-weight: 600; color: var(--ink-2); }
 .fc-hole .top { grid-area: 2 / 2; } .fc-hole .ll { grid-area: 3 / 1; } .fc-hole .fc-ring { grid-area: 3 / 2; } .fc-hole .lr { grid-area: 3 / 3; } .fc-hole .bot { grid-area: 4 / 2; }
 .fc-ring { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--accent); display: grid; place-items: center; align-content: center; gap: 0; }
 .fc-ring span { font-size: var(--fs-meta); color: var(--ink-2); line-height: 1.1; }
@@ -483,14 +486,14 @@ body[data-mode="advanced"] .simple-only { display: none !important; }
 .fc-box > span { font-size: var(--fs-meta); color: var(--ink-2); white-space: nowrap; }
 .fc-box input { width: 54px; text-align: center; padding: 4px 2px; font-size: var(--fs-body); }
 .fc-a-mf { grid-area: mf; } .fc-a-rf { grid-area: rf; } .fc-a-th { grid-area: th; } .fc-a-br { grid-area: br; } .fc-a-smf { grid-area: smf; } .fc-a-srf { grid-area: srf; }
-.fc-hand { font-size: 12px; color: var(--ink-2); }
+.fc-hand { font-size: var(--fs-meta); color: var(--ink-2); }
 .fc-off { opacity: .4; }
 .fc-span select { width: 96px; padding: 3px 2px; font-size: var(--fs-meta); }
 .fc-pick { display: grid; gap: 3px; min-width: 0; }
 .fc-pick select, .fc-pick input { width: 100%; min-width: 0; }
 .fit td:has(.fc-pick) { width: 33%; }
 .fc-oval { display: flex; gap: 8px 12px; flex-wrap: wrap; justify-content: flex-end; margin: 4px 0 10px; }
-.fc-oval label { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-2); }
+.fc-oval label { display: flex; gap: 6px; align-items: center; font-size: var(--fs-meta); color: var(--ink-2); }
 .fc-oval input { width: 70px; }
 table.ars { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 table.ars th { text-align: left; color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--line); padding: 5px 6px; white-space: nowrap; }
@@ -502,7 +505,7 @@ table.ars td.care { min-width: 150px; }
 .next-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .next-list li .grow { flex: 1; min-width: 180px; }
 table.ars td.care input { width: 4.2em; }
-table.ars td.care label { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-2); margin-bottom: 3px; }
+table.ars td.care label { display: flex; gap: 4px; align-items: center; font-size: var(--fs-meta); color: var(--ink-2); margin-bottom: 3px; }
 .care-due { color: var(--bad, #c0392b); font-weight: 700; }
 .shotwrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
 /* lane line view: tall lane beside the sliders; sideways and full width on a phone and in the game wizard */
@@ -628,7 +631,7 @@ dialog.xd.wb { width: 100%; height: 100vh; height: 100dvh; max-width: none; max-
 .wb-open:hover { text-decoration: underline; }
 .wb-total { font: 700 15px/1 var(--font-shop); font-variant-numeric: tabular-nums; }
 .wb-ball { color: var(--ink); }
-.wb-svc, .wb-due { color: var(--ink-2); font-size: 12px; }
+.wb-svc, .wb-due { color: var(--ink-2); font-size: var(--fs-meta); }
 .wb-due.late { color: var(--late); }
 .wb-move { display: none; justify-content: space-between; gap: 6px; margin-top: 4px; }
 .wb-card:hover .wb-move, .wb-card:focus-within .wb-move { display: flex; }
@@ -644,26 +647,26 @@ dialog.xd.wb { width: 100%; height: 100vh; height: 100dvh; max-width: none; max-
 .wb-callabel { font: 700 18px/1.2 var(--font-ui); }
 .wb-cal { display: grid; gap: 4px; min-width: 640px; }
 .wb-dow, .wb-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.wb-dow span { font-size: 12px; color: var(--ink-2); padding: 0 6px; }
+.wb-dow span { font-size: var(--fs-meta); color: var(--ink-2); padding: 0 6px; }
 .wb-day { min-height: 96px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px; display: grid; gap: 4px; align-content: start; }
 .wb-cal.week .wb-day { min-height: 55vh; }
 .wb-cal.week .wb-dow { display: none; }
 .wb-cal.week .wb-chip { white-space: normal; }
 .wb-day.out { opacity: .5; }
 .wb-day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.wb-dnum { font-size: 12px; font-weight: 600; color: var(--ink-2); }
-.wb-chip { display: block; width: 100%; text-align: left; font: inherit; font-size: 12px; line-height: 1.3; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+.wb-dnum { font-size: var(--fs-meta); font-weight: 600; color: var(--ink-2); }
+.wb-chip { display: block; width: 100%; text-align: left; font: inherit; font-size: var(--fs-meta); line-height: 1.3; padding: 4px 6px; border-radius: 6px; cursor: pointer;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-chip.s-in_progress { border-left-color: var(--a); }
 .wb-chip.s-ready { border-left-color: var(--good); }
 .wb-chip.s-picked_up { opacity: .6; }
 .wb-chip.late { border-color: var(--late); border-left-color: var(--late); color: var(--late); }
-.wb-more { font-size: 12px; }
+.wb-more { font-size: var(--fs-meta); }
 /* job form, price list, summary */
 dialog.xd.wbf { width: min(600px, calc(100% - 24px)); max-height: calc(100vh - 24px); }
 .wbf h2, .wbp h2, .wbr h2 { margin: 0; font-size: 18px; }
 .wbf-svc { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; }
-.wbf-svc legend { font-size: 12px; color: var(--ink-2); padding: 0 4px; }
+.wbf-svc legend { font-size: var(--fs-meta); color: var(--ink-2); padding: 0 4px; }
 .wbf-svc .row .spacer { flex: 1; }
 .wbf-row, .wbp-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 36px; }
 .wbf-row + .wbf-row { border-top: 1px solid var(--line); }
@@ -672,7 +675,7 @@ dialog.xd.wbf { width: min(600px, calc(100% - 24px)); max-height: calc(100vh - 2
 .wbf-row .tog input[type=checkbox] { width: 18px; height: 18px; }
 .wbf-row .wbf-name { flex: 1; }
 .xd .wbf-price { display: inline-flex; flex-direction: row; align-items: center; gap: 3px; font-size: 14px; }
-.wbf-cols { min-height: 0; font-size: 12px; color: var(--ink-2); }
+.wbf-cols { min-height: 0; font-size: var(--fs-meta); color: var(--ink-2); }
 .wbf-cols span:first-child { flex: 1; }
 .wbf-cols span:nth-child(2) { width: 56px; text-align: center; }
 .wbf-cols span:nth-child(3) { width: 96px; text-align: right; }
@@ -684,7 +687,7 @@ dialog.xd.wbf { width: min(600px, calc(100% - 24px)); max-height: calc(100vh - 2
 .wbp-cols span:first-child { flex: 1; } .wbp-cols span:nth-child(2) { width: 96px; text-align: right; } .wbp-cols span:nth-child(3), .wbp-cols span:nth-child(4) { width: 72px; text-align: right; } .wbp-cols span:nth-child(5) { width: 38px; }
 dialog.xd.wbp { width: min(640px, calc(100% - 24px)); }
 .wbp-bench { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 10px; margin: 0; display: grid; gap: 8px; }
-.wbp-bench legend { font-size: 12px; color: var(--ink-2); padding: 0 4px; }
+.wbp-bench legend { font-size: var(--fs-meta); color: var(--ink-2); padding: 0 4px; }
 .xd .wbp-bench label.tog { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
 .xd #wbpHours { width: 72px; }
 .wbp-days { display: flex; flex-wrap: wrap; gap: 6px 14px; }
@@ -699,7 +702,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
 .wbw h3 span, .wbw-print h3 span { font: 400 var(--fs-meta)/1 var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
 .wbw-t { width: 100%; border-collapse: collapse; font-size: 13px; }
 .wbw-t th, .wbw-t td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.wbw-t th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+.wbw-t th { color: var(--ink-2); font-weight: 600; font-size: var(--fs-meta); }
 .wbw-t .n { text-align: right; font-variant-numeric: tabular-nums; }
 .wbw-t tr.tot td { font-weight: 700; }
 .wbw-new { margin: 0; padding-left: 18px; }
@@ -3729,7 +3732,7 @@ function renderRead(state, rec, res) {
     <div class="chips"><span class="chip">${c.cls}</span><span class="chip">${c.spdTier} · ${c.mph.toFixed(1)} mph</span><span class="chip">${c.revTier} · ${c.rpm} rpm</span>
       <span class="chip">Tilt ${t.v}°${t.src ? ` (from ${t.src})` : t.est ? ' (rough est. from PAP)' : ''}</span><span class="chip">Rotation ${r.v}°${r.est ? ' (rough est.)' : ''}</span><span class="chip adv">Ratio ${c.ratio.toFixed(2)}</span></div>
     <p>${clsMeaning(c)}</p>
-    <p class="hint">${bookCheck(state.b)}${state.b.revSrc === 'tracking' ? ` The simulation uses ${state.b.revsTrue} rpm (2/3 of the ${state.b.revs} entered — tracking/TV numbers run ~50% high).` : ''}</p>
+    <p class="hint read">${bookCheck(state.b)}${state.b.revSrc === 'tracking' ? ` The simulation uses ${state.b.revsTrue} rpm (2/3 of the ${state.b.revs} entered — tracking/TV numbers run ~50% high).` : ''}</p>
     <p class="target">Target motion: ${targetText(rec.s)}</p>
     <details class="adv"><summary>Why this recommendation</summary><ul class="why">${rec.why.map(w => `<li>${w}</li>`).join('')}</ul></details>
     ${warns.length ? `<ul class="warns">${warns.map(w => `<li>${w}</li>`).join('')}</ul>` : ''}`;
@@ -3825,7 +3828,7 @@ function renderStats(state, res) {
       <dt>Strike chance</dt><dd class="n-hit">${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
       ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span></dd>` : ''}
     </dl>
-    <p class="hint" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
+    <p class="hint read" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
     ${isFinite(s.entry) && s.entry < 4 ? `Entry is flat: more surface or an earlier layout adds angle, or move ${state.b.hand === 'L' ? 'right' : 'left'} with feet and eyes and open the angle.` : ''}
     As the lanes break down, move ${state.b.hand === 'L' ? 'right' : 'left'} with your feet and eyes together to find more oil.</p></div>`;
   };
