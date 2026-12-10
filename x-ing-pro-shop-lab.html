@@ -1176,7 +1176,8 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
     <div class="pc-box" style="margin:0"><canvas class="pc-loupe" id="papLoupe" width="112" height="112" hidden></canvas>
     <canvas id="papCanvas"role="img" aria-label="Release photo: click the ball center, its edge, then the PAP tape" aria-describedby="papMsg" style="max-width:100%;margin-top:8px;border-radius:8px;cursor:crosshair;display:block;touch-action:none"></canvas></div>
     <p id="papMsg" class="target" style="margin:8px 0">Load a photo or video to start. It stays on this device.</p>
-    <div class="row"><button class="btn primary" id="papApply" type="button" disabled>Use these numbers</button><button class="btn sm" id="papRing2" type="button" hidden>Trace the last ring (flare)</button></div>
+    <div class="row"><button class="btn primary" id="papApply" type="button" disabled>Use these numbers</button><button class="btn sm" id="papRing2" type="button" hidden>Trace the last ring (flare)</button>
+      <label class="row" id="papFlareWrap" style="gap:6px;margin:0" hidden title="Lay a flexible tape across the oil rings where they spread widest (usually the side of the ball away from the grip) and measure from the first ring to the last. Typed here, it is saved instead of the traced flare."><span class="hint" style="margin:0">Flare from a tape (in)</span><input id="papFlareIn" inputmode="decimal" placeholder="e.g. 2 1/2" style="width:6em"></label></div>
   </div>
 </dialog>
 <dialog id="printChk" class="xd pchk" aria-labelledby="printChkTitle">
@@ -1391,7 +1392,9 @@ function findCircle(img, seed, maxR, pick = 'strongest', wantR = NaN) {
   if (ok) return c1 && ok(c1) ? c1 : null;
   return c1 && (pass(c1, Math.min(maxR, c1.r * 1.6)) || c1);
 }
-function ringFit(c, e, holes, ring, hand, gapIn = Infinity) {
+/* same = { n, c } of a ring already fitted from the same taps: fit this ring with that ring's size (plane offset c), so a
+   short arc is enough — the last flare ring runs off the half of the ball one photo shows */
+function ringFit(c, e, holes, ring, hand, gapIn = Infinity, same = null) {
   const r = Math.hypot(e.x - c.x, e.y - c.y), toS = tapToBall(c, e, gapIn);
   const [t, m, f] = holes.map(toS), Q = ring.map(toS);
   if (!r || [t, m, f, ...Q].some(p => !p)) return { err: 'A tap is outside the ball outline — move it or undo it.' };
@@ -1402,6 +1405,12 @@ function ringFit(c, e, holes, ring, hand, gapIn = Infinity) {
     const tr = C[0][0] + C[1][1] + C[2][2];
     let n = V.norm(V.cross(V.sub(P[P.length >> 1], P[0]), V.sub(P.at(-1), P[0])));
     if (!isFinite(n[0])) n = [0, 0, 1];
+    if (same) { // least squares Σ(n·p − c)² with c fixed: projected gradient from the other ring's pole
+      const A = [0, 1, 2].map(i => [0, 1, 2].map(j => P.reduce((s, p) => s + p[i] * p[j], 0))), sP = P.reduce(V.add), st = 0.5 / (A[0][0] + A[1][1] + A[2][2]);
+      n = same.n;
+      for (let k = 0; k < 2000; k++) n = V.norm(V.sub(n, V.sc(V.sub(A.map(r => V.dot(r, n)), V.sc(sP, same.c)), st)));
+      return { n, c: same.c, g: vToLL([V.dot(n, x), V.dot(n, y), V.dot(n, z)]) };
+    }
     for (let k = 0; k < 500; k++) n = V.norm([0, 1, 2].map(i => tr * n[i] - V.dot(C[i], n))); // power iteration on tr·I − C = the ring plane's normal
     if (V.dot(n, x) < 0) n = V.sc(n, -1);
     const g = vToLL([V.dot(n, x), V.dot(n, y), V.dot(n, z)]);
@@ -1424,7 +1433,7 @@ function ringFit(c, e, holes, ring, hand, gapIn = Infinity) {
   const over = all.g.lon * R, up = all.g.lat * R, ringA = Math.PI / 2 + tilt;
   const trackGap = ringA * R - gcDist(ll(over, up), { lat: 0, lon: 0 });
   const holeDist = [t, m, f].map(h => (Math.acos(clamp(V.dot(all.n, h), -1, 1)) - ringA) * R);
-  return { over, up, tilt: tilt * R2D, diam: 2 * R * (Math.PI / 2 - tilt), pm, cover: 360 - gap, trackGap, holeDist };
+  return { over, up, tilt: tilt * R2D, diam: 2 * R * (Math.PI / 2 - tilt), pm, cover: 360 - gap, trackGap, holeDist, n: all.n, c: all.c };
 }
 function circleAround(axis, rho, n = 96) {
   const ref = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
@@ -4314,14 +4323,16 @@ function ringDraw(dot) {
   // flare: the last ring's axis against the first's (how far the spin axis migrated, as the simulation reports it)
   let flareTxt = '', flareIn = NaN;
   if (pap.ring2At) {
-    const f2 = ring2.length >= 5 ? ringFit(c, e, k.slice(2, 5), ring2, $('hand').value, g.gap) : null;
+    // its ends run off the photo, so a short arc is fitted with the first ring's size (tilt barely changes down the lane)
+    let f2 = ring2.length >= 5 ? ringFit(c, e, k.slice(2, 5), ring2, $('hand').value, g.gap) : null, sized = false;
+    if (f2 && !f2.err && f2.cover < 110) { f2 = ringFit(c, e, k.slice(2, 5), ring2, $('hand').value, g.gap, f); sized = true; }
     if (!f2) flareTxt = ` · Now slide along the last, widest oil ring (blue dots; ${ring2.length} of at least 5).`;
     else if (f2.err) flareTxt = ' · Last ring: ' + f2.err;
-    else if (f2.cover < 110) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, edge to edge.`;
+    else if (f2.cover < 40) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, or type the flare from a tape below.`;
     else {
       const meas = gcDist(ll(f.over, f.up), ll(f2.over, f2.up)), sim = last?.res?.A?.stats?.flareSim;
       flareIn = meas;
-      flareTxt = ` · Flare: ${fmtIn(meas)} measured (± ${fmtIn(Math.hypot(f.pm, f2.pm))})` + (isFinite(sim) ? `, ${fmtIn(sim)} simulated for ${escH(last.state.ball.name || 'ball A')}` : '')
+      flareTxt = ` · Flare: ${fmtIn(meas)} measured (± ${fmtIn(Math.hypot(f.pm, f2.pm))}${sized ? ', last ring taken as the first ring’s size' : ''})` + (isFinite(sim) ? `, ${fmtIn(sim)} simulated for ${escH(last.state.ball.name || 'ball A')}` : '')
         + ` · from the last ring, hole edges: ${clearOf(f2)}`;
     }
   }
@@ -4338,7 +4349,7 @@ function papOpen(mode) {
   const ring = mode === 'ring';
   $('papTitle').textContent = ring ? 'PAP from an oil ring photo' : 'Tilt & rotation from a release photo';
   $('papRingHow').hidden = !ring; $('papRelHow').hidden = ring; $('papGapWrap').style.display = ring ? '' : 'none'; $('papEdgeHand').hidden = !ring;
-  $('papCamBtn').hidden = !ring || !navigator.mediaDevices?.getUserMedia; $('papRing2').hidden = true;
+  $('papCamBtn').hidden = !ring || !navigator.mediaDevices?.getUserMedia; $('papRing2').hidden = true; $('papFlareWrap').hidden = !ring; $('papFlareIn').value = '';
   { // ball in the photo: picking one loads it as ball A, so the flare is compared with that ball and saved on it
     const ars = (getAll()[curBowler()]?.arsenal || []).slice().reverse();
     $('papBall').innerHTML = '<option value="">The ball set up now (A)</option>' + ars.map(r => `<option value="${escH(r.id)}">${escH(r.ball.name)} · ${escH(r.date)}</option>`).join('');
@@ -4487,7 +4498,8 @@ $('papApply').addEventListener('click', () => {
     $('ringDiam').value = fmtIn(diam).replace('"', '');
     papPhoto = { over: parseIn($('papOver').value), up: (up < 0 ? -1 : 1) * parseIn($('papUp').value), pm };
     const n = curBowler(), all = getAll(), rb = (all[n]?.arsenal || []).find(x => x.id === $('papBall').value);
-    if (isFinite(pap.res.flare) && rb && !all[n].sample && canEditBowler(n) && !ballLocked(all[n], rb.id)) { BL.addFlare(rb, pap.res.flare, SW.isoDay()); setAll(all); } // before saveBowler reads the list
+    const taped = parseIn($('papFlareIn').value), flare = taped > 0 && taped < 10 ? taped : pap.res.flare; // the tape outranks the trace
+    if (isFinite(flare) && rb && !all[n].sample && canEditBowler(n) && !ballLocked(all[n], rb.id)) { BL.addFlare(rb, flare, SW.isoDay()); setAll(all); } // before saveBowler reads the list
     $('papDlg').close(); applyRec();
     if (curBowler()) saveBowler(curBowler()); else papHistoryUI(); // saving records the history entry
     return;
