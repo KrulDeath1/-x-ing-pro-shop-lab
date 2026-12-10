@@ -4270,10 +4270,11 @@ function ringDraw(dot) {
   if (g.ask) { $('papGap').focus(); return msg(g.note); }
   const f = ringFit(c, e, k.slice(2, 5), ring, $('hand').value, g.gap);
   if (f.err) return msg(f.err);
+  // under ~110° of ring, "over" swings by 1/4–1/2" (real photos, 2026-12-09); seen straight over the grip ~120–145° shows
+  if (f.cover < 110) return msg(g.note + `Your ring dots cover ${Math.round(f.cover)}° of the ring — trace more of it before the PAP is shown: from where it goes over the ball’s edge on one end to where it goes over on the other (use the zoom near the edges). If the ring runs out of view, turn the ball a little so more of it faces the phone, keeping all three holes in the photo.`);
   const ou = { over: f.over, up: f.up };
   pap.res = { ...ou, pm: f.pm, diam: f.diam };
   msg(g.note + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
-    + (f.cover < 90 ? ` — the ring points cover only ${Math.round(f.cover)}° of the ring; spread them out for a steadier PAP.` : '')
     + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole dots.' : '')
     + (g.indep ? ringSpanText(k, g.gap) : ''));
   $('papApply').disabled = false;
