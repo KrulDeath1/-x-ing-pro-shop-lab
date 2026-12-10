@@ -309,7 +309,7 @@ The wordmark "X-ING Pro Shop Lab" is Barlow 700 22px. Card titles were tracked c
 
 ## App layout
 
-- **Wide (over 1120px):** a 210px sidebar on the left (wordmark, Recommend layout, Print drill sheet, account, the views, then Simple/Advanced and Compare at the bottom). The view sits right of it: the Bowler and Ball inputs in a sticky left column, the view's cards beside them.
+- **Wide (over 1120px):** a 210px sidebar on the left (wordmark, Recommend layout, Print drill sheet, account, the views, then Simple/Advanced and Compare at the bottom). On Drill and Lane the Bowler and Ball inputs fold into the one-line "Bowler & ball … Edit" summary and the view's cards take the full width (Edit opens the inputs as a sticky left column); Bowler file always shows the full form beside its cards. The Layout card puts the result first and folds its inputs under "Change layout".
 - **Tablet (601–1120px):** the sidebar becomes an 88px icon rail, each label small under its icon.
 - **Phone (600px and under):** a top bar (wordmark, Recommend, ⋯ menu) and the views as a bottom tab bar. The inputs fold into one "Bowler & ball" summary line at the top; Lane splits into Motion, Shots and Spares tabs.
 - **Views:** Drill (layout and why), Lane (ball motion, shots and games, spares), Bowler file (inputs, fit, arsenal), Shop (Shop accounts: work board, customers, plug colors, due for service, price list, weekly summary; one tool at a time, full width), Help.
@@ -352,4 +352,3 @@ The wordmark "X-ING Pro Shop Lab" is Barlow 700 22px. Card titles were tracked c
 
 ### Open, not decided (from the 2026-12-10 Hallmark audit)
 - Reading size: the app's 14px body and 12px grey labels are below the website's Ink Floor Rule. Raising them touches every view.
-- Desktop layout: the full Bowler form fills the left of Drill and Lane; the phone's one-line summary could replace it there.

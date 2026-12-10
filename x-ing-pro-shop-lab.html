@@ -161,23 +161,31 @@ body:not([data-view=shop]) #shopView { display: none; }
 #shopPages > dialog.xd.wb.page { height: calc(100dvh - 32px - var(--hdr, 0px)); }
 #shopPages > dialog.xd.page:not([open]) { display: none; }
 dialog.xd.page [data-a=close] { display: none; }
-/* narrow screens (one column): the inputs fold behind a summary line, and Lane splits into Motion / Shots / Spares */
+/* The inputs fold behind a summary line ("Bowler & ball … Edit"): on narrow screens in every view but Shop and Help,
+   on wide screens on Drill and Lane, so the answer gets the full width (Bowler file keeps the full form beside its cards).
+   Narrow screens also split Lane into Motion / Shots / Spares. */
 .insum, .lanetabs, .more { display: none; }
+.insum { align-items: center; gap: 10px; width: calc(100% - 32px); max-width: 1468px; margin: 12px auto 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--ink); font: 600 var(--fs-meta)/1.35 var(--font-ui); text-align: left; cursor: pointer; }
+.insum > span { flex: 1; min-width: 0; }
+.insum-cap { display: block; font: 700 11px/1.2 var(--font-ui); color: var(--ink-2); margin-bottom: 2px; }
+.insum > b { flex: none; color: var(--accent); font-size: 13px; }
+.insum > b::after { content: 'Edit ▾'; }
+body.in-open .insum > b::after { content: 'Close ▴'; }
+body.in-open .insum, .insum.need { border-color: var(--accent); }
+.insum.need .insum-who { color: var(--accent); }
+/* no bowler loaded: the border pulses three times when a view opens (not for signed-out visitors, not with reduced motion) */
+.insum.need.pulse { animation: insum-pulse 1s ease-in-out 3; }
+@keyframes insum-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .insum.need.pulse { animation: none; } }
+body:not([data-view=lane]) .insum-pat { display: none; }
+@media (min-width: 901px) {
+  body:is([data-view=drill], [data-view=lane]) .insum { display: flex; margin-top: 16px; }
+  body:is([data-view=drill], [data-view=lane]):not(.in-open):not(.allv) main { grid-template-columns: minmax(0, 1fr); }
+  body:is([data-view=drill], [data-view=lane]):not(.in-open):not(.allv) main > .form { display: none; }
+}
 @media (max-width: 900px) {
-  body:not([data-view=shop]):not([data-view=help]) .insum { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
-    background: var(--panel); color: var(--ink); font: 600 var(--fs-meta)/1.35 var(--font-ui); text-align: left; cursor: pointer; }
-  .insum > span { flex: 1; min-width: 0; }
-  .insum-cap { display: block; font: 700 11px/1.2 var(--font-ui); color: var(--ink-2); margin-bottom: 2px; }
-  .insum > b { flex: none; color: var(--accent); font-size: 13px; }
-  .insum > b::after { content: 'Edit ▾'; }
-  body.in-open .insum > b::after { content: 'Close ▴'; }
-  body.in-open .insum, .insum.need { border-color: var(--accent); }
-  .insum.need .insum-who { color: var(--accent); }
-  /* no bowler loaded: the border pulses three times when a view opens (not for signed-out visitors, not with reduced motion) */
-  .insum.need.pulse { animation: insum-pulse 1s ease-in-out 3; }
-  @keyframes insum-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } }
-  @media (prefers-reduced-motion: reduce) { .insum.need.pulse { animation: none; } }
-  body:not([data-view=lane]) .insum-pat { display: none; }
+  body:not([data-view=shop]):not([data-view=help]) .insum { display: flex; }
   body:not(.in-open):not(.allv) main > .form { display: none; }
   .lanetabs { display: inline-flex; align-self: flex-start; }
   .lanetabs button[aria-pressed=true] { background: var(--ink); color: var(--panel); }
@@ -385,8 +393,14 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .warns { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .warns li { background: var(--warn-bg); color: var(--warn-ink); padding: 6px 10px; border-radius: 8px; }
 .lay { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 16px; }
-.layCol { min-width: 0; }
-.layRead { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+/* Layout card: the title, then the result and its reasons, then the inputs folded under "Change layout" */
+.layCol { min-width: 0; display: flex; flex-direction: column; }
+.layCol > div:first-child { display: contents; }
+.layCol > .layRead { order: 1; }
+.layCol > div:first-child > :not(h2) { order: 2; } /* the inputs, and Layout B's "different ball" box */
+.layCol .lay-edit { order: 2; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+.lay-edit > summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.lay-edit[open] > summary { margin-bottom: 8px; }
 #layCols[style*="--cols: 2"] > #colB { border-left: 1px solid var(--line); padding-left: 16px; }
 @media (max-width: 760px) { #layCols { grid-template-columns: 1fr !important; } #layCols > #colB { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid var(--line); padding-top: 12px; } }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; }
@@ -2542,6 +2556,7 @@ document.querySelectorAll('[data-help]').forEach(el => el.insertAdjacentHTML(el.
 function layoutCardHTML(X) {
   return `
   <h2>Layout <span class="tag tag${X}">${X}</span>${helpQ('ball-and-layout')}</h2>
+  <details class="lay-edit"><summary>Change layout</summary>
   <div class="sys"><label><input type="radio" name="${X}_sys" value="dual" checked> Dual Angle</label><label><input type="radio" name="${X}_sys" value="vls"> VLS</label></div>
   <fieldset id="${X}_dual"><div class="grid3">
     <label class="f"><span>Drilling angle °</span><input id="${X}_da" type="number" step="5" value="50"></label>
@@ -2563,7 +2578,8 @@ function layoutCardHTML(X) {
   <div class="grid2" style="margin-top:8px">
     <label class="f"><span>Goal</span><select id="goal"><option value="bench">Benchmark</option><option value="hook">More hook</option><option value="length">More length / control</option></select></label>
     <div class="f"><span>&nbsp;</span><span class="hint">Nudges Recommended one step stronger (more hook) or weaker (more length). Saved with the bowler.</span></div>
-  </div>` : ''}`;
+  </div>` : ''}
+  </details>`;
 }
 $('cardA').innerHTML = layoutCardHTML('A');
 $('cardB').innerHTML = layoutCardHTML('B') + `

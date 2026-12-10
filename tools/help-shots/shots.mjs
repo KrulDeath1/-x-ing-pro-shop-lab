@@ -42,7 +42,7 @@ const game = (...fs) => steps(own, wizard, ...fs);
 const SHOTS = [
   // Getting around
   { name: 'getting-around-1', prep: go('drill'), mark: ['nav.views'] },
-  { name: 'getting-around-2', prep: go('drill'), mark: ['#inputs'] },
+  { name: 'getting-around-2', prep: go('drill'), mark: ['#inSum'], frame: '#inSum, #layCard h2' },
   { name: 'getting-around-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header .brand, header .hgroup' },
   { name: 'getting-around-4', prep: go('drill'), mark: ['#modeSeg'], frame: '#modeSeg, header label[data-plan=compare]' },
   { name: 'getting-around-5', size: 'phone', prep: steps(go('drill'), p => p.click('#moreBtn')), mark: ['#moreBtn'], frame: 'header' },
@@ -59,8 +59,8 @@ const SHOTS = [
   { name: 'pap-trace-3', prep: steps(go('bowler'), p => p.click('#btnPapRing')), mark: ['#papCamBtn'], frame: '#papDlg' },
   { name: 'pap-trace-7', prep: steps(go('bowler'), p => p.click('#btnPapRing')), mark: ['#papApply'], frame: '#papDlg' },
   // Add a ball and get a layout
-  { name: 'ball-and-layout-1', prep: go('drill'), mark: ['#ballSearch', '#ballWt'], frame: '#ballCard' },
-  { name: 'ball-and-layout-2', prep: go('drill'), mark: ['#grit'], frame: '#ballCard' },
+  { name: 'ball-and-layout-1', prep: go('bowler'), mark: ['#ballSearch', '#ballWt'], frame: '#ballCard' },
+  { name: 'ball-and-layout-2', prep: go('bowler'), mark: ['#grit'], frame: '#ballCard' },
   { name: 'ball-and-layout-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header .brand, header .hgroup' },
   { name: 'ball-and-layout-4', prep: go('drill'), mark: ['#layCard'] },
   { name: 'ball-and-layout-5', prep: go('drill'), mark: ['#viewGrip', '#viewPap'], frame: '#viewCard' },
@@ -99,7 +99,7 @@ const SHOTS = [
   { name: 'work-board-2', plan: 'shop', prep: go('shop/prices'), mark: ['dialog.wbp'], frame: 'dialog.wbp' },
   { name: 'work-board-3', plan: 'shop', prep: steps(go('shop/work'), p => p.click('dialog.wb [data-a=new]')), mark: ['dialog.wbf'], frame: 'dialog.wbf' },
   { name: 'work-board-6', plan: 'shop', prep: steps(go('shop/work'), p => p.click('#wbView [data-v=cal]')), mark: ['#wbView'], frame: 'dialog.wb .wb-head, .wb-calbar' },
-  { name: 'drill-sheets-1', plan: 'pro', prep: go('drill'), mark: ['#ballWt'], frame: '#ballCard' },
+  { name: 'drill-sheets-1', plan: 'pro', prep: go('bowler'), mark: ['#ballWt'], frame: '#ballCard' },
   { name: 'drill-sheets-2', plan: 'pro', prep: steps(go('drill'), p => p.click('#btnPrint')), mark: ['#printChkBody'], frame: '#printChk' },
   { name: 'plug-colors-1', plan: 'shop', prep: go('shop/plug'), mark: ['#pcBall'], frame: '#plugCard .pc-step:nth-of-type(1), #plugCard .pc-lead' },
   { name: 'plug-colors-2', plan: 'shop', prep: go('shop/plug'), mark: ['#pcPicker'], frame: '#plugCard .pc-step:nth-of-type(2)' },
