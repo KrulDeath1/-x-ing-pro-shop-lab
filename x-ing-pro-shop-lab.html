@@ -18,7 +18,7 @@
 :root {
   --bg: #f4f2ee; --panel: #ffffff; --panel-2: #f8f7f4; --ink: #1d1b19; --ink-2: #5f5a53; --line: #e2ded6;
   --accent: #b4441b; --accent-ink: #ffffff; --a: #2f6fdb; --b: #c2378f; --warn-bg: #fff4dc; --warn-ink: #7a4b00;
-  --good: #1f8a4c; --chip: #efe9df; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05);
+  --good: #1f8a4c; --chip: #efe9df; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05); --shadow-pop: 0 4px 12px rgba(0,0,0,.14);
   --stage: #20262e; --tag-ink: #ffffff;
   --num: #0e6b73; --line-num: #a8670a; /* important numbers: teal for results, lane-wood gold for the line */
   /* Type roles. One reading face (the platform UI font) and one condensed face for the shop's numbers and card titles,
@@ -35,13 +35,13 @@
   :root:not([data-theme="light"]) {
     --bg: #15171a; --panel: #1d2024; --panel-2: #23272c; --ink: #ece8e1; --ink-2: #a39e96; --line: #33373d;
     --accent: #e0703f; --accent-ink: #1a1a1a; --a: #6b9cf0; --b: #e070b6; --warn-bg: #3a2f17; --warn-ink: #f2c879;
-    --good: #5cc98a; --chip: #2b3036; --shadow: none; --stage: #101317; --tag-ink: #0f1216; --num: #4fc3c9; --line-num: #e6a948;
+    --good: #5cc98a; --chip: #2b3036; --shadow: none; --shadow-pop: 0 4px 12px rgba(0,0,0,.5); --stage: #101317; --tag-ink: #0f1216; --num: #4fc3c9; --line-num: #e6a948;
   }
 }
 :root[data-theme="dark"] {
   --bg: #15171a; --panel: #1d2024; --panel-2: #23272c; --ink: #ece8e1; --ink-2: #a39e96; --line: #33373d;
   --accent: #e0703f; --accent-ink: #1a1a1a; --a: #6b9cf0; --b: #e070b6; --warn-bg: #3a2f17; --warn-ink: #f2c879;
-  --good: #5cc98a; --chip: #2b3036; --shadow: none; --stage: #101317; --tag-ink: #0f1216; --num: #4fc3c9; --line-num: #e6a948;
+  --good: #5cc98a; --chip: #2b3036; --shadow: none; --shadow-pop: 0 4px 12px rgba(0,0,0,.5); --stage: #101317; --tag-ink: #0f1216; --num: #4fc3c9; --line-num: #e6a948;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -204,17 +204,20 @@ body:not(.allv) #arsCard > [data-at]:not(.on) { display: none; }
 .card h2 { font: 700 var(--fs-title)/1.15 var(--font-ui); color: var(--ink); margin: 0 0 12px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; text-wrap: balance; }
 /* the plain-text asides in a card title ("— inches, 1/64ths", the bowler's name) read as ordinary text */
 /* the tour: one card at the bottom; the part it talks about gets an outline */
-#tour { position: fixed; inset: auto 16px 16px auto; margin: 0; width: min(360px, calc(100% - 32px)); z-index: 40; padding: 14px 16px;
-  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-#tour h2 { font: 700 var(--fs-title)/1.2 var(--font-ui); margin: 0 0 6px; }
+#tour { position: fixed; inset: auto 16px 16px auto; margin: 0; width: min(360px, calc(100% - 32px)); z-index: 40; padding: 16px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop); }
+#tour h2 { font: 700 var(--fs-title)/1.2 var(--font-ui); margin: 0 0 8px; }
 #tour p { margin: 0 0 12px; }
 #tour .row { justify-content: flex-end; }
 #tour .tour-n { margin-right: auto; color: var(--ink-2); font-size: var(--fs-meta); }
 .tour-on { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+@media (min-width: 601px) { #tour.offer { inset: auto auto 16px 16px; } }
 @media (max-width: 600px) { #tour { inset: auto 12px calc(72px + env(safe-area-inset-bottom)) 12px; width: auto; } }
-.help-q { margin-left: auto; flex: none; align-self: center; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%;
+h2 > .help-q { margin-left: auto; }
+.help-q { position: relative; flex: none; align-self: center; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--ink-2); border-radius: 50%;
   font: 600 var(--fs-meta)/1 var(--font-ui); color: var(--ink-2); text-decoration: none; }
 .help-q:hover { color: var(--ink); background: var(--chip); }
+@media (pointer: coarse) { .help-q::before { content: ""; position: absolute; inset: -8px; } }
 .card h2 > span:not(.tag) { font-family: var(--font-ui); font-size: var(--fs-meta); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
 .tag { display: inline-block; font: 700 var(--fs-meta)/1.5 var(--font-ui); text-transform: none; letter-spacing: 0; padding: 0 7px; border-radius: 99px; color: var(--tag-ink); align-self: center; }
 .tagA { background: var(--a); } .tagB { background: var(--b); }
@@ -225,7 +228,7 @@ body:not(.allv) #arsCard > [data-at]:not(.on) { display: none; }
 .f.full { grid-column: 1 / -1; }
 .bs-wrap { position: relative; display: block; }
 .bs-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: min(320px, 50vh); overflow-y: auto; overscroll-behavior: contain;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px; }
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 4px; }
 .bs-list[hidden] { display: none; }
 .bs-opt { display: flex; flex-direction: column; gap: 1px; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
 .bs-opt b { font-weight: 600; color: var(--ink); font-size: 14px; }
@@ -774,7 +777,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         <label class="f"><span>Style</span><select id="style"><option value="1H">One-handed</option><option value="2H">Two-handed</option></select></label>
         <label class="f"><span>PAP over (in)</span><input id="papOver" value="5 1/4"></label>
         <div class="f"><span id="papUpLbl">PAP vertical (in)</span><div class="row" style="flex-wrap:nowrap"><input id="papUp" value="1/2" aria-labelledby="papUpLbl"><select id="papDir" style="width:auto;min-width:72px;flex:none" aria-label="PAP up or down"><option value="up">up</option><option value="down">down</option></select></div></div>
-        <div class="f full"><div class="row" data-help="pap-trace"><button class="btn sm" id="btnPapRing" type="button">Find PAP from an oil ring photo</button><span class="hint" style="margin:0" id="papNote"></span></div>
+        <div class="f full"><div class="row"><button class="btn sm" id="btnPapRing" type="button" data-help="pap-trace">Find PAP from an oil ring photo</button><span class="hint" style="margin:0" id="papNote"></span></div>
           <details id="papHist" hidden><summary>PAP history</summary><ol class="hm-list" id="papHistList"></ol></details></div>
         <label class="f"><span>Ball speed (mph)</span><input id="speed" type="number" step="0.1" value="16.5"></label>
         <label class="f"><span>Speed measured at</span><select id="speedSrc"><option value="release">Release (tracking)</option><option value="monitor">Lane monitor</option></select></label>
@@ -2535,7 +2538,7 @@ function impactVerdict(im) {
 /* ==================== UI: layout cards ==================== */
 /* "?" link to a section's Help article (only sections that have one: spec step 4) */
 function helpQ(id) { const t = articleById(id).title; return `<a class="help-q" href="#help/${id}" aria-label="Help: ${t}" title="Help: ${t}">?</a>`; }
-document.querySelectorAll('[data-help]').forEach(el => el.insertAdjacentHTML('beforeend', helpQ(el.dataset.help)));
+document.querySelectorAll('[data-help]').forEach(el => el.insertAdjacentHTML(el.tagName === 'H2' ? 'beforeend' : 'afterend', helpQ(el.dataset.help)));
 function layoutCardHTML(X) {
   return `
   <h2>Layout <span class="tag tag${X}">${X}</span>${helpQ('ball-and-layout')}</h2>
@@ -7456,12 +7459,16 @@ const TOUR = [
   { shop: true, sel: '.shop-head, .shopsub', t: 'Shop', p: 'Your work board, customers, plug colors and price list.' },
   { sel: '.helplink', t: 'Help', p: 'Everything is explained here, step by step.' },
 ];
-function tourShow(html, focus) { const d = $('tour'); d.innerHTML = html; if (!d.open) d.show(); d.querySelector(focus)?.focus(); }
+function tourShow(html, focus) {
+  const d = $('tour'); d.innerHTML = html; d.classList.toggle('offer', !focus);
+  if (!d.open) d.show();
+  if (focus) d.querySelector(focus)?.focus(); else document.activeElement?.blur(); // the offer leaves focus on the page
+}
 function tourEnd() { localStorage.setItem('xing.tour', 'done'); document.querySelector('.tour-on')?.classList.remove('tour-on'); $('tour').close(); }
 function tourStop(i) {
   const stops = TOUR.filter(s => !s.shop || cloud.isShop), s = stops[i];
   document.querySelector('.tour-on')?.classList.remove('tour-on');
-  if (s.go) showView(s.go);
+  if (s.go) showView(s.go); else scrollTo(0, 0);
   if (s.lt && $('laneTabs').checkVisibility()) laneTab(s.lt);
   const el = [...document.querySelectorAll(s.sel)].find(e => e.checkVisibility());
   el?.classList.add('tour-on'); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
