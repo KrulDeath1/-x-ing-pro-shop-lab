@@ -104,7 +104,7 @@ ${body}
   const write = (rel, html) => { fs.mkdirSync(path.join(out, rel), { recursive: true }); fs.writeFileSync(path.join(out, rel, 'index.html'), html); };
   write('help', page('Help: X-ING Pro Shop Lab', 'How to use each part of the X-ING drilling layout app, step by step.',
     `<h1>Help</h1><p class="t-lead">How to use each part of the app, step by step.</p>${list}`));
-  const img = (s, i) => s.img ? `<picture>${s.imgPhone ? `<source media="(max-width: 900px)" srcset="/app/${s.imgPhone}">` : ''}<img src="/app/${s.img}" alt="" loading="${i ? 'lazy' : 'eager'}"></picture>` : '';
+  const img = (s, i) => s.img ? `<picture>${s.imgPhone ? `<source media="(max-width: 900px)" srcset="/app/${s.imgPhone} 2x">` : ''}<img srcset="/app/${s.img} 2x" alt="" loading="${i ? 'lazy' : 'eager'}"></picture>` : '';
   for (const a of ARTICLES) write(path.join('help', a.id), page(`${strip(a.title)}: X-ING help`, strip(a.for),
     `<a class="help-back" href="/help/">All help</a>
 <h1>${a.title}</h1><p class="t-lead">${a.for}</p>${a.plan !== 'free' ? `<p class="muted help-plan">Needs the ${a.plan === 'shop' ? 'Shop' : 'Pro'} plan.</p>` : ''}
