@@ -1155,7 +1155,7 @@ dialog.xd.wbw { width: min(760px, calc(100vw - 24px)); }
     <div class="pc-box" style="margin:0"><canvas class="pc-loupe" id="papLoupe" width="112" height="112" hidden></canvas>
     <canvas id="papCanvas"role="img" aria-label="Release photo: click the ball center, its edge, then the PAP tape" aria-describedby="papMsg" style="max-width:100%;margin-top:8px;border-radius:8px;cursor:crosshair;display:block;touch-action:none"></canvas></div>
     <p id="papMsg" class="target" style="margin:8px 0">Load a photo or video to start. It stays on this device.</p>
-    <div class="row"><button class="btn primary" id="papApply" type="button" disabled>Use these numbers</button></div>
+    <div class="row"><button class="btn primary" id="papApply" type="button" disabled>Use these numbers</button><button class="btn sm" id="papRing2" type="button" hidden>Trace the last ring (flare)</button></div>
   </div>
 </dialog>
 <dialog id="printChk" class="xd pchk" aria-labelledby="printChkTitle">
@@ -4251,11 +4251,13 @@ function ringSpanText(k, gap) {
   return parts.length ? ` · Photo spans, center to center: ${parts.join(', ')}${cuts.length ? `; cuts: ${cuts.join(', ')}` : ''}.` : '';
 }
 function ringDraw(dot) {
-  const k = pap.clicks, [c, e] = k, ring = k.slice(5);
+  // pap.ring2At: where the last (widest) oil ring's dots start in pap.clicks; 0 = not tracing it
+  const k = pap.clicks, [c, e] = k, ring = pap.ring2At ? k.slice(5, pap.ring2At) : k.slice(5), ring2 = pap.ring2At ? k.slice(pap.ring2At) : [];
+  $('papRing2').hidden = true;
   if (c && e) { pg.strokeStyle = '#ffd23f'; pg.lineWidth = 2; pg.beginPath(); pg.arc(c.x, c.y, Math.hypot(e.x - c.x, e.y - c.y), 0, Math.PI * 2); pg.stroke(); }
   pap.edgePts.forEach(pt => dot(pt, '#ffd23f'));
   k.forEach((pt, i) => { if (i >= 2 && i < 5 && pt.r) { pg.strokeStyle = '#ff7a59'; pg.lineWidth = 1.5; pg.beginPath(); pg.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); pg.stroke(); } }); // the snapped cuts
-  k.forEach((pt, i) => dot(pt, i < 2 ? '#ffd23f' : i < 5 ? '#ff7a59' : '#3ddc84', i < 5 ? 5 : 3));
+  k.forEach((pt, i) => dot(pt, i < 2 ? '#ffd23f' : i < 5 ? '#ff7a59' : pap.ring2At && i >= pap.ring2At ? '#6fc3ff' : '#3ddc84', i < 5 ? 5 : 3));
   pap.res = null; $('papApply').disabled = true;
   const msg = t => { $('papMsg').textContent = t; };
   if (!k.length) return msg(pap.edgeMode ? `Tap 3 points on the ball’s edge (${pap.edgePts.length} of 3).` : pap.noBall ? 'Couldn’t find the ball’s edge here. Tap 3 points on its edge.' : 'Tap anywhere on the ball — the app finds its edge.');
@@ -4283,21 +4285,36 @@ function ringDraw(dot) {
   const sel = [...$('trackSel').options].filter(o => o.value !== '').reduce((a, o) => Math.abs(o.value - f.trackGap) < Math.abs(a.value - f.trackGap) ? o : a);
   const fit = gripFit() || {}, sizes = holeMeasure(c, e, k.slice(2, 5), g.gap).size;
   const clear = ['th', 'mf', 'rf'].map((hk, i) => { const s = fit.size?.[hk] >= 0.5 && fit.size[hk] <= 1.75 ? fit.size[hk] : sizes[i]; return Math.abs(f.holeDist[i]) - (isFinite(s) ? s / 2 : 0); });
-  const clearTxt = clear.map((v, i) => `${['thumb', 'middle', 'ring'][i]} ${v <= 0 ? 'on the track ⚠' : fmtIn(v)}`).join(', ');
+  const clearOf = fr => ['th', 'mf', 'rf'].map((hk, i) => { const s = fit.size?.[hk] >= 0.5 && fit.size[hk] <= 1.75 ? fit.size[hk] : sizes[i]; return Math.abs(fr.holeDist[i]) - (isFinite(s) ? s / 2 : 0); })
+    .map((v, i) => `${['thumb', 'middle', 'ring'][i]} ${v <= 0 ? 'on the track ⚠' : fmtIn(v)}`).join(', ');
+  const clearTxt = clearOf(f);
+  // flare: the last ring's axis against the first's (how far the spin axis migrated, as the simulation reports it)
+  let flareTxt = '';
+  if (pap.ring2At) {
+    const f2 = ring2.length >= 5 ? ringFit(c, e, k.slice(2, 5), ring2, $('hand').value, g.gap) : null;
+    if (!f2) flareTxt = ` · Now slide along the last, widest oil ring (blue dots; ${ring2.length} of at least 5).`;
+    else if (f2.err) flareTxt = ' · Last ring: ' + f2.err;
+    else if (f2.cover < 110) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, edge to edge.`;
+    else {
+      const meas = gcDist(ll(f.over, f.up), ll(f2.over, f2.up)), sim = last?.res?.A?.stats?.flareSim;
+      flareTxt = ` · Flare: ${fmtIn(meas)} measured (± ${fmtIn(Math.hypot(f.pm, f2.pm))})` + (isFinite(sim) ? `, ${fmtIn(sim)} simulated for ball A` : '')
+        + ` · from the last ring, hole edges: ${clearOf(f2)}`;
+    }
+  }
   pap.res = { ...ou, pm: f.pm, diam: f.diam };
   msg(g.note + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
     + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole dots.' : '')
     + ` · Track: ${sel.textContent.split(' — ')[0].toLowerCase()}, ${fmtIn(Math.abs(f.trackGap))} ${f.trackGap < 0 ? 'short of' : 'past'} the grip center · from the track, hole edges: ${clearTxt}`
-    + (g.indep ? ringSpanText(k, g.gap) : ''));
-  $('papApply').disabled = false;
+    + flareTxt + (g.indep ? ringSpanText(k, g.gap) : ''));
+  $('papApply').disabled = false; $('papRing2').hidden = !!pap.ring2At;
 }
-const papClear = () => { pap.clicks = []; pap.edgePts = []; pap.edgeMode = false; pap.noBall = false; pap.strokes = []; pap.res = null; };
+const papClear = () => { pap.clicks = []; pap.ring2At = 0; pap.edgePts = []; pap.edgeMode = false; pap.noBall = false; pap.strokes = []; pap.res = null; };
 function papOpen(mode) {
   pap.mode = mode; papClear();
   const ring = mode === 'ring';
   $('papTitle').textContent = ring ? 'PAP from an oil ring photo' : 'Tilt & rotation from a release photo';
   $('papRingHow').hidden = !ring; $('papRelHow').hidden = ring; $('papGapWrap').style.display = ring ? '' : 'none'; $('papEdgeHand').hidden = !ring;
-  $('papCamBtn').hidden = !ring || !navigator.mediaDevices?.getUserMedia;
+  $('papCamBtn').hidden = !ring || !navigator.mediaDevices?.getUserMedia; $('papRing2').hidden = true;
   $('papFile').accept = ring ? 'image/*' : 'image/*,video/*';
   $('papApply').textContent = ring ? 'Use this PAP' : 'Use these numbers';
   pc.setAttribute('aria-label', ring ? 'Oil ring photo: tap the ball, the three holes, then slide along the ring' : 'Release photo: click the ball center, its edge, then the PAP tape');
@@ -4349,10 +4366,12 @@ $('btnPapPhoto').addEventListener('click', () => papOpen('release'));
 $('btnPapRing').addEventListener('click', () => papOpen('ring'));
 $('papClose').addEventListener('click', () => $('papDlg').close());
 $('papReset').addEventListener('click', () => { papClear(); papDraw(); });
+$('papRing2').addEventListener('click', () => { pap.ring2At = pap.clicks.length; papDraw(); });
 $('papEdgeHand').addEventListener('click', () => { const keep = pap.clicks.slice(2); papClear(); pap.edgeMode = true; pap.keep = keep; papDraw(); });
 $('papUndo').addEventListener('click', () => {
   const k = pap.clicks;
   if (pap.edgeMode && pap.edgePts.length) pap.edgePts.pop();
+  else if (pap.ring2At && k.length === pap.ring2At) pap.ring2At = 0; // back to the first ring only
   else if (k.length > 5 && pap.strokes.length) k.length = pap.strokes.pop(); // a whole slide along the ring at once
   else if (k.length <= 2) { k.length = 0; pap.noBall = false; }
   else k.pop();
