@@ -203,6 +203,15 @@ body:not(.allv) #arsCard > [data-at]:not(.on) { display: none; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 14px; min-width: 0; }
 .card h2 { font: 700 var(--fs-title)/1.15 var(--font-ui); color: var(--ink); margin: 0 0 12px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; text-wrap: balance; }
 /* the plain-text asides in a card title ("— inches, 1/64ths", the bowler's name) read as ordinary text */
+/* the tour: one card at the bottom; the part it talks about gets an outline */
+#tour { position: fixed; inset: auto 16px 16px auto; margin: 0; width: min(360px, calc(100% - 32px)); z-index: 40; padding: 14px 16px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+#tour h2 { font: 700 var(--fs-title)/1.2 var(--font-ui); margin: 0 0 6px; }
+#tour p { margin: 0 0 12px; }
+#tour .row { justify-content: flex-end; }
+#tour .tour-n { margin-right: auto; color: var(--ink-2); font-size: var(--fs-meta); }
+.tour-on { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+@media (max-width: 600px) { #tour { inset: auto 12px calc(72px + env(safe-area-inset-bottom)) 12px; width: auto; } }
 .help-q { margin-left: auto; flex: none; align-self: center; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%;
   font: 600 var(--fs-meta)/1 var(--font-ui); color: var(--ink-2); text-decoration: none; }
 .help-q:hover { color: var(--ink); background: var(--chip); }
@@ -1159,6 +1168,8 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
   </section>
 </dialog>
 
+<!-- first visit: "Take the tour?", then the tour's stops (spec step 6); non-modal, so the page stays usable -->
+<dialog id="tour" aria-labelledby="tourTitle"></dialog>
 <dialog id="papDlg">
   <div class="dlg">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:16px" id="papTitle">Tilt &amp; rotation from a release photo</h2><button class="btn sm" id="papClose" type="button">Close</button></div>
@@ -7434,6 +7445,41 @@ function showHelp(k) {
   showView('help', a ? k : '');
   scrollTo(0, 0);
 }
+/* Tour: where things are, not how-to (spec step 6). Offered once per device; Shop accounts get a Shop stop.
+   sel lists the desktop and phone targets; the first one on screen gets the outline. */
+const TOUR = [
+  { go: 'bowler', sel: '#inSum, #bowlerCard', t: 'Start with your bowler file', p: 'Enter your speed, rev rate and hand here. Every layout and every shot uses them.' },
+  { go: 'drill', sel: '#cardA', t: 'Drill: your layout and why', p: 'The layout for this bowler and ball, with the reasons under it.' },
+  { go: 'lane', lt: 'motion', sel: '#motionCard', t: 'Lane: watch the ball go down', p: 'The ball on your oil pattern: where it skids, hooks and hits the pins.' },
+  { go: 'lane', lt: 'shots', sel: '#laneTabs [data-lt=shots], #shotCard', t: 'Shots & games', p: 'Log your shots and games. The lane learns from them.' },
+  { sel: '#moreBtn, #modeSeg', t: 'Simple or Advanced', p: 'Simple shows what most bowlers need. Advanced (Pro) shows every measurement. On a phone it is in the ⋯ menu.' },
+  { shop: true, sel: '.shop-head, .shopsub', t: 'Shop', p: 'Your work board, customers, plug colors and price list.' },
+  { sel: '.helplink', t: 'Help', p: 'Everything is explained here, step by step.' },
+];
+function tourShow(html, focus) { const d = $('tour'); d.innerHTML = html; if (!d.open) d.show(); d.querySelector(focus)?.focus(); }
+function tourEnd() { localStorage.setItem('xing.tour', 'done'); document.querySelector('.tour-on')?.classList.remove('tour-on'); $('tour').close(); }
+function tourStop(i) {
+  const stops = TOUR.filter(s => !s.shop || cloud.isShop), s = stops[i];
+  document.querySelector('.tour-on')?.classList.remove('tour-on');
+  if (s.go) showView(s.go);
+  if (s.lt && $('laneTabs').checkVisibility()) laneTab(s.lt);
+  const el = [...document.querySelectorAll(s.sel)].find(e => e.checkVisibility());
+  el?.classList.add('tour-on'); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const last = i === stops.length - 1;
+  tourShow(`<h2 id="tourTitle">${s.t}</h2><p>${s.p}</p><div class="row"><span class="tour-n">${i + 1} of ${stops.length}</span>
+    ${i ? '<button class="btn sm" type="button" data-t="back">Back</button>' : ''}${last ? '' : '<button class="btn sm" type="button" data-t="end">End tour</button>'}
+    <button class="btn sm primary" type="button" data-t="${last ? 'end' : 'next'}">${last ? 'Done' : 'Next'}</button></div>`, '[data-t=next], [data-t=end]');
+  $('tour').dataset.i = i;
+}
+$('tour').addEventListener('click', e => {
+  const a = e.target.closest('[data-t]')?.dataset.t, i = +$('tour').dataset.i;
+  if (a === 'start') tourStop(0); else if (a === 'next') tourStop(i + 1); else if (a === 'back') tourStop(i - 1); else if (a === 'end') tourEnd();
+});
+$('tour').addEventListener('keydown', e => { if (e.key === 'Escape') tourEnd(); }); // Esc ends the tour too
+function tourOffer() {
+  if (localStorage.getItem('xing.tour')) return;
+  tourShow('<h2 id="tourTitle">Take the tour?</h2><p>A quick look at where everything is. About a minute.</p><div class="row"><button class="btn sm" type="button" data-t="end">No thanks</button><button class="btn sm primary" type="button" data-t="start">Take the tour</button></div>');
+}
 function allViews(on) {
   document.body.classList.toggle('allv', on);
   if (on) Object.values(views).forEach(v => v && (v.resize(), v.renderer.render(v.scene, v.camera)));
@@ -7488,6 +7534,7 @@ syncSysInputs('A'); syncSysInputs('B');
 applyRec();
 if (setup.A) { setRawLayout('A', setup.A); compute(); }
 setupReady = true; saveSetup();
+tourOffer();
 if (localStorage.getItem('xing.logMode') === 'game') $('logMode').querySelector('[data-lm=game]').click(); else gameUI();
 </script>
 </body>
