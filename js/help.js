@@ -20,7 +20,10 @@ export const ARTICLES = [
       { text: '<b>Simple</b> shows only what most bowlers need. <b>Advanced</b> (Pro) shows every measurement, the rev-rate calculator, static weights and lane tuning.' },
       { text: 'On a phone, the <b>⋯</b> button at the top opens Print, your account, Simple/Advanced and Compare.' },
     ],
-    see: ['The app remembers the last view you were on, on this device.'],
+    see: [
+      'The app remembers the last view you were on, on this device.',
+      'A <b>Sample bowler</b> under <b>Saved bowlers</b> has balls and games to look around with. It can’t be changed and doesn’t count toward your plan; pick it and press <b>Delete</b> when you’re done.',
+    ],
     wrong: [
       'A view looks empty: pick a bowler first. On a phone the line at the top says <i>No bowler</i> until you do.',
       'A button has a <b>Pro</b> badge: that part needs the Pro plan. Tapping it shows the plans.',
