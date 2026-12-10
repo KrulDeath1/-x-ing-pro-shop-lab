@@ -21,6 +21,7 @@ copy(path.join(root, 'js', 'oil-level.js'), path.join(out, 'app', 'js', 'oil-lev
 copy(path.join(root, 'js', 'pin-deck.js'), path.join(out, 'app', 'js', 'pin-deck.js')); // ball + 10 pins on the deck
 copy(path.join(root, 'js', 'help.js'), path.join(out, 'app', 'js', 'help.js')); // Help articles
 copy(path.join(root, 'js', 'sample-bowler.js'), path.join(out, 'app', 'js', 'sample-bowler.js')); // the read-only sample bowler
+copyDir(path.join(root, 'help'), path.join(out, 'app', 'help')); // Help pictures (retaken by tools/help-shots, which isn't shipped)
 copy(path.join(root, 'js', 'machine-logo.png'), path.join(out, 'app', 'js', 'machine-logo.png')); // logo on the lane machine
 copy(path.join(root, 'js', 'pin-carry-table.js'),path.join(out, 'app', 'js', 'pin-carry-table.js')); // strike % / leaves from it
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="A phone held straight over the ball, with all three holes and the ring in the photo"><rect width="600" height="400" fill="#f6f3ee"/>
+<rect x="170" y="10" width="260" height="350" rx="28" fill="#1e1e1e"/><rect x="182" y="40" width="236" height="290" rx="6" fill="#f6f3ee"/>
+<g transform="translate(300 185) scale(.72) translate(-300 -200)"><defs><clipPath id="b"><circle cx="300" cy="200" r="150"/></clipPath></defs>
+
+<circle cx="300" cy="200" r="150" fill="#3b2c5e"/>
+<g fill="#15101f"><circle cx="300" cy="262" r="17"/><circle cx="276" cy="140" r="12"/><circle cx="324" cy="140" r="12"/></g><circle cx="450" cy="190" r="118" fill="none" stroke="#f4ead1" stroke-width="5"  clip-path="url(#b)"/></g>
+<circle cx="300" cy="185" r="114" fill="none" stroke="#ff5a1f" stroke-width="3" stroke-dasharray="8 6"/>
+<text x="440" y="120" text-anchor="start" font-family="system-ui,sans-serif" font-size="16" fill="#1e1e1e">all 3 holes</text><text x="440" y="250" text-anchor="start" font-family="system-ui,sans-serif" font-size="16" fill="#1e1e1e">the whole ring</text><text x="300" y="385" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" font-weight="600" fill="#1e1e1e">Straight down over the grip: the ball fills the circle</text></svg>

@@ -1,0 +1,149 @@
+// Retakes every Help picture (help/*.jpg) from the running app, with a highlight burned in around what each step points at.
+// Dev-only, never shipped (build-site.js copies help/, not tools/). One command, from this folder:
+//   npm install && npx playwright install chromium   (first time only)
+//   npm run shots
+// The browser is a throwaway profile that looks signed in but is offline: every Supabase request is blocked, so nothing
+// is read from or saved to a real account. Signed in with no bowlers of its own, the app opens on the Sample bowler.
+// The PAP-trace photo steps are hand-drawn diagrams (help/pap-*.svg), not taken here.
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const out = path.join(root, 'help');
+const PORT = 5329;
+const SIZES = {
+  desktop: { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 },
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+};
+
+// helpers the shots use to get the page into the right state
+const go = v => async p => { await p.evaluate(v => { location.hash = v; }, v); await p.waitForTimeout(300); };
+const openInputs = async p => { if (await p.locator('#inSum').isVisible()) { await p.click('#inSum'); await p.waitForTimeout(200); } };
+const laneTab = t => async p => { await go('lane')(p); if (await p.locator('#laneTabs').isVisible()) await p.click(`#laneTabs [data-lt="${t}"]`); await p.waitForTimeout(300); };
+const panel = name => async p => { // phone: swipe the ball motion carousel to a panel
+  await p.evaluate(n => [...document.querySelectorAll('#mPanels button')].find(b => b.textContent === n)?.click(), name);
+  await p.waitForTimeout(700);
+};
+const steps = (...fs) => async p => { for (const f of fs) await f(p); };
+const gameMode = async p => { await laneTab('shots')(p); await p.click('#logMode [data-lm="game"]'); };
+const wizard = async p => { await gameMode(p); await p.click('#gwOpen'); await p.waitForSelector('#gw[open], #gw:not([hidden])'); await p.waitForTimeout(300); };
+const tapPins = (...ns) => async p => { for (const n of ns) await p.locator(`#gwDeck [data-pin="${n}"]`).click(); };
+// the Sample bowler can't log games, so the game wizard shots save its numbers as a bowler of this throwaway profile
+const own = async p => { await openInputs(p); await p.fill('#bName', 'My bowler'); await p.click('#bSave'); await openInputs(p); };
+const noBowler = async p => { await openInputs(p); await p.selectOption('#bSaved', ''); await p.fill('#bName', ''); await openInputs(p); };
+const game = (...fs) => steps(own, wizard, ...fs);
+
+/* Each shot: file name (help/<name>.jpg), the view to set up (prep), what to highlight (mark: CSS selectors, one box
+   around them all), and what to crop to (frame; default the whole screen). size: 'desktop' (default), 'phone' or 'both'
+   (both writes <name>.jpg and <name>-phone.jpg; only where the phone layout truly differs). plan: 'pro' shows a Pro account. */
+const SHOTS = [
+  // Getting around
+  { name: 'getting-around-1', prep: go('drill'), mark: ['nav.views'] },
+  { name: 'getting-around-2', prep: go('drill'), mark: ['#inputs'] },
+  { name: 'getting-around-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header' },
+  { name: 'getting-around-4', prep: go('drill'), mark: ['#modeSeg'], frame: 'header' },
+  { name: 'getting-around-5', size: 'phone', prep: steps(go('drill'), p => p.click('#moreBtn')), mark: ['#moreBtn'], frame: 'header' },
+  // Set up your bowler file
+  { name: 'bowler-file-1', prep: go('bowler'), mark: ['#bName'], frame: '#bowlerCard' },
+  { name: 'bowler-file-2', prep: go('bowler'), mark: ['#hand', '#style'], frame: '#bowlerCard' },
+  { name: 'bowler-file-3', prep: go('bowler'), mark: ['#papOver', '#papUp', '#papDir'], frame: '#bowlerCard' },
+  { name: 'bowler-file-4', prep: go('bowler'), mark: ['#speed', '#speedSrc'], frame: '#bowlerCard' },
+  { name: 'bowler-file-5', prep: go('bowler'), mark: ['#revs', '#revSrc'], frame: '#bowlerCard' },
+  { name: 'bowler-file-6', prep: go('bowler'), mark: ['#tilt', '#rotation', '#relType'], frame: '#bowlerCard' },
+  { name: 'bowler-file-7', prep: go('bowler'), mark: ['#bSave', '#bSaved'], frame: '#bowlerCard' },
+  // Find your PAP from an oil ring photo (steps 1, 4-6 are diagrams)
+  { name: 'pap-trace-2', prep: go('bowler'), mark: ['#btnPapRing'], frame: '#bowlerCard' },
+  { name: 'pap-trace-3', prep: steps(go('bowler'), p => p.click('#btnPapRing')), mark: ['#papCamBtn'], frame: '#papDlg' },
+  { name: 'pap-trace-7', prep: steps(go('bowler'), p => p.click('#btnPapRing')), mark: ['#papApply'], frame: '#papDlg' },
+  // Add a ball and get a layout
+  { name: 'ball-and-layout-1', prep: go('drill'), mark: ['#ballSearch', '#ballWt'], frame: '#ballCard' },
+  { name: 'ball-and-layout-2', prep: go('drill'), mark: ['#grit'], frame: '#ballCard' },
+  { name: 'ball-and-layout-3', prep: go('drill'), mark: ['#btnRec'], frame: 'header' },
+  { name: 'ball-and-layout-4', prep: go('drill'), mark: ['#layCard'] },
+  { name: 'ball-and-layout-5', prep: go('drill'), mark: ['#viewGrip', '#viewPap'], frame: '#viewCard' },
+  { name: 'ball-and-layout-6', prep: go('bowler'), mark: ['#arsAdd'], frame: '#arsCard' },
+  // Watch the ball motion on your lane
+  { name: 'ball-motion-1', size: 'both', prep: laneTab('motion'), mark: ['#patSearch'], frame: '#laneSet' },
+  { name: 'ball-motion-2', size: 'both', prep: laneTab('motion'), mark: ['#patCond'], frame: '#laneSet' },
+  { name: 'ball-motion-3', size: 'both', prep: laneTab('motion'), mark: ['#lineMode', '#laydown'], frame: '#laneSet' },
+  { name: 'ball-motion-4', size: 'both', prep: laneTab('motion'), mark: ['#play', '#slowmo'], frame: '#motionCard' },
+  { name: 'ball-motion-5', size: 'both', prep: laneTab('motion'), mark: ['#ballChips > *', '#tryBtn'], frame: '#motionCard' },
+  { name: 'ball-motion-6', size: 'both', prep: steps(laneTab('motion'), panel('Pins')), mark: ['#playPins'], frame: '#motionCard' },
+  // Log a game
+  { name: 'log-a-game-1', size: 'both', prep: gameMode, mark: ['#logMode', '#gwOpen'], frame: '#logBox' },
+  { name: 'log-a-game-2', size: 'both', prep: steps(noBowler, wizard), mark: ['#gwWhoSel', '#gwWhoName', '#gwWhoGo'], frame: '#gwWho' },
+  { name: 'log-a-game-3', size: 'both', prep: game(), mark: ['#gwBall'], frame: '#gwPlay' },
+  { name: 'log-a-game-4', size: 'both', prep: game(tapPins(7, 10)), mark: ['#gwDeck', '#gwStrike', '#gwNext'], frame: '#gwPlay' },
+  { name: 'log-a-game-5', size: 'both', prep: game(tapPins(2, 4, 5), p => p.click('#gwNext')), mark: ['#gwTip'], frame: '#gwPlay', plan: 'pro' }, // the coach tip is Pro
+  { name: 'log-a-game-6', size: 'both', prep: game(p => p.click('#gwStrike'), tapPins(10), p => p.click('#gwNext')), mark: ['#gwUndo', '#gwSheet'], frame: '#gwPlay' },
+  { name: 'log-a-game-7', size: 'both', prep: game(async p => { for (let i = 0; i < 12; i++) await p.click('#gwStrike'); }), mark: ['#gwDone'], frame: '#gwEnd' },
+  // Use the spare system
+  { name: 'spare-system-1', prep: laneTab('spares'), mark: ['#spareCard'] },
+  { name: 'spare-system-2', prep: laneTab('spares'), mark: ['#sp_lay'], frame: '#spareCard' },
+  { name: 'spare-system-3', prep: laneTab('spares'), mark: ['#sp_drift', '#sp_driftDir', '#sp_driftL', '#sp_driftDirL'], frame: '#spareCard' },
+  { name: 'spare-system-4', prep: laneTab('spares'), mark: ['[id^="sp_arrow_"]'], frame: '#spareCard' },
+  { name: 'spare-system-5', prep: laneTab('spares'), mark: ['#spareHost td:nth-last-child(1)'], frame: '#spareCard' },
+];
+
+// Draws the highlight over the marked elements, then returns the crop (screen pixels) of the frame, kept on screen.
+function markAndCrop({ mark, frame }) {
+  const vis = e => e.getClientRects().length;
+  const els = [...document.querySelectorAll(mark.join(','))].filter(vis);
+  if (!els.length) throw new Error('nothing to mark: ' + mark);
+  const fr = frame && document.querySelector(frame);
+  const union = () => els.map(e => e.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e9, t: 1e9, r: -1e9, b: -1e9 });
+  // scroll the frame (or, if it's taller than the screen, the marked part) into view
+  if (fr && fr.getBoundingClientRect().height < innerHeight - 40) fr.scrollIntoView({ block: 'center' });
+  else els[0].scrollIntoView({ block: 'center' });
+  const u = union(), P = 6;
+  const o = document.createElement('div');
+  o.id = 'hs-mark';
+  Object.assign(o.style, { position: 'fixed', left: u.l - P + 'px', top: u.t - P + 'px', width: u.r - u.l + 2 * P + 'px', height: u.b - u.t + 2 * P + 'px',
+    border: '3px solid #ff5a1f', borderRadius: '10px', boxShadow: '0 0 0 4px rgba(255,90,31,.25)', zIndex: 2147483647, pointerEvents: 'none' });
+  (document.querySelector('dialog[open]') || document.body).append(o); // inside an open modal, or it sits under the top layer
+  const f = fr ? fr.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  const M = 10, x = Math.max(0, Math.min(f.left, u.l) - M), y = Math.max(0, Math.min(f.top, u.t) - M);
+  return { x, y, width: Math.min(innerWidth, Math.max(f.right, u.r) + M) - x, height: Math.min(innerHeight, Math.max(f.bottom, u.b) + M) - y };
+}
+
+async function shoot(browser, shot, size) {
+  const ctx = await browser.newContext({ ...SIZES[size], reducedMotion: 'reduce' });
+  await ctx.route(/supabase/, r => r.abort()); // the auth library and the server: never reached
+  await ctx.addInitScript(plan => {
+    // cloud.js, with the auth library blocked, stays signed in from this cached session (offline); u:<id>: keys are its storage
+    localStorage.setItem('sb-yeoraqksuvaohauxvvgt-auth-token', JSON.stringify({ user: { id: 'help-shots', email: 'sample@example.com' } }));
+    localStorage.setItem('u:help-shots:__profile', JSON.stringify({ display_name: 'Sample', plan, plan_status: 'active' }));
+  }, shot.plan || 'free');
+  const page = await ctx.newPage();
+  page.on('dialog', d => d.dismiss());
+  await page.goto(`http://127.0.0.1:${PORT}/x-ing-pro-shop-lab.html`);
+  await page.waitForFunction(() => document.getElementById('bSaved')?.value === 'Sample bowler', null, { timeout: 20000 });
+  await page.addStyleTag({ content: '.sync { visibility: hidden }' }); // "Offline": true here, but not what a reader sees
+  await page.waitForTimeout(800);
+  if (shot.prep) await shot.prep(page);
+  await page.waitForTimeout(500);
+  const clip = await page.evaluate(markAndCrop, { mark: shot.mark, frame: shot.frame });
+  const file = path.join(out, `${shot.name}${size === 'phone' && shot.size === 'both' ? '-phone' : ''}.jpg`);
+  await page.screenshot({ path: file, clip, type: 'jpeg', quality: 78 });
+  await ctx.close();
+  return path.relative(root, file);
+}
+
+const server = spawn(process.execPath, [path.join(root, '.claude', 'serve.js')], { env: { ...process.env, PORT }, stdio: 'ignore' });
+const only = process.argv[2]; // optional: retake only shots whose name starts with this
+let failed = 0;
+try {
+  mkdirSync(out, { recursive: true });
+  await new Promise(r => setTimeout(r, 500));
+  const browser = await chromium.launch();
+  for (const shot of SHOTS.filter(s => !only || s.name.startsWith(only)))
+    for (const size of shot.size === 'both' ? ['desktop', 'phone'] : [shot.size || 'desktop']) {
+      try { console.log('✓', await shoot(browser, shot, size)); }
+      catch (e) { failed++; console.error('✗', shot.name, size, e.message.split('\n')[0]); }
+    }
+  await browser.close();
+} finally { server.kill(); }
+if (failed) { console.error(`${failed} picture(s) failed`); process.exitCode = 1; }
