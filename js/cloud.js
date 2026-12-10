@@ -306,7 +306,7 @@ export function openShopDetails() {
 /* ==================== UI ==================== */
 const css = `
 .acct { display:inline-flex; align-items:center; gap:8px; }
-.acct .sync { font-size:12px; color:var(--ink-2); }
+.acct .sync { font-size:var(--fs-meta); color:var(--ink-2); }
 .acct .sync.offline { color:var(--warn-ink); }
 .plan-badge { display:inline-block; font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--chip); color:var(--ink-2); }
 .plan-badge.paid { background:var(--accent); color:var(--accent-ink); }
@@ -314,7 +314,7 @@ dialog.xd { border:1px solid var(--line); border-radius:12px; background:var(--p
 dialog.xd::backdrop { background:rgba(0,0,0,.55); }
 .xd form, .xd .body { padding:18px 20px; display:grid; gap:10px; }
 .xd h2 { margin:0; font-size:18px; }
-.xd label { display:grid; gap:4px; font-size:12px; color:var(--ink-2); }
+.xd label { display:grid; gap:4px; font-size:var(--fs-meta); color:var(--ink-2); }
 .xd input, .xd select { font:inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--panel-2); color:var(--ink); }
 .xd .tabs { display:flex; border-bottom:1px solid var(--line); }
 .xd .tabs button { flex:1; background:none; border:0; padding:12px; font:inherit; font-weight:600; color:var(--ink-2); cursor:pointer; border-bottom:2px solid transparent; }
@@ -323,7 +323,7 @@ dialog.xd::backdrop { background:rgba(0,0,0,.55); }
 .xd .msg { font-size:13px; min-height:1em; }
 .xd .msg.err { color:#c0392b; }
 .xd .msg.ok { color:var(--good); }
-.xd .link { background:none; border:0; padding:0; color:var(--a); cursor:pointer; font:inherit; font-size:12px; justify-self:start; }
+.xd .link { background:none; border:0; padding:0; color:var(--a); cursor:pointer; font:inherit; font-size:var(--fs-meta); justify-self:start; }
 .xd ul { margin:0; padding-left:18px; }
 .import-banner { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 16px; background:var(--warn-bg); color:var(--warn-ink); border-bottom:1px solid var(--line); font-size:13px; }
 #logBox.locked > span:first-child::after, .locked[data-badge]::after { content:attr(data-badge); margin-left:6px; font-size:12px; font-weight:600; padding:1px 6px; border-radius:999px; background:var(--chip); color:var(--ink-2); vertical-align:middle; }

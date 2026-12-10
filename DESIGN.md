@@ -261,7 +261,7 @@ The answer is the hero of every screen. The layout figures (55° · 5" · 45°),
 **Key Characteristics:**
 - Warm cream ground (#f4f2ee) with white cards; one burnt-orange accent (#b4441b).
 - Two faces: the platform UI font for everything read, Barlow Condensed for figures and the wordmark.
-- Small, tight type (14px body, 12px labels) for a dense working screen.
+- Compact type (15px body, 13px labels) for a dense working screen.
 - 8px corners on controls, 12px on cards; flat with a faint shadow in light mode, none in dark.
 - Three views of real work (Drill, Lane, Bowler file), plus Shop and Help, from a left sidebar that becomes a bottom tab bar on a phone.
 
@@ -301,9 +301,9 @@ The answer is the hero of every screen. The layout figures (55° · 5" · 45°),
 | --- | --- | --- |
 | `--fs-figure` | 40px, Barlow 700 | the layout itself (drilling angle, pin to PAP, VAL angle) |
 | `--fs-mark` | 22px, Barlow 600/700 | pin and PSA positions, stat heads, plug recipes |
-| `--fs-title` | 17px, UI 700, sentence case | card titles (`.card h2`); asides in the title drop to 12px ink-2 |
-| `--fs-body` | 14px, line-height 1.5 | reading text, inputs, data lists |
-| `--fs-meta` | 12px | field labels, hints, legends, chips, sidebar labels |
+| `--fs-title` | 17px, UI 700, sentence case | card titles (`.card h2`); asides in the title drop to 13px ink-2 |
+| `--fs-body` | 15px, line-height 1.5 | reading text, inputs, data lists; paragraphs to act on (the speed check, Play it) use it in ink (`.hint.read`) |
+| `--fs-meta` | 13px | field labels, hints, legends, chips, sidebar labels |
 
 The wordmark "X-ING Pro Shop Lab" is Barlow 700 22px. Card titles were tracked condensed capitals until 2026-12-10; they are now the UI face in sentence case, so Barlow belongs to the numbers.
 
@@ -350,5 +350,3 @@ The wordmark "X-ING Pro Shop Lab" is Barlow 700 22px. Card titles were tracked c
 - **Don't** use blue or magenta for anything but Layout A and B.
 - **Don't** use emoji as icons; the sidebar's inline line icons are the icon style.
 
-### Open, not decided (from the 2026-12-10 Hallmark audit)
-- Reading size: the app's 14px body and 12px grey labels are below the website's Ink Floor Rule. Raising them touches every view.
