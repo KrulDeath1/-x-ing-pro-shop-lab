@@ -4194,8 +4194,8 @@ function renderBallSpecs(b, wt) {
   const weights = b.w ? Object.keys(b.w).map(Number).sort((p, q) => q - p) : [];
   $('ballSpecs').innerHTML = `<div style="background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
     <dl class="kv">
-      ${row('Ball', `<b>${b.brand && b.brand !== TYPES && b.brand !== MINE ? b.brand + ' ' : ''}${b.name}</b>`)}
-      ${x ? row('Coverstock', `${x.cv} <span class="hint">(${x.ct})</span>`) : row('Cover', b.cover)}
+      ${row('Ball', `<b>${escH(b.brand && b.brand !== TYPES && b.brand !== MINE ? b.brand + ' ' : '')}${escH(b.name)}</b>`)}
+      ${x ? row('Coverstock', `${x.cv} <span class="hint">(${x.ct})</span>`) : row('Cover', escH(b.cover))}
       ${row('Oil absorption', b.absorb ? ABSORB_LABEL[b.absorb] : `${ABSORB_LABEL[absorbAuto(b.cover)]} <span class="hint">(usual for the cover type)</span>`)}
       ${b.cover === 'plastic' ? '' : row('Oil (maker)', b.oil ? `${OIL_WORDS[b.oil]} <span class="hint">(${x?.olw ? `“${escH(x.olw)}” · ` : ''}${escH((x?.ols || 'your entry').split(':')[0])})</span>` : 'Medium <span class="hint">(no maker rating found yet)</span>')}
       ${x ? row('Core', `${x.k} <span class="hint">(${x.s === 'asym' ? 'asymmetric' : 'symmetric'})</span>`) : row('Core', b.core === 'asym' ? 'asymmetric' : 'symmetric')}
@@ -6090,7 +6090,10 @@ $('arsCsv').addEventListener('click', () => {
 $('arsImport').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    const data = JSON.parse(await f.text()), inc = data.bowlers || {}, all = getAll(false); let nb = 0, nballs = 0;
+    const text = await f.text();
+    // a file from someone else: page markup in any name or note could run code in this page, so such files are refused
+    if (/[<>]/.test(text)) { alert('That file has < or > in a name or note, which isn’t allowed. Remove them and import it again.'); e.target.value = ''; return; }
+    const data = JSON.parse(text), inc = data.bowlers || {}, all = getAll(false); let nb = 0, nballs = 0;
     for (const [n, p] of Object.entries(inc)) {
       if (!all[n]) { all[n] = p; nb++; nballs += (p.arsenal || []).length; continue; }
       const have = new Set((all[n].arsenal || []).map(r => r.id)); const add = (p.arsenal || []).filter(r => !have.has(r.id));
