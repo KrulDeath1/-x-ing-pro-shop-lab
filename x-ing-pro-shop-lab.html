@@ -2008,9 +2008,10 @@ const qNorm = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]); return [q[0] 
 function qToM(q) { const [x, y, z, w] = q; return [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]; }
 const mv = (M, v) => [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]];
 const mtv = (M, v) => [M[0][0] * v[0] + M[1][0] * v[1] + M[2][0] * v[2], M[0][1] * v[0] + M[1][1] * v[1] + M[2][1] * v[2], M[0][2] * v[0] + M[1][2] * v[1] + M[2][2] * v[2]];
-function rart(Rm, A) { // R A R^T
-  const T = [0, 1, 2].map(i => [0, 1, 2].map(j => Rm[i][0] * A[0][j] + Rm[i][1] * A[1][j] + Rm[i][2] * A[2][j]));
-  return [0, 1, 2].map(i => [0, 1, 2].map(j => T[i][0] * Rm[j][0] + T[i][1] * Rm[j][1] + T[i][2] * Rm[j][2]));
+function rart(R, A) { // R A R^T, written out: it runs twice per millisecond step of every simulated shot (same sums, same order)
+  const t = i => [R[i][0] * A[0][0] + R[i][1] * A[1][0] + R[i][2] * A[2][0], R[i][0] * A[0][1] + R[i][1] * A[1][1] + R[i][2] * A[2][1], R[i][0] * A[0][2] + R[i][1] * A[1][2] + R[i][2] * A[2][2]];
+  const row = T => [T[0] * R[0][0] + T[1] * R[0][1] + T[2] * R[0][2], T[0] * R[1][0] + T[1] * R[1][1] + T[2] * R[1][2], T[0] * R[2][0] + T[1] * R[2][1] + T[2] * R[2][2]];
+  return [row(t(0)), row(t(1)), row(t(2))];
 }
 function qFromTo(a, b) { const c = V.cross(a, b), d = V.dot(a, b); if (d < -0.9999) return qAxis(Math.abs(a[0]) < 0.9 ? V.cross(a, [1, 0, 0]) : V.cross(a, [0, 1, 0]), Math.PI); return qNorm([c[0], c[1], c[2], 1 + d]); }
 
@@ -2367,13 +2368,19 @@ function interpAtY(pts, y) {
 const CONTACT_Y = 60 - 6.1 / 12;
 function boardAtPins(cfg, al) { const r = simulate(cfg, al); const p = interpAtY(r.pts, CONTACT_Y); return p ? p.b : (r.pts.at(-1).b); }
 function aim(cfg, target = 17.5) {
-  let lo = -4, hi = 14;
-  const flo = boardAtPins(cfg, lo) - target, fhi = boardAtPins(cfg, hi) - target;
-  let status = 'ok';
-  if (flo < 0) { status = 'tooRight'; return { alpha: lo, status }; }
-  if (fhi > 0) { status = 'tooLeft'; return { alpha: hi, status }; }
-  for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (boardAtPins(cfg, m) - target > 0) lo = m; else hi = m; }
-  return { alpha: (lo + hi) / 2, status };
+  let lo = -4, hi = 14, flo = boardAtPins(cfg, lo) - target, fhi = boardAtPins(cfg, hi) - target;
+  if (flo < 0) return { alpha: lo, status: 'tooRight' };
+  if (fhi > 0) return { alpha: hi, status: 'tooLeft' };
+  // Two angles can both reach the pocket (a straighter and a deeper line), so first halve the range as before until it
+  // holds only the one halving picks (8 steps, 0.07 deg), then finish by false position, halving the end that keeps staying
+  // (Illinois): ~5 simulations to a ten-thousandth of a board, where 14 more halvings took 14
+  for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2, fm = boardAtPins(cfg, m) - target; if (fm > 0) { lo = m; flo = fm; } else { hi = m; fhi = fm; } }
+  for (let i = 0, side = 0; i < 40 && hi - lo > 1e-6; i++) {
+    const m = (lo * fhi - hi * flo) / (fhi - flo), fm = boardAtPins(cfg, m) - target;
+    if (Math.abs(fm) < 1e-4) return { alpha: m, status: 'ok' };
+    if (fm > 0) { lo = m; flo = fm; if (side < 0) fhi /= 2; side = -1; } else { hi = m; fhi = fm; if (side > 0) flo /= 2; side = 1; }
+  }
+  return { alpha: (lo + hi) / 2, status: 'ok' };
 }
 /* "My line": the bowler gives laydown + the board crossed at the arrows (+ optionally the breakpoint they saw).
    Arrows sit where they are on a Brunswick Pro Lane (as in the spare system): the center arrow's point ~187" out,
@@ -2394,6 +2401,8 @@ function alphaThrough(cfg, arrows) {
   }
   return al;
 }
+// a line the bowler can play: aimed at the pocket, no gutter before 60 ft, breakpoint at board 3 or more
+const isPlayable = (a, st) => a.status === 'ok' && (st.gutter == null || st.gutter >= 60) && st.bpBoard >= 3;
 // pocket call from the board where the ball first touches the headpin (righty numbering; the app mirrors lefties)
 function pocketCall(b) {
   if (!isFinite(b)) return { call: '—', off: NaN };
@@ -2427,7 +2436,7 @@ function bestStrikeLine(cfg, lane, weight, step = 2) {
   const dA = Math.atan2(BW, 15.5) * R2D;                   // one board at the arrows, as a launch-angle change
   const sOf = run => { const im = pocketImpact(run, weight); return im && !im.miss ? strikeChance(im.board, im.entry, weight) : 0; };
   const tryLay = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), run = simulate(c, a.alpha), st = motionStats(run, a.alpha); return { c, a, run, st }; };
-  const playable = r => r.a.status === 'ok' && (r.st.gutter == null || r.st.gutter >= 60) && r.st.bpBoard >= 3;
+  const playable = r => isPlayable(r.a, r.st);
   let fallback = null; const tried = new Set(), lines = new Map();
   const consider = lay => {
     if (lay < 3 || lay > 39 || tried.has(lay)) return; tried.add(lay);
@@ -3596,7 +3605,7 @@ function analyze(state, X, rec) {
     inert: inertia(spec, geo), fr: makeFriction(state.lane, state.ball, L, spec), q0: releaseOrientation(state.b, geo, axis) };
   // aim from the entered laydown; if the ball would need the gutter (or can't get there), find a playable laydown
   const tryLay = lay => { const c = { ...cfg, laydown: lay }; const a = aim(c); const run = simulate(c, a.alpha); const st = motionStats(run, a.alpha); return { c, a, run, st }; };
-  const playable = r => r.a.status === 'ok' && (r.st.gutter == null || r.st.gutter >= 60) && r.st.bpBoard >= 3;
+  const playable = r => isPlayable(r.a, r.st);
   let pick = null, moved = null, mine = null;
   const m = state.lane.mine;
   if (m) {
@@ -3693,13 +3702,7 @@ function compute() {
   renderRead(state, rec, res);
   renderLayout(state, res);
   renderStats(state, res);
-  if (THREE) {
-    { const vlsA = res.A?.L.sys === 'vls'; document.querySelectorAll('[data-sys]').forEach(e => e.classList.toggle('hidden', (e.dataset.sys === 'vls') !== vlsA)); }
-    for (const X of ['A', 'B']) if (res[X]) views[X].update({ hand: state.b.hand, ball: res[X].ball, geo: res[X].geo, fl: res[X].fl, L: res[X].L, run: res[X].run, tilt: rec.tilt.both ? rec.tilt.both.tDiam : rec.tilt.v, ringPap: rec.tilt.both && Math.abs(rec.tilt.both.papShift) > 0.05 ? rec.tilt.both.papFix : null, showRings: $('showRings').checked, showLines: $('showLines').checked, showContours: $('showContours').checked, showCore: $('showCore').checked, inertI: res[X].cfg.inert.I, inert: res[X].cfg.inert });
-    const vA = views.A && views.A.rgRange, onC = $('showContours').checked;
-    $('rgLegend').classList.toggle('hidden', !onC);
-    if (onC && vA) $('rgLegendTxt').textContent = `RG contours (A): ${vA[0].toFixed(3)} low → ${vA[1].toFixed(3)} high, lines every ${((vA[1] - vA[0]) / 8).toFixed(4)}`;
-  }
+  drawViews(state, rec, res);
   const laneState = { lane: state.lane, hand: state.b.hand, ball: state.ball, balls: [res.A.ball, res.B?.ball].filter(Boolean), tilt: rec.tilt.v, rot: rec.rot.v, runs: [res.A.run, res.B?.run].filter(Boolean), stats: [res.A.stats, res.B?.stats].filter(Boolean), geos: [res.A.geo, res.B?.geo].filter(Boolean), ghosts };
   last.laneState = laneState;
   $('axisLbl').textContent = `Spin axis (green): tilt ${Math.round(rec.tilt.v)}° · rotation ${Math.round(rec.rot.v)}°`;
@@ -3708,6 +3711,15 @@ function compute() {
   scheduleCoverage(); ghostsSoon();
 }
 
+// the 3D ball views and the RG legend: redrawn on their own when only a view setting (rings, lines, contours, core) changes
+function drawViews(state, rec, res) {
+  if (!THREE) return;
+  { const vlsA = res.A?.L.sys === 'vls'; document.querySelectorAll('[data-sys]').forEach(e => e.classList.toggle('hidden', (e.dataset.sys === 'vls') !== vlsA)); }
+  for (const X of ['A', 'B']) if (res[X]) views[X].update({ hand: state.b.hand, ball: res[X].ball, geo: res[X].geo, fl: res[X].fl, L: res[X].L, run: res[X].run, tilt: rec.tilt.both ? rec.tilt.both.tDiam : rec.tilt.v, ringPap: rec.tilt.both && Math.abs(rec.tilt.both.papShift) > 0.05 ? rec.tilt.both.papFix : null, showRings: $('showRings').checked, showLines: $('showLines').checked, showContours: $('showContours').checked, showCore: $('showCore').checked, inertI: res[X].cfg.inert.I, inert: res[X].cfg.inert });
+  const vA = views.A && views.A.rgRange, onC = $('showContours').checked;
+  $('rgLegend').classList.toggle('hidden', !onC);
+  if (onC && vA) $('rgLegendTxt').textContent = `RG contours (A): ${vA[0].toFixed(3)} low → ${vA[1].toFixed(3)} high, lines every ${((vA[1] - vA[0]) / 8).toFixed(4)}`;
+}
 function renderRead(state, rec, res) {
   const c = rec.c, t = rec.tilt, r = rec.rot;
   const warns = [...new Set([...res.A.warns, ...(res.B ? res.B.warns : [])])];
@@ -3858,7 +3870,10 @@ function onTiltSource(id) {
   $('tilt').value = '';
   for (const o of TILT_SOURCES) if (o !== id && !(TILT_PAIR.includes(id) && TILT_PAIR.includes(o))) $(o).value = '';
 }
+// controls that only change how things are drawn (they redraw themselves): no new simulation
+const VIEW_ONLY = ['showRings', 'showLines', 'showContours', 'showCore', 'showPhases', 'slowmo'];
 document.querySelector('main').addEventListener('input', e => {
+  if (VIEW_ONLY.includes(e.target.id)) return;
   if (e.target.id === 'patPreset' || e.target.id === 'patSearch' || e.target.closest('#logBox')) return; // typing a shot in doesn't change the simulation
   if (['patLen', 'patVol', 'patShape'].includes(e.target.id)) { $('patPreset').value = 'custom'; patternUI(); }
   onTiltSource(e.target.id);
@@ -3866,6 +3881,7 @@ document.querySelector('main').addEventListener('input', e => {
   schedule();
 });
 document.querySelector('main').addEventListener('change', e => {
+  if (VIEW_ONLY.includes(e.target.id)) return;
   onTiltSource(e.target.id);
   const n = e.target.name;
   if (n === 'A_sys' || n === 'B_sys') syncSysInputs(n[0]);
@@ -3997,7 +4013,7 @@ for (const X of ['A', 'B']) $('card' + X).addEventListener('click', e => {
   else { const cur = resolveLayout(readRawLayout('A'), st.ball); const s = strengthOf(cur); setLayoutInputs('B', q === 'control' ? CONTROL : stepLayout(s, q === 'weaker' ? 1 : -1).layout); }
   compute();
 });
-$('showRings').addEventListener('change', compute); $('showLines').addEventListener('change', compute); $('showContours').addEventListener('change', compute); $('showCore').addEventListener('change', compute);
+for (const id of ['showRings', 'showLines', 'showContours', 'showCore']) $(id).addEventListener('change', () => last && drawViews(last.state, last.rec, last.res));
 $('viewLayout').addEventListener('click', () => { for (const X of ['A', 'B']) if (views[X]?.layoutVec) { views[X].userMoved = false; views[X].face(views[X].layoutVec); } });
 $('viewGrip').addEventListener('click', () => { for (const X of ['A', 'B']) views[X]?.face([0, 0.1, 1]); });
 $('viewPap').addEventListener('click', () => { for (const X of ['A', 'B']) if (views[X]?.papVec) views[X].face(views[X].papVec); });
@@ -5783,7 +5799,7 @@ function quickMotion(state, ball, L0) {
   const tilt = estTilt(state.b), rot = estRot(state.b), spec = drilledSpecs(ball, L, geo);
   const th = tilt.v * D2R, ph = rot.v * D2R, axis = [-Math.cos(th) * Math.cos(ph), -Math.cos(th) * Math.sin(ph), Math.sin(th)];
   const cfg = { ...throwFor(state.b, ball), tilt: tilt.v, rot: rot.v, laydown: state.lane.laydown, inert: inertia(spec, geo), fr: makeFriction(state.lane, ball, L, spec), q0: releaseOrientation(state.b, geo, axis) };
-  const run = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane); st.ok = a.status === 'ok' && (st.gutter == null || st.gutter >= 60) && st.bpBoard >= 3; st.laydown = lay; st.run = rr; return st; };
+  const run = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane); st.ok = isPlayable(a, st); st.laydown = lay; st.run = rr; return st; };
   if (!state.lane.auto) return run(state.lane.laydown);
   // same Auto line rule as the main view (best expected strike), on a coarser laydown grid to stay quick
   const r = bestStrikeLine(cfg, state.lane, +ball.weight || 15, 3);
