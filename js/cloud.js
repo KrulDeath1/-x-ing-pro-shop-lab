@@ -323,7 +323,7 @@ dialog.xd::backdrop { background:rgba(0,0,0,.55); }
 .xd .msg { font-size:13px; min-height:1em; }
 .xd .msg.err { color:#c0392b; }
 .xd .msg.ok { color:var(--good); }
-.xd .link { background:none; border:0; padding:0; color:var(--a); cursor:pointer; font:inherit; font-size:var(--fs-meta); justify-self:start; }
+.xd .link { background:none; border:0; padding:0; color:var(--accent); cursor:pointer; font:inherit; font-size:var(--fs-meta); justify-self:start; }
 .xd ul { margin:0; padding-left:18px; }
 .import-banner { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 16px; background:var(--warn-bg); color:var(--warn-ink); border-bottom:1px solid var(--line); font-size:13px; }
 #logBox.locked > span:first-child::after, .locked[data-badge]::after { content:attr(data-badge); margin-left:6px; font-size:12px; font-weight:600; padding:1px 6px; border-radius:999px; background:var(--chip); color:var(--ink-2); vertical-align:middle; }
