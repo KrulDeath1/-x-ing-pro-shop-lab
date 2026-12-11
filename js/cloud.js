@@ -10,10 +10,13 @@
 // The module uses top-level await, so the app's own module starts only after the
 // signed-in user's data has been pulled into the local cache.
 
+import { merge3 } from './merge3.js';
+
 const SUPABASE_URL = 'https://yeoraqksuvaohauxvvgt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_yyPXb_0hDXRKt1_z_H_ung_5Pq1iI6n'; // publishable: safe in the browser, RLS protects the data
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const AUTH_STORAGE_KEY = 'sb-yeoraqksuvaohauxvvgt-auth-token';
+const RECOVERY = /type=recovery/.test(location.hash); // opened from a "reset your password" email (read before the library clears the link)
 
 export const KEYS = ['layoutlab.bowlers', 'layoutlab.balls', 'xing.calib', 'xing.calibOil', 'layoutlab.mode', 'xing.shop',
   'xing.plug.recipes', 'xing.plug.tints', 'xing.plug.settings', 'xing.plug.ballColors', // Shop: plug color recipes, tint calibration, batch, remembered ball colors
@@ -25,7 +28,7 @@ const PAID_STATUS = ['trialing', 'active', 'past_due'];
 /* ---------- raw localStorage, never throws ---------- */
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, // false: the device's storage is full
   del(k) { try { localStorage.removeItem(k); } catch {} }
 };
 const parse = (s, d) => { if (s == null) return d; try { return JSON.parse(s); } catch { return d; } };
@@ -37,7 +40,8 @@ let user = null;        // { id, email }
 let profile = null;     // row from public.profiles
 let online = false;     // last pull from the server worked
 let cloudEmpty = false; // signed in, but the account has no data yet
-let status = 'guest';   // guest | saving | saved | offline
+let status = 'guest';   // guest | saving | saved | offline | failed (the account refused it) | full (device storage full)
+let failMsg = '';       // why the account refused the last save
 const listeners = new Set();
 const setStatus = s => { status = s; listeners.forEach(f => f()); };
 
@@ -49,11 +53,14 @@ const saveDirty = s => ls.set(metaKey('dirty'), JSON.stringify([...s]));
 /* ---------- the store the app uses ---------- */
 export const store = {
   get(k, d) { return parse(ls.get(ns(k)), d); },
-  set(k, v) { ls.set(ns(k), JSON.stringify(v)); push(k); }
+  set(k, v) { if (!ls.set(ns(k), JSON.stringify(v))) { setStatus('full'); return; } push(k); }
 };
 
-/* ---------- push (debounced per key) ---------- */
+/* ---------- push (debounced per key) ----------
+   Every key is saved only if the account still holds the copy this device last saw (its updated_at). If another device
+   saved in between, the account's copy is fetched and merged with ours part by part (js/merge3.js), then saved. */
 const timers = {}, ver = {};
+const seen = {}; // key -> { at: updated_at, value } as last pulled from or saved to the account in this page
 function push(k) {
   if (!user || !KEYS.includes(k)) return;
   const d = dirty(); d.add(k); saveDirty(d);
@@ -62,19 +69,44 @@ function push(k) {
   setStatus('saving');
   timers[k] = setTimeout(() => send(k), 800);
 }
+// saves value only over the copy we last saw; null = another device saved first
+async function write(k, value) {
+  const at = seen[k]?.at;
+  const q = at ? sb.from('user_store').update({ value }).eq('user_id', user.id).eq('key', k).eq('updated_at', at)
+    : sb.from('user_store').insert({ user_id: user.id, key: k, value });
+  const { data, error } = await withTimeout(q.select('updated_at'), 15000);
+  if (error?.code === '23505') return null; // the row was created on another device
+  if (error) throw error;
+  return data?.[0] || null;
+}
 async function send(k) {
   delete timers[k];
   if (!sb || !user) { setStatus('offline'); return; }
   const raw = ls.get(ns(k)); if (raw == null) return;
-  const v = ver[k];
+  const v = ver[k], sent = JSON.parse(raw);
   try {
-    const { error } = await withTimeout(sb.from('user_store').upsert({ user_id: user.id, key: k, value: JSON.parse(raw) }), 15000);
-    if (error) throw error;
+    let value = sent, merged = false, row;
+    for (let tries = 0; !(row = await write(k, value)); tries++) {
+      if (tries === 2) throw new Error('timeout'); // keeps losing the race: try again later
+      const { data: srv, error } = await withTimeout(sb.from('user_store').select('value,updated_at').eq('key', k).maybeSingle(), 15000);
+      if (error) throw error;
+      if (srv) { value = merge3(seen[k]?.value, value, srv.value); merged = true; }
+      seen[k] = srv ? { at: srv.updated_at, value: srv.value } : undefined;
+    }
+    seen[k] = { at: row.updated_at, value };
+    if (merged) {
+      // keep edits made here while we were saving: they were made on top of `sent`
+      const now = ver[k] === v ? value : merge3(sent, store.get(k, null), value);
+      ls.set(ns(k), JSON.stringify(now));
+      notice('Changes from your other device were added. Reload the page to see them.');
+    }
     if (ver[k] === v) { const d = dirty(); d.delete(k); saveDirty(d); }
+    failMsg = '';
     if (!Object.keys(timers).length) setStatus(dirty().size ? 'offline' : 'saved');
   } catch (e) {
     console.warn('[cloud] save failed, will retry', k, e);
-    setStatus('offline');
+    // 22xxx / 23xxx / 42xxx: the database refused the data (too big, not allowed); retrying won't help until that's fixed
+    if (/^(22|23|42)/.test(e?.code || '')) { failMsg = e.message || e.code; setStatus('failed'); } else setStatus('offline');
   }
 }
 async function flush() {
@@ -102,13 +134,13 @@ if (user) {
   try {
     await flush();
     const [rows, prof] = await withTimeout(Promise.all([
-      sb.from('user_store').select('key,value'),
+      sb.from('user_store').select('key,value,updated_at'),
       sb.from('profiles').select('*').eq('id', user.id).single()
     ]), 8000);
     if (rows.error) throw rows.error;
     if (prof.data) { profile = prof.data; ls.set(metaKey('profile'), JSON.stringify(profile)); }
     const d = dirty();
-    for (const r of rows.data) if (!d.has(r.key)) ls.set(ns(r.key), JSON.stringify(r.value));
+    for (const r of rows.data) if (!d.has(r.key)) { ls.set(ns(r.key), JSON.stringify(r.value)); seen[r.key] = { at: r.updated_at, value: r.value }; }
     cloudEmpty = rows.data.length === 0 && !d.size;
     online = true;
     setStatus(d.size ? 'offline' : 'saved');
@@ -307,7 +339,7 @@ export function openShopDetails() {
 const css = `
 .acct { display:inline-flex; align-items:center; gap:8px; }
 .acct .sync { font-size:var(--fs-meta); color:var(--ink-2); }
-.acct .sync.offline { color:var(--warn-ink); }
+.acct .sync:is(.offline, .failed, .full) { color:var(--warn-ink); }
 .plan-badge { display:inline-block; font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--chip); color:var(--ink-2); }
 .plan-badge.paid { background:var(--accent); color:var(--accent-ink); }
 dialog.xd { border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); padding:0; width:min(420px, calc(100% - 32px)); }
@@ -358,8 +390,9 @@ function mount() {
       box.innerHTML = `<button class="btn" type="button" data-a="signin">Sign in</button>`;
       return;
     }
-    const s = { saving: 'Saving…', saved: 'Saved', offline: 'Offline — saved on this device' }[status] || '';
-    box.innerHTML = `<span class="sync ${status}">${s}</span><button class="btn" type="button" data-a="account" title="${esc(user.email)}">${esc(profile?.display_name || user.email)} <span class="plan-badge ${cloud.isPaid ? 'paid' : ''}">${planName()}</span></button>`;
+    const s = { saving: 'Saving…', saved: 'Saved', offline: 'Offline — saved on this device', failed: 'Not saved to your account',
+      full: 'Device storage full — last change not saved' }[status] || '';
+    box.innerHTML = `<span class="sync ${status}" title="${esc(status === 'failed' ? failMsg : '')}">${s}</span><button class="btn" type="button" data-a="account" title="${esc(user.email)}">${esc(profile?.display_name || user.email)} <span class="plan-badge ${cloud.isPaid ? 'paid' : ''}">${planName()}</span></button>`;
   };
   box.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'signin') openAuth('signin'); if (a === 'account') openAccount(); });
   cloud.onChange(render); render();
@@ -373,6 +406,7 @@ function mount() {
 
   if (user && online && cloudEmpty && KEYS.some(k => ls.get(k) != null)) showImportBanner();
   if (!user) lockForGuests(hg, box);
+  if (user && RECOVERY) openNewPassword();
   // the front page's "Create a free account" links land on app/#signup: open the sign-up window straight away
   if (location.hash === '#signup') {
     history.replaceState(null, '', location.pathname + location.search);
@@ -469,6 +503,25 @@ function openAuth(tab = 'signin') {
   setTab(tab);
 }
 
+// the reset-password email signs the user in; ask for the new password straight away
+function openNewPassword() {
+  const d = dialog(`<form method="dialog" novalidate>
+    <h2>Set a new password</h2>
+    <label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+    <div class="msg"></div>
+    <div class="row2"><button class="btn" type="button" data-a="cancel">Later</button><button class="btn primary" type="submit">Save password</button></div>
+  </form>`);
+  const f = d.querySelector('form'), msg = d.querySelector('.msg');
+  d.querySelector('[data-a=cancel]').addEventListener('click', () => d.close());
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (f.password.value.length < 8) { msg.textContent = 'Use at least 8 characters for the password.'; msg.className = 'msg err'; return; }
+    const { error } = await sb.auth.updateUser({ password: f.password.value });
+    if (error) { msg.textContent = error.message; msg.className = 'msg err'; return; }
+    d.close(); notice('Your new password is saved.');
+  });
+}
+
 function openAccount() {
   const p = profile || {};
   const renews = p.plan_renews_at ? new Date(p.plan_renews_at).toLocaleDateString() : '';
@@ -476,7 +529,10 @@ function openAccount() {
     <h2>${esc(p.display_name || user.email)}</h2>
     <div>${esc(user.email)} · ${p.account_type === 'shop' ? 'Pro shop' : 'Bowler'}</div>
     <div>Plan: <span class="plan-badge ${cloud.isPaid ? 'paid' : ''}">${planName()}</span>${p.plan_status === 'trialing' ? ' (trial)' : ''}${renews ? ` · renews ${esc(renews)}` : ''}</div>
-    <div class="hint">${status === 'offline' ? 'Some changes are only on this device. They upload when you’re back online.' : 'Your bowlers, balls, shots and lane calibration are saved to your account.'}</div>
+    <div class="hint">${status === 'offline' ? 'Some changes are only on this device. They upload when you’re back online.'
+      : status === 'failed' ? `Some changes are only on this device: your account refused them (${esc(failMsg)}).`
+      : status === 'full' ? 'This device’s storage is full, so your last change wasn’t saved. Delete bowlers or balls you no longer need.'
+      : 'Your bowlers, balls, shots and lane calibration are saved to your account.'}</div>
     <div class="row2">
       ${cloud.isPaid ? '' : '<button class="btn primary" type="button" data-a="upgrade">See Pro plans</button>'}
       ${cloud.isShop || p.account_type === 'shop' ? '<button class="btn" type="button" data-a="shop">Shop details</button>' : ''}
@@ -490,6 +546,8 @@ function openAccount() {
   d.querySelector('[data-a=balladmin]')?.addEventListener('click', () => { d.close(); window.dispatchEvent(new Event('xing:ball-admin')); });
   d.querySelector('[data-a=signout]').addEventListener('click', async () => {
     await flush();
+    // a shared computer keeps nothing of this account, unless some change never reached it (before signOut: it reloads the page)
+    if (!dirty().size) Object.keys(localStorage).filter(k => k.startsWith(`u:${user.id}:`)).forEach(k => ls.del(k));
     await sb?.auth.signOut();
     location.reload();
   });
