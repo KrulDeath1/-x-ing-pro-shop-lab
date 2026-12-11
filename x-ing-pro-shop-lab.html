@@ -564,7 +564,7 @@ dialog.gw[open] > * { flex-shrink: 0; } /* long content (the lane view) scrolls;
 .coach { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
 .coach p { margin: 0 0 4px; } .coach .trend { color: var(--ink-2); }
 .leave.split { background: #a33a2a; color: #fff; }
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--ink-2); } /* the ring keeps a dark ball's color visible on a dark chip */
 dialog#papDlg { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0; width: min(760px, calc(100% - 32px)); max-height: calc(100vh - 32px); }
 dialog#papDlg::backdrop { background: rgba(0,0,0,.55); }
 .dlg { padding: 16px; }
