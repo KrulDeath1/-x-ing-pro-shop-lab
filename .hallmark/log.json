@@ -1,0 +1,32 @@
+[
+ {
+  "shape": "conversational-faq",
+  "theme": "midnight",
+  "axes": "dark/grotesk-sans/cool",
+  "hero": "stage over a lane band",
+  "nav": "edge-aligned",
+  "footer": "statement",
+  "imagery": "app captures, app ball render, app lane path",
+  "photos": [],
+  "entry": "landing/v2/index.html",
+  "fingerprint": "midnight-faq-lane",
+  "sections": [
+   "hero",
+   "layout",
+   "roll",
+   "learn",
+   "shop",
+   "plans",
+   "questions",
+   "close",
+   "footer"
+  ],
+  "signature": "the app real path rolled down the lane into the pocket",
+  "waived": [
+   "80"
+  ],
+  "prompt": "fresh landing page for X-ING Pro Shop Lab",
+  "date": "2026-12-11",
+  "mode": "build"
+ }
+]

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-ING Pro Shop Lab: see the layout roll before you drill</title>
+<meta name="description" content="Bowling ball drilling layouts from your PAP, speed and revs, with the reasons, the drilled ball and its path down the lane.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@100,400;100,500;125,300;125,500&display=swap">
+<link rel="stylesheet" href="./site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav__in">
+    <a class="wordmark" href="#top"><b>X-ING</b> Pro Shop Lab</a>
+    <nav aria-label="Main">
+      <ul class="nav__links">
+        <li><a href="#plans">Plans</a></li>
+        <li><a href="#questions">Questions</a></li>
+        <li><a href="../app/">Sign in</a></li>
+        <li><a class="btn btn--primary btn--sm" href="../app/#signup">Start free</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<nav class="progress" aria-label="Sections">
+  <span class="progress__lane" aria-hidden="true"><span class="progress__ball"></span></span>
+  <a href="#top" data-progress="top"><span>Top</span></a>
+  <a href="#layout" data-progress="layout"><span>Layout</span></a>
+  <a href="#roll" data-progress="roll"><span>Roll</span></a>
+  <a href="#learn" data-progress="learn"><span>Shots</span></a>
+  <a href="#shop" data-progress="shop"><span>Shop</span></a>
+  <a href="#plans" data-progress="plans"><span>Plans</span></a>
+</nav>
+
+<div class="thread" aria-hidden="true"><span class="thread__ball"><i></i><i></i><i></i></span></div>
+
+<main id="top">
+  <section class="hero container" aria-labelledby="hero-h">
+    <div class="hero__top">
+      <div class="hero__text">
+        <h1 id="hero-h">See the layout roll before you drill.</h1>
+        <p class="lead">Your PAP, speed and revs become a layout, with its reasons.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="../app/#signup">Start free</a>
+          <a class="btn btn--secondary" href="#roll">Watch it roll</a>
+        </div>
+      </div>
+      <figure class="ballcard">
+        <div class="ball3d" id="ball3d">
+          <img id="ballStill" src="./img/ball-50-4-30.png" width="900" height="979" alt="The app’s drilled ball for 50° × 4″ × 30°: the pin above the finger holes, the PAP on the right, the PSA below, with the drilling angle and the VAL angle marked.">
+          <span class="ball3d__hint">Drag to turn</span>
+        </div>
+        <figcaption>
+          <div class="chips" role="group" aria-label="Try a layout">
+            <button type="button" class="chip" data-layout="50-4-30" aria-pressed="true">50 × 4 × 30</button>
+            <button type="button" class="chip" data-layout="90-2q-45" aria-pressed="false">90 × 2¼ × 45</button>
+            <button type="button" class="chip" data-layout="20-4h-40" aria-pressed="false">20 × 4½ × 40</button>
+          </div>
+          <span class="pap">For a PAP 5″ over, ½″ up.</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <figure class="lane" aria-labelledby="lane-desc">
+      <div class="lane__scroll">
+        <div class="lane__in">
+          <svg viewBox="0 0 1230 200" role="img" aria-labelledby="lane-desc">
+            <defs>
+              <linearGradient id="wood" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" style="stop-color: var(--color-wood-2)"/>
+                <stop offset="0.5" style="stop-color: var(--color-wood)"/>
+                <stop offset="1" style="stop-color: var(--color-wood-2)"/>
+              </linearGradient>
+              <pattern id="boards" width="1230" height="9.2308" patternUnits="userSpaceOnUse" y="10">
+                <rect width="1230" height="4.6154" style="fill: var(--color-wood-2)" opacity="0.35"/>
+                <rect y="0" width="1230" height="0.6" style="fill: var(--color-wood-line)"/>
+                <rect y="4.6154" width="1230" height="0.6" style="fill: var(--color-wood-line)"/>
+              </pattern>
+              <linearGradient id="oil" x1="40" x2="805" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0" style="stop-color: var(--color-oil)" stop-opacity="0.75"/>
+                <stop offset="0.6" style="stop-color: var(--color-oil)" stop-opacity="0.6"/>
+                <stop offset="1" style="stop-color: var(--color-oil)" stop-opacity="0"/>
+              </linearGradient>
+              <radialGradient id="ballFill" cx="0.35" cy="0.35" r="0.75">
+                <stop offset="0" style="stop-color: var(--color-ball)"/>
+                <stop offset="1" style="stop-color: var(--color-ball-2)"/>
+              </radialGradient>
+            </defs>
+            <g id="laneArt">
+            <rect class="gutter" width="1230" height="200"/>
+            <rect class="wood" x="0" y="10" width="1215" height="180"/>
+            <rect class="boards" x="0" y="10" width="1215" height="180"/>
+            <path class="oil" d="M40 17 L560 22 L805 54 L805 146 L560 178 L40 183 Z"/>
+            <line class="foul" x1="40" y1="10" x2="40" y2="190"/>
+            <g aria-hidden="true">
+              <polygon class="arrow" points="268,169.2 255,165.7 255,172.7"/>
+              <polygon class="arrow" points="285,146.1 272,142.6 272,149.6"/>
+              <polygon class="arrow" points="302,123.1 289,119.6 289,126.6"/>
+              <polygon class="arrow" points="319,100 306,96.5 306,103.5"/>
+              <polygon class="arrow" points="302,76.9 289,73.4 289,80.4"/>
+              <polygon class="arrow" points="285,53.8 272,50.3 272,57.3"/>
+              <polygon class="arrow" points="268,30.8 255,27.3 255,34.3"/>
+            </g>
+            <g id="laneMarks" aria-hidden="true"><line class="lead-line" data-lead="laydown" x1="40" y1="88.1" x2="40" y2="200"/><circle class="mark" data-dot="laydown" cx="40" cy="88.1" r="4"/><line class="lead-line" data-lead="bp" x1="840.7" y1="138.9" x2="840.7" y2="200"/><circle class="mark" data-dot="bp" cx="840.7" cy="138.9" r="4"/><line class="lead-line" data-lead="pocket" x1="1060" y1="109.2" x2="1060" y2="200"/><circle class="mark" data-dot="pocket" cx="1060" cy="109.2" r="4"/></g>
+            <path id="lanePath" class="path" d="M40 88.1 L57 88.9 L74 90.3 L91 91.7 L108 93.3 L125 94.7 L142 96.2 L159 97.7 L176 99.1 L193 100.5 L210 102.0 L227 103.4 L244 104.7 L261 106.0 L278 107.4 L295 108.7 L312 110.0 L329 111.3 L346 112.5 L363 113.8 L380 115.0 L397 116.2 L414 117.4 L431 118.6 L448 119.6 L465 120.9 L482 122.1 L499 123.3 L516 124.2 L533 125.3 L550 126.3 L567 127.3 L584 128.3 L601 129.3 L618 130.2 L635 131.0 L652 131.9 L669 132.8 L686 133.6 L703 134.4 L720 135.1 L737 135.8 L754 136.5 L771 137.1 L788 137.7 L805 138.0 L822 138.8 L839 138.9 L856 138.7 L873 138.2 L890 137.4 L907 136.3 L924 134.7 L941 132.7 L958 130.4 L975 127.5 L992 124.1 L1009 120.2 L1026 116.2 L1043 111.4 L1060 109.2"/>
+            <g aria-hidden="true">
+              <g transform="translate(1060 100)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1105 126)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1105 74)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1150 152)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1150 100)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1150 47.9)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 178.1)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 126)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 74)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 21.9)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+            </g>
+            <g id="laneBall" aria-hidden="true" transform="translate(1040 112)">
+              <g id="laneBallSpin">
+                <circle r="16" style="fill: url(#ballFill)"/>
+                <circle class="ball-hole" cx="-4" cy="-6" r="2.4"/>
+                <circle class="ball-hole" cx="3" cy="-6.5" r="2.4"/>
+                <circle class="ball-hole" cx="-1" cy="5" r="3"/>
+              </g>
+            </g>
+            </g>
+          </svg>
+          <span class="lane__label lane__label--start" data-mark="laydown" style="left: 3.25%">Lays down on 22</span>
+          <span class="lane__label lane__label--end" data-mark="bp" style="left: 68.35%">Breakpoint, board 11.3 at 47 ft</span>
+          <span class="lane__label lane__label--start" data-mark="pocket" style="left: 86.2%">Pocket, 5.1° entry</span>
+        </div>
+      </div>
+      <svg class="lane__phone" viewBox="0 0 520 1230" aria-hidden="true"><g transform="translate(0 1230) rotate(-90)"><use href="#laneArt"/></g><g class="lane__phone-leads"><line data-lead-phone="laydown" x1="88.1" y1="1190" x2="222" y2="1190"/><line data-lead-phone="bp" x1="138.9" y1="389.29999999999995" x2="222" y2="389.29999999999995"/><line data-lead-phone="pocket" x1="109.2" y1="170" x2="222" y2="170"/></g><g class="lane__phone-text"><text data-mark-phone="laydown" x="232" y="1198.0"><tspan x="232">Lays down on 22</tspan></text><text data-mark-phone="bp" x="232" y="383.3"><tspan x="232">Breakpoint,</tspan><tspan x="232" dy="1.15em">board 11.3 at 47 ft</tspan></text><text data-mark-phone="pocket" x="232" y="164.0"><tspan x="232">Pocket,</tspan><tspan x="232" dy="1.15em">5.1° entry</tspan></text></g></svg>
+      <figcaption id="lane-desc" class="lane__note">The app’s path for <span data-title>50° × 4″ × 30°</span> on a 45 ft house shot, from the foul line into the pocket.</figcaption>
+    </figure>
+  </section>
+
+  <section class="story" id="layout" aria-labelledby="layout-h">
+    <div class="story__pin">
+      <div class="container story__in">
+        <div class="story__text">
+          <h2 id="layout-h" data-fly>Which layout fits my release?</h2>
+          <p class="lead" data-fly>The app picks a Dual Angle or VLS layout and says why.</p>
+          <dl class="card" id="layoutCard">
+            <div class="card__head" data-step><dt class="visually-hidden">Layout</dt><dd data-title>50° × 4″ × 30°</dd></div>
+            <div data-step><dt>Pin</dt><dd data-card="0">pin up, 2 1/8″ over, 3 3/4″ up</dd></div>
+            <div data-step><dt>PSA</dt><dd data-card="1">2 1/8″ over, 3″ down</dd></div>
+            <div data-step><dt>Revs up</dt><dd data-card="3">at 25 ft, in the oil</dd></div>
+            <div data-step><dt>Track flare</dt><dd data-card="4">7.3″, simulated</dd></div>
+            <div data-step class="card__why"><dt>Why</dt><dd data-reasons>Medium drilling angle: benchmark timing. Low VAL angle: quick, sharp response at the breakpoint.</dd></div>
+          </dl>
+        </div>
+        <div class="story__media">
+          <div class="nest nest--big" data-nest="layout"><img id="layoutStill" src="./img/ball-50-4-30.png" width="900" height="979" loading="lazy" alt="The same drilled ball, larger."></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="roll" aria-labelledby="roll-h">
+    <div class="container">
+      <h2 id="roll-h" data-fly>How will it roll on my pattern?</h2>
+      <p class="lead" data-fly>Watch the drilled ball roll down your oil in 3D, then read where it hooks.</p>
+      <div class="roll">
+        <div class="roll__video" data-fly>
+          <video id="rollVideo" src="../assets/app/lane-3d-chase.webm" poster="../assets/app/lane-3d.png" muted loop playsinline preload="metadata" controls aria-label="The app’s 3D lane: the drilled ball rolling down the pattern into the pins, filmed from behind."></video>
+          <span class="nest" data-nest="roll"></span>
+        </div>
+        <figure class="sheet" data-fly><img src="../assets/app/motion-stats.png" width="1332" height="1032" loading="lazy" alt="The app’s ball motion figures for one layout: laydown and target arrows, where it exits the oil, the breakpoint, where it hooks and rolls, the entry angle and the strike chance."></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="learn" aria-labelledby="learn-h">
+    <div class="container split split--flip">
+      <div class="split__text">
+        <h2 id="learn-h" data-fly>Does it learn from my shots?</h2>
+        <p class="lead" data-fly>Tap the pins you left. This is the app’s own read of the leave and the move it suggests.</p>
+        <div class="leave" id="leaveOut" aria-live="polite">
+          <p class="leave__name">Tap the pins left standing.</p>
+          <p class="leave__move"></p>
+        </div>
+      </div>
+      <div class="split__media deckwrap" data-fly>
+        <div class="deck" role="group" aria-label="Pins left standing">
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="7" aria-pressed="false">7</button><button type="button" class="pinbtn" data-pin="8" aria-pressed="false">8</button><button type="button" class="pinbtn" data-pin="9" aria-pressed="false">9</button><button type="button" class="pinbtn" data-pin="10" aria-pressed="false">10</button></div>
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="4" aria-pressed="false">4</button><button type="button" class="pinbtn" data-pin="5" aria-pressed="false">5</button><button type="button" class="pinbtn" data-pin="6" aria-pressed="false">6</button></div>
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="2" aria-pressed="false">2</button><button type="button" class="pinbtn" data-pin="3" aria-pressed="false">3</button></div>
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="1" aria-pressed="false">1</button></div>
+        </div>
+        <span class="nest" data-nest="learn"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="shop" aria-labelledby="shop-h">
+    <div class="container">
+      <h2 id="shop-h" data-fly>Can my whole shop run on it?</h2>
+      <p class="lead" data-fly>Fit cards and drill sheets with your shop’s name, every customer’s arsenal, and two layouts side by side.</p>
+      <div class="bento">
+        <figure class="t1" data-fly><div class="sheet"><img src="../assets/app/sheet-fit.png" width="1400" height="1798" loading="lazy" alt="A printed fit card with the bowler’s span, pitches and hole sizes drawn on the grip."></div><figcaption class="cap">The fit card, printed</figcaption></figure>
+        <figure class="t2" data-fly><div class="sheet"><picture><source media="(max-width: 40rem)" srcset="../assets/app/compare-crop.png"><img src="../assets/app/compare-layout.png" width="2024" height="2150" loading="lazy" alt="Two layouts side by side, A and B, each with its numbers and reasons."></picture></div><figcaption class="cap">Compare A and B</figcaption></figure>
+        <figure class="t3" data-fly><div class="sheet"><picture><source media="(max-width: 40rem)" srcset="../assets/app/coverage-crop.png"><img src="../assets/app/coverage.png" width="1964" height="640" loading="lazy" alt="An arsenal coverage chart placing each ball by hook and length."></picture></div><figcaption class="cap">Arsenal coverage</figcaption></figure>
+        <figure class="t4" data-fly><div class="sheet"><img src="../assets/app/arsenal.png" width="2024" height="2759" loading="lazy" alt="A bowler’s arsenal: each ball with its layout and the date it was drilled."></div><figcaption class="cap">Every ball drilled</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="plans" aria-labelledby="plans-h">
+    <div class="container">
+      <h2 id="plans-h" data-fly>What does it cost?</h2>
+      <p class="lead" data-fly>Free never expires and needs no card. For Pro or Shop, email us until checkout opens.</p>
+      <table class="plans">
+        <thead><tr data-fly="side"><td></td><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Shop</th></tr></thead>
+        <tbody>
+          <tr data-fly="side"><th scope="row">Price</th><td>$0</td><td>Coming soon</td><td>Coming soon</td></tr>
+          <tr data-fly="side"><th scope="row">Bowlers</th><td class="num">1</td><td>Up to 5</td><td>Unlimited</td></tr>
+          <tr data-fly="side"><th scope="row">Balls in each arsenal</th><td class="num">9</td><td>Unlimited</td><td>Unlimited</td></tr>
+          <tr data-fly="side"><th scope="row">Layouts and ball view</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr data-fly="side"><th scope="row">3D lane and printed sheets</th><td class="no">No</td><td>Yes</td><td>Yes</td></tr>
+          <tr data-fly="side"><th scope="row">Customer list and logo</th><td class="no">No</td><td class="no">No</td><td>Yes</td></tr>
+        </tbody>
+        <tfoot><tr><td></td>
+          <td><a class="btn btn--primary btn--sm" href="../app/?plan=free#signup">Start free</a></td>
+          <td><a class="btn btn--secondary btn--sm" href="mailto:Proshoplab@gmail.com?subject=Upgrade%20to%20Pro" aria-label="Email us to get Pro">Email for Pro</a></td>
+          <td><a class="btn btn--secondary btn--sm" href="mailto:Proshoplab@gmail.com?subject=Upgrade%20to%20Shop" aria-label="Email us to get Shop">Email for Shop</a></td>
+        </tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="q" id="questions" aria-labelledby="questions-h">
+    <div class="container">
+      <h2 id="questions-h" data-fly>What else do bowlers ask?</h2>
+      <dl class="faq">
+        <div data-fly><dt>Which balls are in the list?</dt><dd>567 US releases, current and from the last five years.</dd></div>
+        <div data-fly><dt>Do I need to install anything?</dt><dd>No. It runs in the browser and works offline.</dd></div>
+        <div data-fly><dt>How accurate is the ball motion?</dt><dd>A physics model for comparing layouts; your logged shots check it.</dd></div>
+        <div data-fly><dt>Lefties and two-handers?</dt><dd>Yes. The layout and lane follow each bowler’s hand.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-h">
+    <div class="container split">
+      <div class="split__text">
+        <h2 id="close-h" data-fly>Start with your own bowler.</h2>
+        <p class="lead" data-fly>Add yourself and up to 9 balls. Free for as long as you want, and we never ask for a card.</p>
+        <div class="close__go"><a class="btn btn--primary" href="../app/#signup">Start free</a><span class="nest" data-nest="close"></span></div>
+      </div>
+      <figure class="split__media" data-fly>
+        <div class="sheet"><img src="../assets/app/drill-sheet.png" width="1520" height="3826" loading="lazy" alt="The top of a printed drill sheet: the bowler, the ball, the layout and the grip."></div>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="container">
+    <p class="foot__mark">X-ING Pro Shop Lab</p>
+    <div class="foot__row">
+      <ul>
+        <li><a href="#plans">Plans</a></li>
+        <li><a href="#questions">Questions</a></li>
+        <li><a href="mailto:Proshoplab@gmail.com">Email us</a></li>
+        <li><a href="../app/">Sign in</a></li>
+      </ul>
+      <p>© 2026 X-ING Pro Shop Lab</p>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

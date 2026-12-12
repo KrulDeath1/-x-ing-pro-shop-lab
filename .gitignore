@@ -18,6 +18,10 @@ landing/assets/**
 !landing/assets/app/driller-layout.png
 !landing/assets/app/lane-2d.png
 !landing/assets/app/lane-3d.png
+# used by the v2 front page
+!landing/assets/app/arsenal.png
+!landing/assets/app/compare-layout.png
+!landing/assets/app/motion-stats.png
 !landing/assets/app/lane-3d-chase.webm
 !landing/assets/app/layout.png
 !landing/assets/app/log-a-shot.png

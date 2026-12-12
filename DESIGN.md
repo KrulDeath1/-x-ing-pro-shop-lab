@@ -2,244 +2,233 @@
 name: X-ING Pro Shop Lab
 description: A drilling layout app for bowlers and pro shops, with the reasons behind every layout.
 colors:
-  lane-white: "#eef0f3"
-  bench-grey: "#e2e5ea"
-  pin-black: "#0b0c0e"
-  slate-muted: "#4b515c"
-  cobalt: "#1f2de6"
-  cobalt-ink: "#ffffff"
-  night-bg: "#0b0c0e"
-  night-surface: "#17181a"
-  night-ink: "#eef0f3"
-  night-muted: "#8e8f92"
-  window-slate: "#1b2028"
-  window-ink: "#eceef0"
-  sky-ground: "#c6d3df"
-  sky-surface: "#d6e0e9"
-  sky-ink: "#25303a"
-  paper: "#ffffff"
+  midnight: "#02071d"
+  midnight-2: "#071129"
+  midnight-3: "#0f1c37"
+  ink: "#e7f0f9"
+  ink-2: "#bddcf7"
+  muted: "#98a9c1"
+  rule: "#1c2a48"
+  rule-2: "#364868"
+  azure: "#6bcbf7"
+  azure-ink: "#040c22"
+  focus: "#6bdaff"
+  lane-wood: "#dcb688"
+  lane-oil: "#85d2e5"
+  pin-white: "#f3f5f8"
+  pin-neck: "#d33a3c"
+  ball: "#104a97"
+  ball-2: "#021643"
 typography:
   display:
-    fontFamily: "Host Grotesk, system-ui, sans-serif"
-    fontSize: "clamp(38px, 3.24vw + 25.4px, 72px)"
-    fontWeight: 500
-    lineHeight: 1.04
-    letterSpacing: "-0.035em"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.75rem, 6vw + 1rem, 6.75rem)"
+    fontWeight: 300
+    fontStretch: "125%"
+    lineHeight: 1.02
+    letterSpacing: "-0.015em"
   headline:
-    fontFamily: "Host Grotesk, system-ui, sans-serif"
-    fontSize: "clamp(30px, 1.72vw + 23.3px, 48px)"
-    fontWeight: 500
-    lineHeight: 1.1
-    letterSpacing: "-0.035em"
-  title:
-    fontFamily: "Host Grotesk, system-ui, sans-serif"
-    fontSize: "20px"
-    fontWeight: 500
-    lineHeight: 1.3
-    letterSpacing: "-0.01em"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.25rem, 4.2vw + 1rem, 5.25rem)"
+    fontWeight: 300
+    fontStretch: "125%"
+    lineHeight: 1.05
+    letterSpacing: "-0.015em"
+  lead:
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.125rem, 0.6vw + 1rem, 1.5rem)"
+    fontWeight: 400
+    lineHeight: 1.45
   body:
-    fontFamily: "Host Grotesk, system-ui, sans-serif"
-    fontSize: "16px"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.55
-  lead:
-    fontFamily: "Host Grotesk, system-ui, sans-serif"
-    fontSize: "20px"
-    fontWeight: 400
-    lineHeight: 1.5
   label:
-    fontFamily: "Host Grotesk, system-ui, sans-serif"
-    fontSize: "13px"
-    fontWeight: 500
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
     lineHeight: 1.4
-    letterSpacing: "0.01em"
-  mono:
-    fontFamily: "JetBrains Mono, ui-monospace, Menlo, Consolas, monospace"
-    fontSize: "16px"
-    fontWeight: 500
 rounded:
-  sm: "8px"
-  md: "12px"
-  lg: "20px"
-  pill: "999px"
+  none: "0"
+  round: "50%"
 spacing:
-  s-1: "4px"
-  s-2: "8px"
-  s-3: "12px"
-  s-4: "16px"
-  s-5: "24px"
-  s-6: "32px"
-  s-7: "48px"
-  s-8: "64px"
-  s-9: "96px"
-  s-10: "128px"
+  3xs: "2px"
+  2xs: "4px"
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  lg: "24px"
+  xl: "40px"
+  2xl: "64px"
+  3xl: "96px"
+  4xl: "144px"
 components:
   button-primary:
-    backgroundColor: "{colors.cobalt}"
-    textColor: "{colors.cobalt-ink}"
-    rounded: "{rounded.pill}"
-    height: "44px"
+    backgroundColor: "{colors.azure}"
+    textColor: "{colors.azure-ink}"
+    rounded: "{rounded.none}"
+    height: "48px"
     padding: "0 24px"
   button-secondary:
-    backgroundColor: "{colors.bench-grey}"
-    textColor: "{colors.pin-black}"
-    rounded: "{rounded.pill}"
-    height: "44px"
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    height: "48px"
     padding: "0 24px"
-  pill:
-    backgroundColor: "{colors.bench-grey}"
-    textColor: "{colors.pin-black}"
-    rounded: "{rounded.pill}"
-    height: "32px"
-    padding: "0 12px"
-  card:
-    backgroundColor: "{colors.bench-grey}"
-    textColor: "{colors.pin-black}"
-    rounded: "{rounded.lg}"
-    padding: "24px"
-  card-plan-featured:
-    backgroundColor: "{colors.bench-grey}"
-    textColor: "{colors.pin-black}"
-    rounded: "{rounded.lg}"
-    padding: "24px"
-  app-window:
-    backgroundColor: "{colors.window-slate}"
-    textColor: "{colors.window-ink}"
-    rounded: "{rounded.lg}"
-  drill-sheet:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.pin-black}"
-    rounded: "{rounded.md}"
-    padding: "16px"
+  chip:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.none}"
+    height: "44px"
+    padding: "0 4px"
+  chip-selected:
+    backgroundColor: "{colors.azure}"
+    textColor: "{colors.azure-ink}"
+    rounded: "{rounded.none}"
+    height: "44px"
+  ball-card:
+    backgroundColor: "{colors.midnight-2}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "12px"
+  pin-button:
+    backgroundColor: "{colors.midnight}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.round}"
+    height: "64px"
+  pin-button-standing:
+    backgroundColor: "{colors.pin-white}"
+    textColor: "{colors.azure-ink}"
+    rounded: "{rounded.round}"
+    height: "64px"
 ---
 
-# Design System: X-ING Pro Shop Lab
+# Design System: X-ING Pro Shop Lab (the website)
+
+This is the system for the public front page, built in `landing/v2/` (tokens in `landing/v2/tokens.css`, lane materials and components in `landing/v2/site.css`). It replaced the earlier light "Lit Lane" cobalt system on 2026-12-11. The drilling tool at `/app/` keeps its own warm system and is not covered here.
 
 ## Overview
 
-**Creative North Star: "The Lit Lane"**
+**Creative North Star: "The Lane at Night"**
 
-The page is a lane under bright, even light: a cool off-white ground, near-black ink, and a single cobalt mark that works like the bench lamp over a drill press. The light shows you exactly where to look. Everything else stays quiet and exact, so the numbers (PAP, speed, revs, pin-to-PAP, VAL angle) and the app's own screens carry the page.
+The page is a bowling centre after hours: a deep midnight-blue ground to every edge, cool white ink, one azure signal colour, and the lane itself lit in its real materials (maple, oil, white pins). The app's own drilled ball and the app's own path down the lane are the page's proof. Nothing on it is invented: every board, angle and distance comes from the app for one sample bowler.
 
-Density is comfortable, not airy. Sections pair a short heading with real proof: a captured app screen, a printed drill sheet, a worked example, a ruled comparison. Depth comes from tone (ground, bench grey, white paper, one dark app window) rather than from shadows. The hero's dark window, the drilled ball over a lane seen from above, is the one heavy object on the page and the reason the rest can stay light.
+Headings are big, light and wide. Body text is plain. Corners are square. Structure comes from hairline rules and three steps of midnight, never from shadows on cards.
 
-The tone is a driller's: exact terms a pro shop trusts, plain words a bowler can follow. No decoration that doesn't explain something.
+The page moves with the scroll: headings and captures fly in from depth and keep going past, the layout card pins while it builds, and one ball travels from the lane's pocket through the page. With reduced motion everything is still and complete.
 
 **Key Characteristics:**
-- Cool off-white ground (#eef0f3) with one cobalt accent (#1f2de6), used sparingly.
-- Host Grotesk throughout, medium weight with tight tracking for headings; JetBrains Mono for numbers and specs.
-- Soft corners (12–20px) on panels and cards; pill buttons and chips.
-- Flat at rest; hairline lines (ink at 11% / 20%) do the structuring.
-- Real app screens and printed sheets as the imagery, never stock or illustration.
+- Midnight ground (#02071d) with two lifted surfaces and one azure accent (#6bcbf7).
+- Mona Sans throughout: display at weight 300 and 125% width, body at 400 and normal width.
+- Square corners everywhere except things that are round in life: pins and balls.
+- Hairline rules (#1c2a48, #364868) do the structuring.
+- Real app material only: the 3D ball scene, the traced lane path, the leave reads and the app's captures.
 
 ## Colors
 
-A cool, nearly colourless lane palette with one saturated blue that means "act here" or "this is yours".
-
 ### Primary
-- **Bench-Lamp Cobalt** (#1f2de6): primary buttons, links, focus, the featured Pro plan's outline and column tint, tick marks, numbered steps, and the "yours" row in the chart-vs-yours comparison. It is also the oil colour in the lane graphic. White text on it (cobalt-ink).
+- **Azure** (#6bcbf7): primary buttons, the selected chip, the wordmark's "X-ING", the leave label, the current mark on the edge lane. Text on it is Azure Ink (#040c22). Hover lifts it to Focus (#6bdaff), which is also the focus ring.
 
 ### Neutral
-- **Lane White** (#eef0f3): the page ground and the browser theme colour.
-- **Bench Grey** (#e2e5ea): cards, panels and the alternating section surface.
-- **Pin Black** (#0b0c0e): all read text and headings. Body copy stays in ink, not grey.
-- **Slate Muted** (#4b515c): captions, notes, small labels, and secondary table text only.
-- **Hairlines**: ink at 11% (`--line`) for rows and card borders, ink at 20% (`--line-strong`) for emphasis. These are mixes, not new colours.
-- **Night** (#0b0c0e / #17181a / #eef0f3 / #8e8f92): the inverted section and footer, with the light ink as its action colour.
-- **Window Slate** (#1b2028, text #eceef0): the app window frame in the hero, matching the app's own dark ball view.
-- **Sky Ground** (#c6d3df / #d6e0e9, ink #25303a): the lit ground behind the hero window.
-- **Paper** (#ffffff): printed sheets and app captures, shown as paper on the section.
+- **Midnight** (#02071d): the page ground and the browser theme colour.
+- **Midnight 2** (#071129): raised surfaces: the ball card, the pin deck, tooltips.
+- **Midnight 3** (#0f1c37): hover on chips.
+- **Ink** (#e7f0f9): headings and read text.
+- **Ink 2** (#bddcf7): leads, nav links, secondary read text.
+- **Muted** (#98a9c1): captions, table row heads, labels.
+- **Rule** (#1c2a48) and **Rule 2** (#364868): hairlines for sections, rows and outlines.
+
+### The lane's materials
+Used only inside the lane drawing, the edge lane, the pins and the travelling ball: **Lane Wood** (#dcb688, with a darker board line), **Lane Oil** (#85d2e5, fading down the pattern), **Pin White** (#f3f5f8) with the **Pin Neck** red stripe (#d33a3c), and the **Ball** gradient (#104a97 to #021643).
 
 ### Named Rules
-**The One Lamp Rule.** Cobalt is the only saturated colour on the page. It marks action, selection or "yours", never decoration, and covers a small share of any screen.
+**The One Signal Rule.** Azure is the only colour outside the lane's own materials. It marks action and selection, never decoration.
 
-**The Ink Floor Rule.** Text people read is 16px or more in Pin Black. Slate Muted is for captions and labels, never for paragraphs.
+**The Real Materials Rule.** Wood, oil, pin and ball colours appear only on things that are those objects.
 
 ## Typography
 
-**Display Font:** Host Grotesk (with system-ui, sans-serif)
-**Body Font:** Host Grotesk (with system-ui, sans-serif)
-**Label/Mono Font:** JetBrains Mono (with ui-monospace, Menlo, Consolas)
+**Font:** Mona Sans (variable: weight and width), with ui-sans-serif and system-ui.
 
-**Character:** One grotesk at two voices: medium weight, tightly tracked (−0.035em, −0.04em at the largest sizes) for headings; regular for reading. Mono marks the numbers a driller would write on a sheet.
+**Character:** one family at two voices. Display and headings are light (300) and wide (125%), tracked slightly tight. Reading text is 400 at normal width. No mono, no tracked capitals, no eyebrows.
 
 ### Hierarchy
-- **Display** (500, clamp 38–72px, 1.04): the hero heading and the closing word only.
-- **Headline** (500, clamp 30–48px, 1.1): section headings.
-- **Title** (500, 18px, 20px from 1024px, 1.3, −0.01em): card and plan titles, in the text face.
-- **Lead** (400, 18px, 20px from 1024px, 1.5, max 60ch): the sentence under a section heading, in ink.
-- **Body** (400, 16px, 1.55, max about 52–78ch): read text.
-- **Small** (400, 14px, 1.5): captions, notes and table cells, in Slate Muted.
-- **Label** (500, 13px, 1.4, +0.01em): chips, group rows, table sub-labels.
-- **Mono** (500): values such as speeds, rev rates and distances inside running text and tables.
+- **Display** (300, 125% wide, clamp 2.75–6.75rem): the hero heading only, at most 15ch wide.
+- **Headline** (300, 125% wide, clamp 2.25–5.25rem): section headings, each a question a bowler asks, at most 16ch wide.
+- **Layout title** (300, 125% wide, clamp 2–3.75rem, Ink): the layout name heading the layout card.
+- **Lead** (400, clamp 1.125–1.5rem, Ink 2): the one sentence under a heading.
+- **Body** (400, 16px, 1.55): read text.
+- **Label** (400, 14px): chips, table cells, lane labels, captions. 13px for hints and tooltips.
 
 ### Named Rules
-**The No Lone Word Rule.** Read text uses `text-wrap: pretty`; headings break by sense, not by width.
+**The One Weight Rule.** A heading is one weight and one colour. Never an italic or coloured word inside it.
 
 ## Layout
 
-A 1280px container with an 80px gutter on desktop (48px from 640px, 24px on a phone) and a 24px column gap (12px on a phone). Spacing runs on a 4px base scale: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. One heading-to-content gap of 48px (32px on a phone).
+A centred 1440px container with a 64px gutter and a 32px column gap. Sections are separated by 120–176px and a hairline. About 80 visible words per screen and 450 on the page.
 
-Sections are at least one screen tall and grow with their content. Surfaces alternate (Lane White, Bench Grey) as pairs, with one inverted Night section. The hero is centred: heading, lead, the two audiences as chips, then the 600px app window over the lane ground. On phones sections pad 96px top and 48px bottom, side-by-side items stack, and wide tables shrink their plan columns to 72px and drop sub-labels.
+The hero is a Stage: the heading, lead and two buttons on the left, the ball card (340px) on the right, the full-width lane band below, all inside 1280×800. Content sections are questions: a 12-column split of text and capture, a wide 3D-lane video with its figures, a four-tile bento of shop captures, a plans table, and a question list.
+
+Below 60rem splits stack. Below 40rem the lane turns upright with its labels beside it on two lines, and the pinned and travelling effects switch off.
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tone: ground, bench-grey cards, white paper, and the one dark window. Shadows appear only where a real object sits on the page (a printed sheet, an app capture, the hero window), and always as a hairline ring plus one long, soft drop.
-
-### Shadow Vocabulary
-- **Paper** (`box-shadow: 0 0 0 1px rgb(11 12 14 / 6%), 0 24px 48px -24px rgb(11 12 14 / 28%)`): printed sheets and document captures.
-- **Capture** (`box-shadow: 0 1px 2px rgb(11 12 14 / 6%), 0 24px 48px -24px rgb(11 12 14 / 22%)`): app screens in the worked example.
-- **Window** (`box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 30px 60px -30px rgb(11 12 14 / .55)`): the hero's dark app window only.
-
-### Named Rules
-**The Real Object Rule.** Only things that exist off the page (paper, a screen, a window) cast a shadow. Cards and panels never do.
+Flat. Depth comes from the three midnight steps and from motion along the z-axis while scrolling. The only shadow is under the travelling ball, because it is an object in the air.
 
 ## Shapes
 
-Soft, consistent corners: 8px small, 12px for panels and paper, 20px for cards and windows. Buttons and chips are full pills. Circles mark small counters (numbered steps, ticks). Lines are 1px hairlines; the only heavier line is the 3px cobalt top rule on the featured plan's column.
+Square corners on buttons, chips, cards, tables and panels. Circles only for pins, balls and the nests the travelling ball lands in. Lines are 1px hairlines.
+
+## Motion
+
+- **Easing:** `cubic-bezier(0.16, 1, 0.3, 1)` out; 120ms for presses and hovers, 220ms for small reveals, 420ms for swaps.
+- **Fly-in:** elements tied to the scroll: from below the middle of the screen they come in from up to 720px deep, tilted up to 22° and faded; past the top they go on toward the viewer. Plan rows come in from alternate sides. On phones only a short rise and fade.
+- **Pinned card:** the layout card holds for about 2.6 screens while its rows switch on in order and the big ball turns.
+- **Travelling ball:** from the pocket to the big ball, then to the nests beside the video, the pin deck and the closing button.
+- **Lane roll:** the path draws and the ball rolls in 2.8s, once, when the lane is 35% visible, and again on each layout change.
+- **Presses:** buttons scale to 0.97, chips to 0.96, pins to 0.92 with a short knock.
+- **Reduced motion:** no transforms; the lane is drawn complete, the card is filled, the video keeps its controls.
 
 ## Components
 
 ### Buttons
-- **Shape:** full pill (999px), 44px tall (36px small), 24px side padding.
-- **Primary:** cobalt with white label, a small chevron after the label that slides 3px on hover; hover darkens toward ink.
-- **Secondary:** tonal (ink at 8% on the ground), no border; on a phone in a button row it becomes an underlined text link.
-- **Active:** presses down 1px and scales to 98.5%. Transitions run 180ms on `cubic-bezier(.2, .8, .2, 1)`.
+- 48px tall (44px small), 24px side padding, square, 1px Azure outline.
+- **Primary:** Azure with Azure Ink text; hover to Focus.
+- **Secondary:** transparent with Ink text and the Azure outline.
+- One primary style on the page.
 
-### Chips
-- **Style:** pill, 32px tall (36px in the hero, 44px on touch), bench-grey with a hairline border, 13px label.
+### Layout chips
+44px tall, square, 1px Rule 2 outline, Ink 2 label. Selected is Azure fill with `aria-pressed="true"`. They switch the ball, the lane and the card together.
 
-### Cards / Containers
-- **Corner Style:** 20px.
-- **Background:** Bench Grey on Lane White (and the reverse on bench sections).
-- **Shadow Strategy:** none (see The Real Object Rule).
-- **Border:** 1px hairline.
-- **Internal Padding:** 24px (16px on a phone). An "open" card drops its box so a panel of app UI sits directly on the section.
-- **Featured plan:** cobalt border plus a 1px cobalt inner ring.
+### Ball card (signature)
+A Midnight 2 panel with a hairline, holding the app's drilled ball rebuilt in three.js (drag to turn; slow turn at rest) over its still image, then the chips and a one-line caption.
 
-### Comparison table
-A bench-grey box with 20px corners holding a fixed table: hairline rows, muted group rows, cobalt tick circles for "yes", faint crosses for "no", and the Pro column tinted cobalt at 6% with a 3px cobalt top rule. Folded under the plan cards behind a disclosure.
+### Lane (signature)
+The app's top-down lane: wood boards, the oil pattern fading toward 45 ft, seven arrows, ten pins, and the app's path for the chosen layout. Leader lines drop to square labels for laydown, breakpoint and pocket.
 
-### Navigation
-Card-style nav bar, 72px tall (56px on a phone), with the primary button at 44px; on a phone it opens to a full-width menu with a 48px button.
+### Layout card
+A definition list: the layout title, then Pin, PSA, Revs up, Track flare and Why, each on a hairline row with a Muted term column.
 
-### App window (signature)
-A dark slate window (#1b2028) with a 40px title bar, three grey dots and a 13px caption, holding the app's own ball view. It sits over a top-down lane drawing (boards, gutters, arrows, range dots, cobalt oil fading at 38 ft). It is the hero's proof and is sized so its labels (Pin, PAP, PSA, VAL) stay readable.
+### Pin deck
+A Midnight 2 panel with ten round pin buttons in deck order. Standing pins turn Pin White with the red neck ring; the app's read and move appear beside it (below it on phones).
 
-### Drill sheet (signature)
-A white paper card with 12px corners and the Paper shadow, showing the printed sheet whole with a one-line centred caption beneath.
+### Edge lane
+A 12px wooden lane at the right edge, 56% of the screen tall, with a small ball that rolls down as you scroll and ticks that jump to each section, labelled on hover and focus.
+
+### Plans table
+Hairline rows, Muted row heads, plan columns in Ink, "No" in Muted, buttons in the footer row.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use Bench-Lamp Cobalt (#1f2de6) only for action, selection and "yours".
-- **Do** show the real app and real printed sheets as the page's imagery, cropped so each ends on whole content.
-- **Do** keep read text at 16px or more in Pin Black, with `text-wrap: pretty`.
-- **Do** put numbers a driller would write down in JetBrains Mono.
-- **Do** structure with 1px hairlines and tonal surfaces before reaching for shadows.
+- **Do** take every number, path and reason from the app.
+- **Do** keep Azure for action and selection only.
+- **Do** keep corners square except pins and balls.
+- **Do** give every scroll effect a still, complete state for reduced motion and for no script.
 
 ### Don't:
-- **Don't** add a second saturated colour or a gradient accent.
-- **Don't** put shadows on cards or panels; only paper, captures and the hero window cast one.
-- **Don't** set paragraphs in Slate Muted.
-- **Don't** use stock photos or illustration where an app screen or sheet can show the real thing.
+- **Don't** add shadows to cards or panels.
+- **Don't** use a second accent colour or a gradient outside the lane's materials.
+- **Don't** take over the browser's scrolling.
+- **Don't** invent metrics, quotes, logos or prices; Pro and Shop say "Coming soon".
