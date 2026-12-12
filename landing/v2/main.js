@@ -73,7 +73,7 @@ function choose(key) {
   for (const el of $$('[data-title]')) el.textContent = L.title;
   for (const el of $$('[data-card]')) el.textContent = tidy(L.card[+el.dataset.card][1]);
   $('[data-reasons]').textContent = [L.reasons[0], L.reasons.at(-1)].join(' ');
-  for (const img of [$('#ballStill'), $('#layoutStill')]) { img.src = `./img/ball-${key}.png`; img.alt = img.alt.replace(/\d+° × [\d½¼]+″ × \d+°/, L.title); }
+  for (const img of [$('#ballStill'), $('#layoutStill')]) { img.src = new URL(`./img/ball-${key}.png`, import.meta.url).href; img.alt = img.alt.replace(/\d+° × [\d½¼]+″ × \d+°/, L.title); }
   drawLane(L); roll();
   ball3d?.show(L.ball);
   $('.ballcard').classList.remove('is-swapped'); void $('.ballcard').offsetWidth; $('.ballcard').classList.add('is-swapped');

@@ -8,7 +8,7 @@
   "footer": "statement",
   "imagery": "app captures, app ball render, app lane path",
   "photos": [],
-  "entry": "landing/v2/index.html",
+  "entry": "landing/index.html",
   "fingerprint": "midnight-faq-lane",
   "sections": [
    "hero",

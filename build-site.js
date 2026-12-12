@@ -27,8 +27,8 @@ copy(path.join(root, 'js', 'pin-carry-table.js'),path.join(out, 'app', 'js', 'pi
 const list = fs.readFileSync(path.join(landing, 'tools', 'loaded-files.txt'), 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
 for (const f of list) copy(path.join(landing, f), path.join(out, f));
 copy(path.join(landing, 'share.jpg'), path.join(out, 'share.jpg'));
-// each effect and moment the page uses ships whole (stills and fallbacks it may load later)
-for (const d of ['assets/moments/word-highlight', 'assets/moments/iris-opens']) copyDir(path.join(landing, d), path.join(out, d));
+// every layout's ball still ships, not only the one shown first (the others load when a layout button is pressed)
+copyDir(path.join(landing, 'v2', 'img'), path.join(out, 'v2', 'img'));
 
 // old links to the app's file name open the app
 fs.writeFileSync(path.join(out, '_redirects'), '/x-ing-pro-shop-lab.html /app/ 301\n');

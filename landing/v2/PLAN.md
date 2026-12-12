@@ -82,4 +82,4 @@ A fresh landing page for X-ING Pro Shop Lab, drafted in `landing/v2/` next to th
 - **Oil in the lane drawing:** a simple 45 ft taper, not the app's real pattern data.
 - **Captures:** the app captures are reused as they are. Some predate the app's latest look. `landing/tools/shots.mjs` can re-take them before launch.
 - **Data refresh:** `data/layouts.js` comes from a one-off capture script outside the repo. `data/leave.js` is rebuilt with `node landing/v2/tools/build-leave.mjs`.
-- **Promotion:** the draft still lives in `landing/v2/`; the live `landing/index.html` is unchanged.
+- **Front page:** since 2026-12-11 this is `landing/index.html`, loading its files from `landing/v2/`. Run the sweep from `landing/` on `index.html v2/site.css`. `share.jpg` is still the old cobalt look.
