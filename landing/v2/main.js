@@ -65,7 +65,12 @@ import('./ball3d.js').then(({ mountBall }) => {
 }).catch(() => { /* no WebGL or no network: the still image stays */ });
 
 /* ---------- the layout chips ---------- */
-const tidy = s => (s || '').split(' (')[0].replace(/(up|down|over)(toward|away)/g, '$1, $2').replace(/"/g, '″');
+const FRAC = { '1/8': '⅛', '1/4': '¼', '3/8': '⅜', '1/2': '½', '5/8': '⅝', '3/4': '¾', '7/8': '⅞' };
+const tidy = s => {
+  const t = (s || '').split(' (')[0].replace(/(up|down|over)(toward|away)/g, '$1, $2').replace(/"/g, '″')
+    .replace(/(\d)? ?\b([1357]\/[248])(?!\d)/g, (m, whole, f) => (whole || '') + FRAC[f]);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 function choose(key) {
   const L = LAYOUTS.find(l => l.key === key); if (!L || L === current) return;
   current = L;
