@@ -1,680 +1,293 @@
-<!doctype html>
-<html lang="en" data-type="software" data-radius="soft" data-ground="sky" data-buttons="pill" data-motion>
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>X-ING Pro Shop Lab: drilling layout app for bowlers and pro shops</title>
-<meta name="description" content="Enter a bowler's PAP, speed and rev rate, get a drilling layout with the reasons behind it, and watch the drilled ball roll down your lane pattern.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-ING Pro Shop Lab: see the layout roll before you drill</title>
+<meta name="description" content="Bowling ball drilling layouts from your PAP, speed and revs, with the reasons, the drilled ball and its path down the lane.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="X-ING Pro Shop Lab: drilling layout app for bowlers and pro shops">
-<meta property="og:description" content="A layout from your PAP, speed and revs, with the ball's motion on your pattern.">
+<meta property="og:title" content="X-ING Pro Shop Lab: see the layout roll before you drill">
+<meta property="og:description" content="A layout from your PAP, speed and revs, with its reasons, the drilled ball and its path down the lane.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#eef0f3">
-<!-- <link rel="canonical" href="https://[domain to come]/"> -->
-<meta name="site-kind" content="software">
-<meta name="page-type" content="software">
+<meta name="theme-color" content="#02071d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
-<style>
-:root {
-  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #4b515c;
-  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
-  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
-  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
-  --font-display: "Host Grotesk", system-ui, sans-serif;
-  --font-text: "Host Grotesk", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.035em;
-  --display-tracking-xl: -0.04em;
-}
-</style>
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script src="assets/backgrounds/backgrounds.js"></script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/word-highlight/moment.js">
-<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
-<!-- page CSS: only what sits inside a visual, and one --p-h per card group -->
-<style>
-  /* the app's own screens, captured from X-ING (tools/shots.mjs): shown from their top-left corner */
-  .shot { display: block; width: 100%; height: auto; }
-  .panel > .frame__img.shot--top { object-fit: cover; object-position: left top; }
-  .menu-card .panel { --p-h: 200px; }
-  /* a printed sheet or a narrow app view, shown whole as paper on the section, with a one-line caption */
-  .sheet { margin: 0; display: grid; gap: var(--s-3); align-content: start; justify-items: center; }
-  .sheet__paper { width: 100%; max-width: 560px; background: #fff; border-radius: var(--r-md); padding: var(--s-4); box-shadow: 0 0 0 1px rgb(11 12 14 / 6%), 0 24px 48px -24px rgb(11 12 14 / 28%); }
-  .sheet__paper img { display: block; width: 100%; height: auto; }
-  .sheet--narrow .sheet__paper { max-width: 340px; padding: var(--s-5); }
-  .sheet--narrow figcaption { max-width: 340px; }
-  .sheet figcaption { max-width: 560px; font-size: var(--t-small); color: var(--muted); text-align: center; text-wrap: pretty; }
-  /* a document view (rows of text): shown whole, as a sheet on the panel, not cropped to fill it */
-  .panel.panel--doc { display: grid; align-content: center; padding: var(--s-5); }
-  .panel.panel--doc > img { position: static; inset: auto; width: 100%; height: auto; object-fit: initial; border-radius: var(--r-md); box-shadow: 0 0 0 1px rgb(11 12 14 / 6%), 0 18px 36px -20px rgb(11 12 14 / 25%); }
-  /* a wide view at the app's own size, cut by the panel's right edge */
-  .panel.panel--cut > img { width: 818px; max-width: none; }
-  #plans .card--plan .price { min-height: 48px; display: flex; align-items: center; }
-  /* hero window: the drilled ball view from Layout A, over a lane seen from above (boards, gutters, the foul
-     line, the range dots, the arrows, and the oil, heaviest in the middle boards, fading out at 38 ft) */
-  .hero__window .d-win { background: #1b2028; color: #eceef0; border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 30px 60px -30px rgb(11 12 14 / .55); }
-  .hero__window .d-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(255 255 255 / .07); font-size: 13px; color: #a7adb5; white-space: nowrap; overflow: hidden; }
-  .hero__window .d-win__bar b { font-weight: 500; color: #eceef0; }
-  .hero__window .d-win__bar .sp { flex: 1; }
-  .hero__window .d-win__dots { display: flex; gap: 6px; } .hero__window .d-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #3a3e43; }
-  /* narrow: the bar keeps the layout's numbers (the proof) and drops its title */
-  @media (max-width: 479px) { .hero__window .d-win__bar > span:nth-child(2) { display: none; } }
-  .hero__window .d-win__body.ball { display: block; padding: 0; background: #1b2028; }
-  .hero__window .d-win__body.ball img { display: block; width: 100%; height: auto; }
-  .lane-ground { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .lane-ground .lg-gutter { fill: color-mix(in oklab, var(--p-ink) 13%, var(--p-bg)); }
-  .lane-ground .lg-a { fill: color-mix(in oklab, var(--p-ink) 2%, var(--p-bg)); }
-  .lane-ground .lg-b { fill: color-mix(in oklab, var(--p-ink) 5%, var(--p-bg)); }
-  .lane-ground .lg-mark { fill: color-mix(in oklab, var(--p-ink) 40%, var(--p-bg)); }
-  .lane-ground stop { stop-color: var(--p-accent); }
-  .lane-ground rect[mask] { opacity: .16; }
-  /* the hero: the words on the left; on the right the lane stands up the way the bowler sees it (the foul line at
-     the foot, the hook running up into the 1-3 pocket, the rack at the top), with the ball view laid over its heads.
-     The hero grows past one screen rather than cut the window, and stacks below 1024 */
-  main > .hero.hero--lane { height: auto; min-height: 100vh; min-height: 100svh; }
-  main > .hero.hero--lane > .wrap { height: auto; }
-  .hero__split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-8); align-items: center; min-height: calc(100svh - var(--nav) - var(--hgap) - var(--hpadb)); }
-  .hero--lane .hero__c { display: grid; gap: var(--s-5); justify-items: start; text-align: left; }
-  .hero--lane h1 { font-size: clamp(44px, 3.9vw + 16px, 84px); line-height: .98; letter-spacing: -0.04em; max-width: 10ch; }
-  .hero--lane .btn-row { margin-top: var(--s-2); }
-  .hero--lane .hero__who { justify-content: flex-start; }
-  .hero__stage { --sh: clamp(460px, 72svh, 660px); --lw: calc(var(--sh) * 426 / 1400); position: relative; height: var(--sh); }
-  /* the lane is the ground here, so the page's lit backdrop behind a hero window stays off */
-  html .hero--lane .hero__window.hero__stage { background: none; border-radius: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  .hero__lane-panel { position: absolute; top: 0; right: 0; width: var(--lw); height: 100%; border-radius: var(--r-lg); overflow: hidden; background: color-mix(in oklab, var(--p-ink) 13%, var(--p-bg)); }
-  .hero__lane-panel > svg { display: block; }
-  .hero__stage > .d-win { position: absolute; z-index: 1; top: 50%; translate: 0 -50%; width: min(520px, calc(100% - var(--lw) * .4)); right: calc(var(--lw) * .45); }
-  .lane-path { fill: none; stroke: var(--p-accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-  .lane-pins circle { fill: #fff; stroke: color-mix(in oklab, var(--p-ink) 28%, transparent); stroke-width: 1.5; }
-  .lane-pins circle.lane-pin-neck { fill: none; stroke: color-mix(in oklab, var(--p-ink) 22%, transparent); }
-  .lane-ball > circle { fill: var(--p-accent); }
-  .lane-ball > circle.lane-ball-hole { fill: color-mix(in oklab, var(--p-accent) 35%, #000); }
-  @media (max-width: 1023px) {
-    .hero__split { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); min-height: 0; }
-    .hero__stage { --sh: 520px; }
-  }
-  /* on a phone the proof comes before the buttons (the sticky bar carries the sign-up while they are below the screen), so the ball view
-     sits inside the first screen: heading, lead, ball view, then the actions */
-  @media (max-width: 639px) {
-    .hero__split { gap: var(--s-5); }
-    .hero--lane .hero__c { display: contents; }
-    .hero--lane .hero__c > * { justify-self: start; }
-    .hero--lane .hero__c > .btn-row { order: 2; margin-top: var(--s-3); }
-    .hero--lane .hero__c > .hero__who { order: 3; }
-    .hero__stage { --sh: 400px; order: 1; }
-    .hero__stage > .d-win { width: calc(100% - 24px); right: auto; left: 0; top: var(--s-5); bottom: auto; translate: none; }
-  }
-  .hero__who { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2); margin: 0; font-size: var(--t-small); }
-  .hero__who .pill { height: 36px; padding-inline: var(--s-4); }
-  @media (pointer: coarse) { .hero__who .pill { height: 44px; } }
-  .close__keep { margin: var(--s-3) 0 0; font-size: var(--t-small); color: var(--muted); max-width: 52ch; }
-  /* the worked example: the answer leads. The bowler's card, then the layout shown big with its three numbers read out
-     under it as a key (the Dual Angle reading), then the counter line */
-  .ex-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-7); align-items: end; }
-  .ex-head h2 { font-size: clamp(36px, 2.6vw + 18px, 60px); line-height: 1.02; letter-spacing: -0.04em; max-width: 12ch; }
-  .ex-head p { max-width: 52ch; }
-  .ex-flow { display: grid; grid-template-columns: minmax(0, 300px) 48px minmax(0, 1fr); gap: var(--s-6); align-items: center; margin-top: var(--s-8); }
-  .ex__step { margin: 0; display: grid; gap: var(--s-3); justify-items: start; min-width: 0; }
-  .ex__step figcaption { display: flex; align-items: center; gap: var(--s-2); font-weight: 500; }
-  .ex__n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 500 12px/1 var(--font-mono); }
-  .ex__shot { max-width: 100%; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: var(--r-lg); overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgb(11 12 14 / 6%), 0 24px 48px -24px rgb(11 12 14 / 22%); }
-  .ex__shot img { display: block; max-width: 100%; height: auto; }
-  .ex-in .ex__shot img { width: 300px; }
-  .ex-out { gap: var(--s-4); }
-  .ex-out .ex__shot img { width: 660px; }
-  .ex__arrow { flex: none; width: 48px; align-self: center; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .ex-key { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: var(--s-7); margin: var(--s-3) 0 0; }
-  .ex-key > div { display: grid; gap: var(--s-1); padding-top: var(--s-3); border-top: 2px solid var(--accent); }
-  .ex-key dt { font-size: var(--t-small); color: var(--muted); }
-  .ex-key dd { margin: 0; font: 500 clamp(28px, 1.2vw + 20px, 40px)/1 var(--font-mono); letter-spacing: -0.02em; }
-  .ex__gloss { max-width: 46ch; margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.55; }
-  /* the two audiences: one tab pair over the example, the bowler's numbers or the counter's fit. Tabs at full
-     button height, each intro under them in the head's right column */
-  .ex-pick { display: grid; gap: var(--s-4); justify-items: start; }
-  .ex-tabs { padding: var(--s-1); border-radius: var(--r-btn); background: var(--card); border: 1px solid var(--line); gap: var(--s-1); }
-  .ex-tabs .tab { height: 40px; padding-inline: var(--s-5); border: 0; font-size: var(--t-body); color: var(--ink); }
-  .ex-tabs .tab:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
-  .ex-tabs .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); }
-  .ex-tabs .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #app { scroll-margin-top: 0; }
-  /* the counter's fit: the sheet's numbers as a small fit card, values in mono as a driller writes them */
-  .ex-fit { width: 300px; padding: var(--s-5); display: grid; gap: var(--s-4); color: var(--ink); }
-  .ex-fit p { margin: 0; font-size: var(--t-small); }
-  .ex-fit__grip { color: var(--muted); }
-  .ex-fit table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
-  .ex-fit th, .ex-fit td { padding: var(--s-2) 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
-  .ex-fit thead th { font-size: var(--t-label); color: var(--muted); padding-top: 0; vertical-align: bottom; }
-  .ex-fit tbody th { text-align: left; font-weight: 500; }
-  .ex-fit td { font: 500 16px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
-  .ex-fit__pap { display: flex; justify-content: space-between; gap: var(--s-3); font-weight: 500; }
-  .ex-fit__pap span { font: 500 16px/1.3 var(--font-mono); }
-  #ex-shop .ex-key { grid-template-columns: repeat(2, minmax(0, max-content)); }
-  #ex-shop .ex-key dd { font-size: clamp(20px, 1vw + 12px, 30px); white-space: nowrap; }
-  #ex-shop .ex-out .ex__shot img { width: 648px; }
-  @media (max-width: 639px) { #ex-shop .ex-key { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } .ex-fit { width: 100%; } }
-  @media (max-width: 1023px) {
-    .ex-head { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-    .ex-flow { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
-    .ex-flow > .ex__arrow { transform: rotate(90deg); margin-left: var(--s-2); }
-  }
-  @media (max-width: 639px) {
-    .ex-key { gap: var(--s-5); }
-    .ex-key dd { font-size: 26px; }
-  }
-  /* the statement: words rest at readable ink (about 6:1) before the scroll lights them ... */
-  .mo-wh .mo-w { color: color-mix(in oklab, var(--ink) 70%, var(--bg)); }
-  /* ... then the two answers as two frames of a bowling score sheet, each with its mark box in the corner: an open
-     frame for the chart, a strike for the sample bowler */
-  #statement .mo-wh__text { font-size: clamp(30px, 2.4vw + 14px, 52px); line-height: 1.12; letter-spacing: -0.035em; max-width: 22ch; }
-  .statement-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-8); align-items: center; }
-  .scoresheet { display: grid; margin: 0; border: 1px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; background: var(--bg); }
-  .score-frame { position: relative; display: grid; gap: var(--s-2); padding: var(--s-5); padding-right: calc(var(--s-5) + 40px); min-height: 120px; }
-  .score-frame + .score-frame { border-top: 1px solid var(--line-strong); }
-  .score-frame dt { font-size: var(--t-label); font-weight: 500; letter-spacing: .01em; color: var(--muted); }
-  .score-frame--you dt { color: var(--accent); }
-  .score-frame dd { margin: 0; font-size: var(--t-lead); line-height: 1.4; }
-  .score-frame dd b { font-family: var(--font-mono); font-weight: 500; }
-  .score-mark { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center;
-    border-left: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); font: 500 18px/1 var(--font-mono); color: var(--muted); }
-  .score-frame--you .score-mark { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .score-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-  @media (max-width: 1023px) { .statement-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); } #statement .mo-wh__text { max-width: 30ch; } }
-  /* read text breaks without a lone last word */
-  main p, main li, main dd, main figcaption { text-wrap: pretty; }
-  .nowrap { white-space: nowrap; }
-  /* features: one spec list, ruled off like the rows of a drill sheet. The lane leads: the app's 3D lane plays a
-     recorded roll (the sample bowler, chase camera, a quarter speed, from tools/lane-clip.mjs) in the row's wide
-     column at full height; then the arsenal (Pro), each row's picture on the other side */
-  #features h2 { font-size: clamp(36px, 2.6vw + 18px, 60px); line-height: 1.04; letter-spacing: -0.04em; max-width: 20ch; }
-  .spec-row--lane { padding-top: 0; border-top: 0; }
-  .spec-row--lane > .lane-clip { --p-h: 560px; height: var(--p-h); border-radius: var(--r-lg); }
-  .lane-clip { overflow: hidden; background: #17181a; }
-  .lane-clip > video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
-  #arsenal, #log { scroll-margin-top: calc(var(--nav) + var(--s-5)); }
-  @media (max-width: 1023px) { .spec-row--lane > .lane-clip { --p-h: 440px; } }
-  @media (max-width: 639px) { .spec-row--lane > .lane-clip { --p-h: 320px; } }
-  .spec-list { display: grid; margin-top: var(--s-4); }
-  .spec-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); align-items: center; padding-block: var(--s-6); border-top: 1px solid var(--line); }
-  .spec-row:last-child { border-bottom: 1px solid var(--line); }
-  .spec-row:nth-child(even) > .spec-words { order: 2; }
-  .spec-words { display: grid; gap: var(--s-3); align-content: center; }
-  .spec-words h3 { font-size: clamp(24px, 1vw + 18px, 34px); font-weight: 500; line-height: 1.12; letter-spacing: -0.025em; max-width: 16ch; }
-  .spec-words p { max-width: 40ch; }
-  /* each picture fills its panel edge to edge at its own shape, never cropped */
-  #features .spec-row:not(.spec-row--lane) > .panel { --p-h: 0px; min-height: 0; display: block; padding: 0; width: 100%; max-width: 500px; justify-self: center; border-radius: var(--r-lg); }
-  #features .spec-row:not(.spec-row--lane) > .panel > img { position: relative; z-index: 1; inset: auto; display: block; width: 100%; max-width: none; height: auto; max-height: none; object-fit: initial; border-radius: 0; box-shadow: none; }
-  /* the shot log is a tall phone screen: kept narrow so the row stays about as tall as its neighbours */
-  #features .spec-row.spec-row--log > .panel { max-width: 300px; }
-  @media (max-width: 767px) {
-    .spec-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-    .spec-row:nth-child(even) > .spec-words { order: 0; }
-  }
-  /* pro shops: the sheet leads. Bigger words, the counter's four steps two by two over cobalt rules, and the printed
-     sheet shown large on the right, rising out of the section's foot (the section has no bottom padding, so the
-     sheet's fade meets the next section) */
-  #shops { padding-bottom: 0; overflow: clip; }
-  .shop-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--s-8); align-items: start; }
-  .shop-words { display: grid; gap: var(--s-5); justify-items: start; padding-bottom: calc(var(--padb) + var(--bar)); }
-  .shop-words h2 { font-size: clamp(36px, 2.6vw + 18px, 60px); line-height: 1.04; letter-spacing: -0.04em; max-width: 14ch; }
-  .shop-steps { list-style: none; margin: var(--s-3) 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-6); row-gap: var(--s-5); }
-  .shop-steps li { display: grid; gap: var(--s-1); padding-top: var(--s-3); border-top: 2px solid var(--accent); }
-  .shop-steps b { font-size: var(--t-card); font-weight: 500; letter-spacing: -0.01em; }
-  .shop-sheet { align-self: stretch; display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: var(--s-4); }
-  .shop-sheet figcaption { max-width: 48ch; }
-  .shop-sheet .sheet__paper { max-width: 600px; max-height: 620px; overflow: hidden; border-radius: var(--r-md) var(--r-md) 0 0;
-    -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
-  @media (max-width: 1023px) {
-    .shop-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
-    .shop-words { padding-bottom: 0; }
-    .shop-sheet .sheet__paper { max-height: 520px; }
-  }
-  @media (max-width: 639px) { .shop-steps { grid-template-columns: minmax(0, 1fr); } }
-  /* plans: the key differences per plan, a quiet price until checkout opens */
-  .price__soon { font-size: var(--t-body); font-weight: 500; color: var(--muted); }
-  .plan-next { margin: calc(-1 * var(--s-2)) 0 0; font-size: var(--t-small); color: var(--muted); }
-  .plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-  .plan-list li { position: relative; padding-left: 24px; }
-  .plan-list li::before { content: ""; position: absolute; left: 3px; top: .5em; width: 10px; height: 5px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
-  /* every feature, plan by plan: folded under the plan cards, opened by its toggle or a link to #compare */
-  .pc-more { margin-top: var(--s-6); }
-  .pc-more > summary { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; list-style: none; }
-  .pc-more > summary::-webkit-details-marker { display: none; }
-  .pc-more > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 160ms ease; }
-  .pc-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
-  .pc-more > .pc { margin-top: var(--s-4); }
-  /* the top-down lane in the questions section, cut by its frame */
-  .lane-top { position: relative; height: 360px; margin-top: var(--s-4); overflow: hidden; }
-  .lane-top img { position: absolute; left: 50%; top: 24px; height: 640px; transform: translateX(-50%); border-radius: var(--r-md); }
-  @media (max-width: 639px) { .lane-top { height: 360px; } .lane-top img { height: 560px; } }
-  /* the hero's sub-line is read text: ink, not grey (7:1) */
-  .hero--lane .hero__lead { color: var(--ink); max-width: 44ch; }
-  /* the name in the close: room for its cap height so nothing is clipped */
-  .close__word { line-height: 1; padding-top: .04em; }
-  /* plans: every feature side by side, ticks per plan (the Pro column carries the featured card's accent) */
-  /* on a short laptop screen (1366x768) a section's content can be taller than one screen, and the system's fixed
-     one-screen height then lays it over the next section: every section (not the hero) is at least one screen and grows
-     with its content, as the system already does on tablets */
-  @media (min-width: 1280px) {
-    main > :is(section, .section):not(.hero, .section--hero), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100vh); min-height: calc(var(--h, 1) * 100svh); }
-    :where(main > :is(section, .section):not(.hero, .section--hero), footer.closing) { display: flex; flex-direction: column; }
-    main > :is(section, .section):not(.hero, .section--hero) > :is(.wrap, .container), footer.closing > .wrap { flex: 1 0 auto; height: auto; min-height: 0; }
-  }
-  /* the close keeps the name in its own row: the row is never shorter than the heading, the button and the
-     word, so the word ends a full gap above the footer links instead of running over them on a short screen */
-  footer.closing > .wrap { grid-template-rows: 1fr auto; row-gap: var(--s-8); }
-  .pc { display: grid; gap: var(--s-4); }
-  .pc__box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-  .pc table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .pc col.pc__plan { width: 128px; }
-  .pc th, .pc td { padding: var(--s-2) var(--s-4); text-align: center; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  .pc th:first-child, .pc td:first-child { text-align: left; }
-  .pc tbody tr:last-child td, .pc tbody tr:last-child th { border-bottom: 0; }
-  .pc thead th { font-size: var(--t-body); font-weight: 500; padding-block: var(--s-4) var(--s-3); }
-  .pc thead small { display: block; font-size: var(--t-label); font-weight: 400; color: var(--muted); }
-  .pc .is-pro { background: color-mix(in oklab, var(--accent) 6%, transparent); }
-  .pc thead .is-pro { box-shadow: inset 0 3px 0 var(--accent); }
-  .pc tr.pc__group th { font-size: var(--t-label); font-weight: 500; color: var(--muted); padding-block: var(--s-2); background: color-mix(in oklab, var(--ink) 3%, transparent); }
-  .pc tbody th { font-weight: 500; font-size: var(--t-small); }
-  .pc tbody th small { display: inline; margin-left: var(--s-2); font-weight: 400; color: var(--muted); font-size: var(--t-label); }
-  .pc__yes, .pc__no { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; vertical-align: middle; }
-  .pc__yes { background: var(--accent); color: var(--accent-ink); }
-  .pc__no { color: color-mix(in oklab, var(--ink) 30%, transparent); }
-  .pc__yes svg, .pc__no svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  .pc__note { font-size: var(--t-small); color: var(--muted); }
-  .pc .pc__val { font-size: var(--t-small); font-weight: 500; }
-  @media (max-width: 639px) {
-    .pc col.pc__plan { width: 72px; }
-    .pc .pc__val { font-size: 12px; }
-    .pc th, .pc td { padding: var(--s-2) 4px; }
-    .pc th:first-child, .pc td:first-child { padding-left: var(--s-3); }
-    .pc thead th { font-size: var(--t-small); }
-    .pc thead small, .pc tbody th small { display: none; }
-  }
-  /* the hero's entrance (its own, so the kit's word wait is off on this hero): the words rise, the lane fades up and
-     the hook draws itself up into the pocket, the ball window comes into focus over it, then the bowler's three
-     numbers are underlined in cobalt, one after another */
-  @keyframes hero-rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
-  @keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes hero-focus { from { opacity: 0; scale: 1.06; filter: blur(10px); } to { opacity: 1; scale: 1; filter: none; } }
-  @keyframes hero-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  @keyframes hero-underline { from { background-size: 0% 2px; } to { background-size: 100% 2px; } }
-  .hero__key { background: linear-gradient(var(--accent), var(--accent)) 0 100% / 100% 2px no-repeat; padding-bottom: 1px; }
-  html:not([data-motion="off"]) .hero--lane .hero__c > * { animation: hero-rise 480ms cubic-bezier(.16, 1, .3, 1) both; }
-  html:not([data-motion="off"]) .hero--lane .hero__lane-panel { animation: hero-fade 700ms ease-out both; }
-  html:not([data-motion="off"]) .hero--lane .lane-path { animation: hero-draw 1400ms cubic-bezier(.45, 0, .2, 1) 500ms both; }
-  html:not([data-motion="off"]) .hero--lane .hero__stage > .d-win { animation: hero-focus 800ms cubic-bezier(.16, 1, .3, 1) 120ms both; }
-  html:not([data-motion="off"]) .hero__key { animation: hero-underline 420ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(700ms + var(--i) * 160ms); }
-  @media (prefers-reduced-motion: reduce) {
-    html:not([data-motion="off"]) :is(.hero--lane .hero__c > *, .hero--lane .hero__lane-panel, .hero--lane .hero__stage > .d-win) { animation: hero-fade 240ms ease-out both; }
-    html:not([data-motion="off"]) .hero--lane .lane-path { animation: none; }
-    html:not([data-motion="off"]) .hero__key { animation: none; }
-  }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@100,400;100,500;125,300;125,500&display=swap">
+<link rel="stylesheet" href="v2/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
-<!-- type: software (site-kind software)
-     deal: hero centred, nav nav-cards, close close-word, footer footer-columns, rhythm surface-pairs, buttons pill, mark initial, ground sky (lit ground behind the hero window)
-     palette: cool-grey-cobalt (a cool off-white ground and one cobalt accent: the colours of a lit lane and a pro shop's bench lamp), type host
-     effect: painterly-landscape in the hero window
-     moments: word-highlight (#statement), iris-opens (#shops, the surface band)
-     pictures: X-ING's own screens, captured from the app with every plan unlocked (assets/app) -->
 
 <header class="nav">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">Skip to content</a>
-    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">X</span>X-ING</a>
-    <nav class="nav__links" aria-label="Main">
-      <div class="nav__item">
-        <a class="nav__link" href="#features">Features <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <a class="menu-card span-4" href="#app">
-              <div class="panel panel--doc"><img class="frame__img" src="assets/app/specs-crop.png" alt="Layout A in Dual Angle and VLS" loading="lazy"></div>
-              <span class="t-card">Layout recommendations</span>
-              <span class="t-small muted">Dual Angle and VLS, with the reasons</span>
-            </a>
-            <a class="menu-card span-4" href="#features">
-              <div class="panel"><img class="frame__img" src="assets/app/lane-3d.png" alt="A ball rolling down a 3D lane toward the pins" loading="lazy"></div>
-              <span class="t-card">Ball motion</span>
-              <span class="t-small muted">The drilled ball on your oil pattern</span>
-            </a>
-            <a class="menu-card span-4" href="#log">
-              <div class="panel panel--doc"><img class="frame__img" src="assets/app/log-crop.png" alt="Logging a shot with the pins left standing" loading="lazy"></div>
-              <span class="t-card">Log &amp; stats</span>
-              <span class="t-small muted">Real shots tune the lane</span>
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="nav__item"><a class="nav__link" href="#app" data-ex="ex-tab-bowler">Bowlers</a></div>
-      <div class="nav__item"><a class="nav__link" href="#app" data-ex="ex-tab-shop">Pro shops</a></div>
-      <div class="nav__item"><a class="nav__link" href="#plans">Plans</a></div>
-      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+  <div class="container nav__in">
+    <a class="wordmark" href="#top"><b>X-ING</b> Pro Shop Lab</a>
+    <nav aria-label="Main">
+      <ul class="nav__links">
+        <li><a href="#plans">Plans</a></li>
+        <li><a href="#questions">Questions</a></li>
+        <li><a href="app/">Sign in</a></li>
+        <li><a class="btn btn--primary btn--sm" href="app/#signup">Start free</a></li>
+      </ul>
     </nav>
-    <div class="nav__actions">
-      <a class="nav__link" href="app/">Sign in</a>
-      <a class="btn btn--primary" href="app/#signup">Create a free account</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
   </div>
 </header>
 
+<nav class="progress" aria-label="Sections">
+  <span class="progress__lane" aria-hidden="true"><span class="progress__ball"></span></span>
+  <a href="#top" data-progress="top"><span>Top</span></a>
+  <a href="#layout" data-progress="layout"><span>Layout</span></a>
+  <a href="#roll" data-progress="roll"><span>Roll</span></a>
+  <a href="#learn" data-progress="learn"><span>Shots</span></a>
+  <a href="#shop" data-progress="shop"><span>Shop</span></a>
+  <a href="#plans" data-progress="plans"><span>Plans</span></a>
+</nav>
+
+<div class="thread" aria-hidden="true"><span class="thread__ball"><i></i><i></i><i></i></span></div>
+
 <main id="top">
-  <section class="hero hero--lane" data-enter="off" aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text">
-      <div class="hero__split">
-        <div class="hero__c">
-          <h1 id="hero-h">Know the layout before you drill</h1>
-          <p class="hero__lead">For pro shops and serious bowlers. Enter the bowler’s <span class="hero__key" style="--i:0">PAP</span> (the point the ball spins around), <span class="hero__key" style="--i:1">speed</span> and <span class="hero__key" style="--i:2">rev rate</span>. X-ING picks a drilling layout, explains why, and shows how the drilled ball will roll on your lane’s oil.</p>
-          <div class="btn-row"><a class="btn btn--primary" href="app/#signup">Create a free account</a><a class="btn btn--secondary" href="#app">See an example</a></div>
-          <p class="hero__who"><span class="muted">See the example as</span> <a class="pill" href="#app" data-ex="ex-tab-bowler">I bowl</a> <a class="pill" href="#app" data-ex="ex-tab-shop">I run a pro shop</a></p>
-        </div>
-        <div class="hero__window hero__stage" role="img" aria-label="X-ING's ball view over a lane: a drilled ball with its pin, PAP, PSA and the track of its axis migration">
-          <div class="hero__lane-panel"><svg class="lane-ground" viewBox="0 0 426 1400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><defs><linearGradient id="oil-across" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-opacity="0"/><stop offset=".22" stop-opacity=".55"/><stop offset=".5" stop-opacity="1"/><stop offset=".78" stop-opacity=".55"/><stop offset="1" stop-opacity="0"/></linearGradient><linearGradient id="oil-end" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="oil-len"><rect x="0" y="656" width="426" height="684" fill="url(#oil-end)"/></mask></defs><rect class="lg-gutter" width="426" height="1400"/><rect class="lg-a" x="18" y="0" width="10" height="1400"/><rect class="lg-b" x="28" y="0" width="10" height="1400"/><rect class="lg-a" x="38" y="0" width="10" height="1400"/><rect class="lg-b" x="48" y="0" width="10" height="1400"/><rect class="lg-a" x="58" y="0" width="10" height="1400"/><rect class="lg-b" x="68" y="0" width="10" height="1400"/><rect class="lg-a" x="78" y="0" width="10" height="1400"/><rect class="lg-b" x="88" y="0" width="10" height="1400"/><rect class="lg-a" x="98" y="0" width="10" height="1400"/><rect class="lg-b" x="108" y="0" width="10" height="1400"/><rect class="lg-a" x="118" y="0" width="10" height="1400"/><rect class="lg-b" x="128" y="0" width="10" height="1400"/><rect class="lg-a" x="138" y="0" width="10" height="1400"/><rect class="lg-b" x="148" y="0" width="10" height="1400"/><rect class="lg-a" x="158" y="0" width="10" height="1400"/><rect class="lg-b" x="168" y="0" width="10" height="1400"/><rect class="lg-a" x="178" y="0" width="10" height="1400"/><rect class="lg-b" x="188" y="0" width="10" height="1400"/><rect class="lg-a" x="198" y="0" width="10" height="1400"/><rect class="lg-b" x="208" y="0" width="10" height="1400"/><rect class="lg-a" x="218" y="0" width="10" height="1400"/><rect class="lg-b" x="228" y="0" width="10" height="1400"/><rect class="lg-a" x="238" y="0" width="10" height="1400"/><rect class="lg-b" x="248" y="0" width="10" height="1400"/><rect class="lg-a" x="258" y="0" width="10" height="1400"/><rect class="lg-b" x="268" y="0" width="10" height="1400"/><rect class="lg-a" x="278" y="0" width="10" height="1400"/><rect class="lg-b" x="288" y="0" width="10" height="1400"/><rect class="lg-a" x="298" y="0" width="10" height="1400"/><rect class="lg-b" x="308" y="0" width="10" height="1400"/><rect class="lg-a" x="318" y="0" width="10" height="1400"/><rect class="lg-b" x="328" y="0" width="10" height="1400"/><rect class="lg-a" x="338" y="0" width="10" height="1400"/><rect class="lg-b" x="348" y="0" width="10" height="1400"/><rect class="lg-a" x="358" y="0" width="10" height="1400"/><rect class="lg-b" x="368" y="0" width="10" height="1400"/><rect class="lg-a" x="378" y="0" width="10" height="1400"/><rect class="lg-b" x="388" y="0" width="10" height="1400"/><rect class="lg-a" x="398" y="0" width="10" height="1400"/><rect x="18" y="656" width="390" height="684" fill="url(#oil-across)" mask="url(#oil-len)"/><rect class="lg-mark" x="18" y="1340" width="390" height="3"/><circle class="lg-mark" cx="43" cy="1205" r="2.6"/><circle class="lg-mark" cx="63" cy="1205" r="2.6"/><circle class="lg-mark" cx="93" cy="1205" r="2.6"/><circle class="lg-mark" cx="123" cy="1205" r="2.6"/><circle class="lg-mark" cx="153" cy="1205" r="2.6"/><circle class="lg-mark" cx="273" cy="1205" r="2.6"/><circle class="lg-mark" cx="303" cy="1205" r="2.6"/><circle class="lg-mark" cx="333" cy="1205" r="2.6"/><circle class="lg-mark" cx="363" cy="1205" r="2.6"/><circle class="lg-mark" cx="383" cy="1205" r="2.6"/><path class="lg-mark" d="M59.4 1101.9L63 1075.9L66.6 1101.9Z"/><path class="lg-mark" d="M109.4 1082.7L113 1056.7L116.6 1082.7Z"/><path class="lg-mark" d="M159.4 1063.5L163 1037.5L166.6 1063.5Z"/><path class="lg-mark" d="M209.4 1044.3L213 1018.3L216.6 1044.3Z"/><path class="lg-mark" d="M259.4 1063.5L263 1037.5L266.6 1063.5Z"/><path class="lg-mark" d="M309.4 1082.7L313 1056.7L316.6 1082.7Z"/><path class="lg-mark" d="M359.4 1101.9L363 1075.9L366.6 1101.9Z"/><path class="lane-path" pathLength="1" d="M266 1340C292 1010 348 780 338 650S262 340 243 284"/><g class="lane-pins"><circle cx="213" cy="260" r="19"/><circle class="lane-pin-neck" cx="213" cy="260" r="8"/><circle cx="156.4" cy="200" r="19"/><circle class="lane-pin-neck" cx="156.4" cy="200" r="8"/><circle cx="269.6" cy="200" r="19"/><circle class="lane-pin-neck" cx="269.6" cy="200" r="8"/><circle cx="99.8" cy="140" r="19"/><circle class="lane-pin-neck" cx="99.8" cy="140" r="8"/><circle cx="213" cy="140" r="19"/><circle class="lane-pin-neck" cx="213" cy="140" r="8"/><circle cx="326.2" cy="140" r="19"/><circle class="lane-pin-neck" cx="326.2" cy="140" r="8"/><circle cx="43.2" cy="80" r="19"/><circle class="lane-pin-neck" cx="43.2" cy="80" r="8"/><circle cx="156.4" cy="80" r="19"/><circle class="lane-pin-neck" cx="156.4" cy="80" r="8"/><circle cx="269.6" cy="80" r="19"/><circle class="lane-pin-neck" cx="269.6" cy="80" r="8"/><circle cx="382.8" cy="80" r="19"/><circle class="lane-pin-neck" cx="382.8" cy="80" r="8"/></g><g class="lane-ball"><circle cx="266" cy="1296" r="38"/><circle class="lane-ball-hole" cx="255" cy="1283" r="5.5"/><circle class="lane-ball-hole" cx="273" cy="1283" r="5.5"/><circle class="lane-ball-hole" cx="262" cy="1310" r="7"/></g></svg></div>
-          <div class="ly-piece d-win" aria-hidden="true">
-          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span><b>Ball view</b> · Layout A</span><span class="sp"></span><span>55° × 5" × 45° · pin up</span></div>
-          <div class="d-win__body ball"><img src="assets/app/ball-hero.png" alt="" width="1080" height="720" fetchpriority="high" data-source="client" data-subject="X-ING ball view screen"></div>
-          </div>
+  <section class="hero container" aria-labelledby="hero-h">
+    <div class="hero__top">
+      <div class="hero__text">
+        <h1 id="hero-h">See the layout roll before you drill.</h1>
+        <p class="lead">Your PAP, speed and revs become a layout, with its reasons.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="app/#signup">Start free</a>
+          <a class="btn btn--secondary" href="#roll">Watch it roll</a>
         </div>
       </div>
-    </div></div>
+      <figure class="ballcard">
+        <div class="ball3d" id="ball3d">
+          <img id="ballStill" src="v2/img/ball-50-4-30.png" width="900" height="979" alt="The app’s drilled ball for 50° × 4″ × 30°: the pin above the finger holes, the PAP on the right, the PSA below, with the drilling angle and the VAL angle marked.">
+          <span class="ball3d__hint">Drag to turn</span>
+        </div>
+        <figcaption>
+          <div class="chips" role="group" aria-label="Try a layout">
+            <button type="button" class="chip" data-layout="50-4-30" aria-pressed="true">50 × 4 × 30</button>
+            <button type="button" class="chip" data-layout="90-2q-45" aria-pressed="false">90 × 2¼ × 45</button>
+            <button type="button" class="chip" data-layout="20-4h-40" aria-pressed="false">20 × 4½ × 40</button>
+          </div>
+          <span class="pap">For a PAP 5″ over, ½″ up.</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <figure class="lane" aria-labelledby="lane-desc">
+      <div class="lane__scroll">
+        <div class="lane__in">
+          <svg viewBox="0 0 1230 200" role="img" aria-labelledby="lane-desc">
+            <defs>
+              <linearGradient id="wood" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" style="stop-color: var(--color-wood-2)"/>
+                <stop offset="0.5" style="stop-color: var(--color-wood)"/>
+                <stop offset="1" style="stop-color: var(--color-wood-2)"/>
+              </linearGradient>
+              <pattern id="boards" width="1230" height="9.2308" patternUnits="userSpaceOnUse" y="10">
+                <rect width="1230" height="4.6154" style="fill: var(--color-wood-2)" opacity="0.35"/>
+                <rect y="0" width="1230" height="0.6" style="fill: var(--color-wood-line)"/>
+                <rect y="4.6154" width="1230" height="0.6" style="fill: var(--color-wood-line)"/>
+              </pattern>
+              <linearGradient id="oil" x1="40" x2="805" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0" style="stop-color: var(--color-oil)" stop-opacity="0.75"/>
+                <stop offset="0.6" style="stop-color: var(--color-oil)" stop-opacity="0.6"/>
+                <stop offset="1" style="stop-color: var(--color-oil)" stop-opacity="0"/>
+              </linearGradient>
+              <radialGradient id="ballFill" cx="0.35" cy="0.35" r="0.75">
+                <stop offset="0" style="stop-color: var(--color-ball)"/>
+                <stop offset="1" style="stop-color: var(--color-ball-2)"/>
+              </radialGradient>
+            </defs>
+            <g id="laneArt">
+            <rect class="gutter" width="1230" height="200"/>
+            <rect class="wood" x="0" y="10" width="1215" height="180"/>
+            <rect class="boards" x="0" y="10" width="1215" height="180"/>
+            <path class="oil" d="M40 17 L560 22 L805 54 L805 146 L560 178 L40 183 Z"/>
+            <line class="foul" x1="40" y1="10" x2="40" y2="190"/>
+            <g aria-hidden="true">
+              <polygon class="arrow" points="268,169.2 255,165.7 255,172.7"/>
+              <polygon class="arrow" points="285,146.1 272,142.6 272,149.6"/>
+              <polygon class="arrow" points="302,123.1 289,119.6 289,126.6"/>
+              <polygon class="arrow" points="319,100 306,96.5 306,103.5"/>
+              <polygon class="arrow" points="302,76.9 289,73.4 289,80.4"/>
+              <polygon class="arrow" points="285,53.8 272,50.3 272,57.3"/>
+              <polygon class="arrow" points="268,30.8 255,27.3 255,34.3"/>
+            </g>
+            <g id="laneMarks" aria-hidden="true"><line class="lead-line" data-lead="laydown" x1="40" y1="88.1" x2="40" y2="200"/><circle class="mark" data-dot="laydown" cx="40" cy="88.1" r="4"/><line class="lead-line" data-lead="bp" x1="840.7" y1="138.9" x2="840.7" y2="200"/><circle class="mark" data-dot="bp" cx="840.7" cy="138.9" r="4"/><line class="lead-line" data-lead="pocket" x1="1060" y1="109.2" x2="1060" y2="200"/><circle class="mark" data-dot="pocket" cx="1060" cy="109.2" r="4"/></g>
+            <path id="lanePath" class="path" d="M40 88.1 L57 88.9 L74 90.3 L91 91.7 L108 93.3 L125 94.7 L142 96.2 L159 97.7 L176 99.1 L193 100.5 L210 102.0 L227 103.4 L244 104.7 L261 106.0 L278 107.4 L295 108.7 L312 110.0 L329 111.3 L346 112.5 L363 113.8 L380 115.0 L397 116.2 L414 117.4 L431 118.6 L448 119.6 L465 120.9 L482 122.1 L499 123.3 L516 124.2 L533 125.3 L550 126.3 L567 127.3 L584 128.3 L601 129.3 L618 130.2 L635 131.0 L652 131.9 L669 132.8 L686 133.6 L703 134.4 L720 135.1 L737 135.8 L754 136.5 L771 137.1 L788 137.7 L805 138.0 L822 138.8 L839 138.9 L856 138.7 L873 138.2 L890 137.4 L907 136.3 L924 134.7 L941 132.7 L958 130.4 L975 127.5 L992 124.1 L1009 120.2 L1026 116.2 L1043 111.4 L1060 109.2"/>
+            <g aria-hidden="true">
+              <g transform="translate(1060 100)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1105 126)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1105 74)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1150 152)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1150 100)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1150 47.9)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 178.1)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 126)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 74)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+              <g transform="translate(1195 21.9)"><circle class="pin-shadow" cx="3" cy="3" r="10.3"/><circle class="pin" r="10.3"/><circle class="pin-neck" r="6.2"/><circle class="pin" r="4.2"/></g>
+            </g>
+            <g id="laneBall" aria-hidden="true" transform="translate(1040 112)">
+              <g id="laneBallSpin">
+                <circle r="16" style="fill: url(#ballFill)"/>
+                <circle class="ball-hole" cx="-4" cy="-6" r="2.4"/>
+                <circle class="ball-hole" cx="3" cy="-6.5" r="2.4"/>
+                <circle class="ball-hole" cx="-1" cy="5" r="3"/>
+              </g>
+            </g>
+            </g>
+          </svg>
+          <span class="lane__label lane__label--start" data-mark="laydown" style="left: 3.25%">Lays down on 22</span>
+          <span class="lane__label lane__label--end" data-mark="bp" style="left: 68.35%">Breakpoint, board 11.3 at 47 ft</span>
+          <span class="lane__label lane__label--start" data-mark="pocket" style="left: 86.2%">Pocket, 5.1° entry</span>
+        </div>
+      </div>
+      <svg class="lane__phone" viewBox="0 0 520 1230" aria-hidden="true"><g transform="translate(0 1230) rotate(-90)"><use href="#laneArt"/></g><g class="lane__phone-leads"><line data-lead-phone="laydown" x1="88.1" y1="1190" x2="222" y2="1190"/><line data-lead-phone="bp" x1="138.9" y1="389.29999999999995" x2="222" y2="389.29999999999995"/><line data-lead-phone="pocket" x1="109.2" y1="170" x2="222" y2="170"/></g><g class="lane__phone-text"><text data-mark-phone="laydown" x="232" y="1198.0"><tspan x="232">Lays down on 22</tspan></text><text data-mark-phone="bp" x="232" y="383.3"><tspan x="232">Breakpoint,</tspan><tspan x="232" dy="1.15em">board 11.3 at 47 ft</tspan></text><text data-mark-phone="pocket" x="232" y="164.0"><tspan x="232">Pocket,</tspan><tspan x="232" dy="1.15em">5.1° entry</tspan></text></g></svg>
+      <figcaption id="lane-desc" class="lane__note">The app’s path for <span data-title>50° × 4″ × 30°</span> on a 45 ft house shot, from the foul line into the pocket.</figcaption>
+    </figure>
   </section>
 
-  <section class="section" id="app" aria-labelledby="app-h">
-    <div class="wrap">
-      <div class="ex-head">
-        <h2 id="app-h">One bowler, start to finish</h2>
-        <div class="ex-pick">
-          <div class="tabs ex-tabs" role="tablist" aria-label="Show the example for">
-            <button class="tab" type="button" role="tab" id="ex-tab-bowler" aria-selected="true" aria-controls="ex-bowler-intro ex-bowler">Bowler</button>
-            <button class="tab" type="button" role="tab" id="ex-tab-shop" aria-selected="false" aria-controls="ex-shop-intro ex-shop">Pro shop</button>
-          </div>
-          <p id="ex-bowler-intro">A sample right-hander: 16.5 mph, 360 rpm, PAP 5 1/4" over and 1/2" up. In the app you type these numbers in, and the layout and its reasons update as you go. Everything saves to the bowler’s profile.</p>
-          <p id="ex-shop-intro" hidden>The same bowler at the counter. Enter the fit in 1/64ths, and X-ING gives the layout in both systems the drill press needs, ready to print. The fit and every ball you drill stay with the customer.</p>
-        </div>
-      </div>
-      <div class="ex-panel" role="tabpanel" id="ex-bowler" aria-labelledby="ex-tab-bowler">
-      <div class="ex-flow">
-        <figure class="ex__step ex-in">
-          <figcaption><span class="ex__n" aria-hidden="true">1</span>The bowler’s numbers</figcaption>
-          <div class="ex__shot"><img src="assets/app/ex-inputs.png" width="378" height="417" alt="The bowler card: right hand, one-handed, PAP 5 1/4 inches over and 1/2 inch up, 16.5 mph, 360 rpm" loading="lazy" data-source="client" data-subject="X-ING bowler inputs"></div>
-        </figure>
-        <svg class="ex__arrow" viewBox="0 0 48 16" aria-hidden="true"><path d="M2 8h40M35 2l7 6-7 6"/></svg>
-        <figure class="ex__step ex-out">
-          <figcaption><span class="ex__n" aria-hidden="true">2</span>The layout, and why</figcaption>
-          <div class="ex__shot"><img src="assets/app/ex-layout.png" width="340" height="148" alt="Layout A: 55 degrees by 5 inches by 45 degrees, pin up, with the reasons: benchmark timing, length with a strong move downlane, a balanced transition" loading="lazy" data-source="client" data-subject="X-ING layout and reasons"></div>
-          <dl class="ex-key">
-            <div><dt>Drilling angle</dt><dd>55°</dd></div>
-            <div><dt>Pin to PAP</dt><dd>5″</dd></div>
-            <div><dt>VAL angle</dt><dd>45°</dd></div>
+  <section class="story" id="layout" aria-labelledby="layout-h">
+    <div class="story__pin">
+      <div class="container story__in">
+        <div class="story__text">
+          <h2 id="layout-h" data-fly>Which layout fits my release?</h2>
+          <p class="lead" data-fly>The app picks a Dual Angle or VLS layout and says why.</p>
+          <dl class="card" id="layoutCard">
+            <div class="card__head" data-step><dt class="visually-hidden">Layout</dt><dd data-title>50° × 4″ × 30°</dd></div>
+            <div data-step><dt>Pin</dt><dd data-card="0">pin up, 2 1/8″ over, 3 3/4″ up</dd></div>
+            <div data-step><dt>PSA</dt><dd data-card="1">2 1/8″ over, 3″ down</dd></div>
+            <div data-step><dt>Revs up</dt><dd data-card="3">at 25 ft, in the oil</dd></div>
+            <div data-step><dt>Track flare</dt><dd data-card="4">7.3″, simulated</dd></div>
+            <div data-step class="card__why"><dt>Why</dt><dd data-reasons>Medium drilling angle: benchmark timing. Low VAL angle: quick, sharp response at the breakpoint.</dd></div>
           </dl>
-          <p class="ex__gloss">That is Dual Angle, one of the two ways drillers write a layout; VLS writes the same layout as three distances. X-ING gives both, and shows where the pin and the PSA (the ball’s mass bias marker) will land.</p>
-        </figure>
-      </div>
-      </div>
-      <div class="ex-panel" role="tabpanel" id="ex-shop" aria-labelledby="ex-tab-shop" hidden>
-      <div class="ex-flow">
-        <figure class="ex__step ex-in">
-          <figcaption><span class="ex__n" aria-hidden="true">1</span>The fit, in 1/64ths</figcaption>
-          <div class="ex__shot ex-fit">
-            <p class="ex-fit__grip">Fingertip grip · 1/4″ bridge</p>
-            <table>
-              <caption class="sr-only">The sample bowler's fit</caption>
-              <thead><tr><th scope="col"><span class="sr-only">Hole</span></th><th scope="col">Hole size</th><th scope="col">Span, cut to cut</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Middle</th><td>43/64</td><td>4 17/64</td></tr>
-                <tr><th scope="row">Ring</th><td>41/64</td><td>4 25/64</td></tr>
-                <tr><th scope="row">Thumb</th><td>63/64</td><td>–</td></tr>
-              </tbody>
-            </table>
-            <p class="ex-fit__pap">PAP <span>5 1/4″ over, 1/2″ up</span></p>
-          </div>
-        </figure>
-        <svg class="ex__arrow" viewBox="0 0 48 16" aria-hidden="true"><path d="M2 8h40M35 2l7 6-7 6"/></svg>
-        <figure class="ex__step ex-out">
-          <figcaption><span class="ex__n" aria-hidden="true">2</span>The layout, both ways a driller writes it</figcaption>
-          <div class="ex__shot"><img src="assets/app/driller-crop.png" width="648" height="229" alt="Layout A in Advanced mode: Dual Angle 55 degrees drilling, 5 inch pin-to-PAP, 45 degree VAL; VLS / Pin Buffer 5 by 4 3/8 by 3 inches; where the pin and PSA land; a simulated track flare of 6.8 inches; the RG at the PAP; drilled RG 2.534, differential 0.045, intermediate 0.023; surface 2000 to 3000" loading="lazy" data-source="client" data-subject="X-ING layout in Dual Angle and VLS"></div>
-          <dl class="ex-key">
-            <div><dt>Dual Angle</dt><dd>55° × 5″ × 45°</dd></div>
-            <div><dt>VLS / Pin Buffer</dt><dd>5″ × 4 3/8″ × 3″</dd></div>
-          </dl>
-          <p class="ex__gloss">Both describe the same layout. Under them: where the pin and PSA land, the drilled RG and differential, and the surface. Print it on a drill sheet and it is saved with the customer. <a class="link" href="#shops">See the printed sheet</a></p>
-        </figure>
-      </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section ground-surface" id="shops" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="shops-h">
-    <div class="wrap">
-      <div class="shop-grid">
-        <div class="shop-words">
-          <h2 id="shops-h">Pro shop tools. <span class="muted">Every customer’s specs in one place.</span></h2>
-          <p class="t-lead">What you measure and drill stays with the customer, so their next ball starts from their last one.</p>
-          <ul class="shop-steps">
-            <li><b>Customer list</b><span>Every bowler you serve, with phone, email and notes.</span></li>
-            <li><b>Drill history</b><span>Each bowler’s fit, arsenal and every ball you’ve drilled for them.</span></li>
-            <li><b>Your name on the sheet</b><span>Your shop’s name, contact details and logo on drill sheets, spec sheets and fit cards.</span></li>
-            <li><b>Works offline</b><span>A copy stays on the device, so a dropped connection never stops the counter.</span></li>
-          </ul>
-          <a class="link" href="#plans">See the Shop plan</a>
         </div>
-        <figure class="sheet shop-sheet">
-          <div class="sheet__paper"><img src="assets/app/sheet-fit.png" width="700" height="899" alt="A printed drill sheet with the shop's name and logo at the top, then the fit card: middle 43/64, ring 41/64 and thumb 63/64 holes, spans 4 17/64 and 4 25/64 cut to cut, a 1/4 inch bridge, fingertip grip and the PAP" loading="lazy" data-source="client" data-subject="X-ING drill sheet fit card"></div>
-          <figcaption>A printed drill sheet. Your shop’s name and logo go at the top (shown here with X-ING’s), then the fit in 1/64ths, the layout and the ball.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <section class="section statement" id="statement" style="--h: .6; --hm: .6" data-moment="word-highlight" aria-label="Why X-ING is different">
-    <div class="wrap">
-      <div class="statement-grid">
-        <p class="mo-wh__text">A ball maker’s layout chart gives everyone who buys the ball the same short list. <span class="nowrap">X-ING</span> gives one answer, worked out for <strong>one bowler</strong>.</p>
-        <dl class="scoresheet">
-          <div class="score-frame"><dt>A layout chart</dt><span class="score-mark" aria-hidden="true">–</span><dd>The same short list for every bowler who buys the ball</dd></div>
-          <div class="score-frame score-frame--you"><dt>X-ING, for the sample bowler</dt><span class="score-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span><dd><b>55° × 5" × 45°, pin up</b>, from PAP 5 1/4" over, 16.5 mph and 360 rpm</dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="features" aria-labelledby="features-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="features-h">Watch it roll on your pattern. <span class="muted">Then let real shots correct it.</span></h2>
-      </div>
-      <div class="spec-list">
-        <article class="spec-row spec-row--lane">
-          <div class="spec-words">
-            <h3>3D lane view</h3>
-            <p>Watch the drilled ball roll down a real house or PBA pattern, from behind the bowler or following the ball. <span class="badge">Pro</span></p>
-          </div>
-          <div class="panel lane-clip"><video class="frame__img" src="assets/app/lane-3d-chase.webm" poster="assets/app/lane-3d.png" muted loop playsinline autoplay preload="none" aria-label="A drilled ball rolling down a 3D lane over the oil pattern into the pocket, from the chase camera"></video></div>
-        </article>
-        <article class="spec-row spec-row--log" id="log">
-          <div class="spec-words">
-            <h3>Log &amp; stats that retune the lane</h3>
-            <p>Tap the pins left standing and where the ball broke. Each shot moves the lane toward what this ball really did, and a bad release is flagged so it never skews it. <span class="badge">Pro</span></p>
-          </div>
-          <div class="panel panel--doc"><img class="frame__img" src="assets/app/log-crop.png" width="205" height="283" alt="Logging a shot: the pin deck to tap the pins left standing, then Log &amp; stats for the sample bowler with a strike and a 10 pin, 1 strike in 2 shots" loading="lazy" data-source="client" data-subject="X-ING log and stats"></div>
-        </article>
-        <article class="spec-row" id="arsenal">
-          <div class="spec-words">
-            <h3>Layout A and B side by side</h3>
-            <p>Try a stronger or weaker layout B on the same ball or a different one.</p>
-          </div>
-          <div class="panel"><img class="frame__img" src="assets/app/compare-crop.png" alt="The tops of two drilled balls, one above the other: Layout A with DA 55°, a 3 1/2 inch pin-to-PAP and VAL 45°, Layout B with DA 65°, a 5 inch pin-to-PAP and VAL 55°" loading="lazy" data-source="client" data-subject="X-ING compare A and B"></div>
-        </article>
-        <article class="spec-row">
-          <div class="spec-words">
-            <h3>Ball coverage across the arsenal</h3>
-            <p>See each ball’s length and hook on this pattern, and let the gap point to your next ball.</p>
-          </div>
-          <div class="panel panel--doc"><img class="frame__img" src="assets/app/coverage-crop.png" alt="Three balls on the coverage chart: Zero Mercy Pearl and Black Widow 3.0 breaking near 40 feet, Phaze II longer at about 42 feet" loading="lazy" data-source="client" data-subject="X-ING arsenal coverage"></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="plans" data-actionbar="off" aria-labelledby="plans-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="plans-h">Plans</h2>
-        <p>Free never expires and needs no card. Pro and Shop prices come with online checkout; until then, email us and we’ll upgrade your account by hand.</p>
-      </div>
-      <div class="grid">
-        <article class="card card--plan span-4">
-          <h3>Free</h3>
-          <p class="muted">For any bowler</p>
-          <div class="price"><span class="t-stat">$0</span></div>
-          <a class="btn btn--primary" href="app/?plan=free#signup">Create a free account</a>
-          <ul class="plan-list"><li>One bowler, up to 9 balls</li><li>Layouts with the reasons</li><li>Drilled ball view and top-down lane</li><li>Every ball in the database</li></ul>
-        </article>
-        <article class="card card--plan is-featured span-4">
-          <h3>Pro</h3>
-          <p class="muted">For bowlers. Everything in Free, plus</p>
-          <div class="price"><span class="price__soon">Price coming soon</span></div>
-          <a class="btn btn--secondary" href="mailto:Proshoplab@gmail.com?subject=Upgrade%20to%20Pro">Email us to get Pro</a>
-          <p class="plan-next">Opens your email. We reply and upgrade your account by hand.</p>
-          <ul class="plan-list"><li>Up to 5 bowlers, unlimited balls</li><li>Advanced mode and the 3D lane view</li><li>Log &amp; stats with lane calibration</li><li>Printed drill sheets, Compare A and B</li></ul>
-        </article>
-        <article class="card card--plan span-4">
-          <h3>Shop</h3>
-          <p class="muted">Everything in Pro, plus</p>
-          <div class="price"><span class="price__soon">Price coming soon</span></div>
-          <a class="btn btn--secondary" href="mailto:Proshoplab@gmail.com?subject=Upgrade%20to%20Shop">Email us to get Shop</a>
-          <p class="plan-next">Opens your email. We reply and upgrade your account by hand.</p>
-          <ul class="plan-list"><li>Unlimited bowlers</li><li>Customer list with phone, email and notes</li><li>Your shop’s name and logo on printed sheets</li></ul>
-        </article>
-      </div>
-      <details class="pc-more" id="compare">
-        <summary class="link">See every feature, plan by plan</summary>
-      <div class="pc">
-        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pc-y" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol><symbol id="pc-n" viewBox="0 0 16 16"><path d="M5 8h6"/></symbol></svg>
-        <div class="pc__box">
-          <table aria-label="Every feature, plan by plan">
-            <colgroup><col><col class="pc__plan"><col class="pc__plan"><col class="pc__plan"></colgroup>
-            <thead><tr><th scope="col"><span class="sr-only">Feature</span></th><th scope="col">Free<small>$0</small></th><th scope="col" class="is-pro">Pro<small>For bowlers</small></th><th scope="col">Shop<small>Pro shops</small></th></tr></thead>
-            <tbody>
-              <tr class="pc__group"><th scope="rowgroup" colspan="4">Every plan</th></tr>
-              <tr><th scope="row">Bowlers</th><td class="pc__val">1</td><td class="is-pro pc__val">Up to 5</td><td class="pc__val">Unlimited</td></tr>
-              <tr><th scope="row">Balls in each arsenal<small>Balls saved and drilled for a bowler</small></th><td class="pc__val">9</td><td class="is-pro pc__val">Unlimited</td><td class="pc__val">Unlimited</td></tr>
-              <tr><th scope="row">Every ball in the database<small>567 US balls to pick and try</small></th><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Layout recommendations<small>Dual Angle or VLS, with the reasons</small></th><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">PAP and ball motion</th><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Drilled ball view<small>The drilled ball: holes, pin, PSA and flare rings</small></th><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Top-down lane</th><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Arsenal list</th><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Import your saved data</th><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr class="pc__group"><th scope="rowgroup" colspan="4">Pro tools</th></tr>
-              <tr><th scope="row">Advanced mode<small>Ball specs, track and rev measuring, your own line</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Auto line and strike chance<small>Best strike line for the pattern</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">3D lane view<small>The ball rolling down the pattern</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Compare A and B<small>Two balls or layouts side by side</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Arsenal coverage chart</th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Printed sheets<small>Drill sheet, spec sheet, fit card</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Export your data<small>JSON backup</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Log &amp; stats with lane calibration</th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr class="pc__group"><th scope="rowgroup" colspan="4">Shop tools</th></tr>
-              <tr><th scope="row">Customer list<small>Phone, email and notes for every bowler</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-              <tr><th scope="row">Shop branding<small>Your name, contact details and logo on printed sheets</small></th><td><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td class="is-pro"><span class="pc__no"><svg aria-hidden="true"><use href="#pc-n"/></svg><span class="sr-only">Not included</span></span></td><td><span class="pc__yes"><svg aria-hidden="true"><use href="#pc-y"/></svg><span class="sr-only">Included</span></span></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="pc__note">When online checkout opens, Pro and Shop will offer monthly or yearly billing with a 14-day free trial. Over a plan’s limit, your data turns read-only; it is never deleted.</p>
-      </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="section" id="questions" style="--hm: 2" aria-labelledby="questions-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-4">
-          <h2 id="questions-h">Questions</h2>
-          <p>What bowlers and pro shops ask before signing up.</p>
-          <a class="link" href="#contact">Email us another question</a>
-          <div class="frame frame--lit lane-top" role="img" aria-label="X-ING's top-down lane: the ball's path over the oil pattern to the pocket"><img src="assets/app/lane-2d.png" alt="" loading="lazy" data-source="client" data-subject="X-ING top-down lane"></div>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is the Free plan really free?</h3><p>Yes, with no time limit and no card. Free covers one bowler with up to 9 balls in the arsenal, and you can try every ball in the database. You need an account so your bowler and balls are saved.</p></div>
-          <div class="faq__item"><h3>Which balls are in the list?</h3><p>567 US releases: current balls and those discontinued in the last five years, with specs for each weight.</p></div>
-          <div class="faq__item"><h3>Do I need to install software?</h3><p>No. It runs in the browser on a computer, tablet or phone, and keeps a copy on your device so it works offline.</p></div>
-          <div class="faq__item"><h3>How accurate is the ball motion?</h3><p>It’s a physics simulation built for comparing layouts, not a guarantee, so always confirm on the lanes. Log &amp; stats is there to close the gap.</p></div>
-          <div class="faq__item"><h3>Do layouts work for lefties and two-handers?</h3><p>Yes. Set each bowler’s hand and style, and the layout and lane follow.</p></div>
-          <div class="faq__item"><h3>Can my shop’s name and logo go on printouts?</h3><p>Yes, on the Shop plan. Your shop’s name, contact details and logo print at the top of drill sheets, spec sheets and fit cards.</p></div>
-          <div class="faq__item"><h3>How many customers can a shop keep?</h3><p>As many as you like on the Shop plan: each bowler’s fit, arsenal and every ball drilled, plus phone, email and notes in the customer list. If a plan changes, nothing is deleted; data over the limit turns read-only.</p></div>
+        <div class="story__media">
+          <div class="nest nest--big" data-nest="layout"><img id="layoutStill" src="v2/img/ball-50-4-30.png" width="900" height="979" loading="lazy" alt="The same drilled ball, larger."></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="q" id="roll" aria-labelledby="roll-h">
+    <div class="container">
+      <h2 id="roll-h" data-fly>How will it roll on my pattern?</h2>
+      <p class="lead" data-fly>Watch the drilled ball roll down your oil in 3D, then read where it hooks.</p>
+      <div class="roll">
+        <div class="roll__video" data-fly>
+          <video id="rollVideo" src="assets/app/lane-3d-chase.webm" poster="assets/app/lane-3d.png" muted loop playsinline preload="metadata" controls aria-label="The app’s 3D lane: the drilled ball rolling down the pattern into the pins, filmed from behind."></video>
+          <span class="nest" data-nest="roll"></span>
+        </div>
+        <figure class="sheet" data-fly><img src="assets/app/motion-stats.png" width="1332" height="1032" loading="lazy" alt="The app’s ball motion figures for one layout: laydown and target arrows, where it exits the oil, the breakpoint, where it hooks and rolls, the entry angle and the strike chance."></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="learn" aria-labelledby="learn-h">
+    <div class="container split split--flip">
+      <div class="split__text">
+        <h2 id="learn-h" data-fly>Does it learn from my shots?</h2>
+        <p class="lead" data-fly>Tap the pins you left. This is the app’s own read of the leave and the move it suggests.</p>
+        <div class="leave" id="leaveOut" aria-live="polite">
+          <p class="leave__name">Tap the pins left standing.</p>
+          <p class="leave__move"></p>
+        </div>
+      </div>
+      <div class="split__media deckwrap" data-fly>
+        <div class="deck" role="group" aria-label="Pins left standing">
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="7" aria-pressed="false">7</button><button type="button" class="pinbtn" data-pin="8" aria-pressed="false">8</button><button type="button" class="pinbtn" data-pin="9" aria-pressed="false">9</button><button type="button" class="pinbtn" data-pin="10" aria-pressed="false">10</button></div>
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="4" aria-pressed="false">4</button><button type="button" class="pinbtn" data-pin="5" aria-pressed="false">5</button><button type="button" class="pinbtn" data-pin="6" aria-pressed="false">6</button></div>
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="2" aria-pressed="false">2</button><button type="button" class="pinbtn" data-pin="3" aria-pressed="false">3</button></div>
+          <div class="deck__row"><button type="button" class="pinbtn" data-pin="1" aria-pressed="false">1</button></div>
+        </div>
+        <span class="nest" data-nest="learn"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="shop" aria-labelledby="shop-h">
+    <div class="container">
+      <h2 id="shop-h" data-fly>Can my whole shop run on it?</h2>
+      <p class="lead" data-fly>Fit cards and drill sheets with your shop’s name, every customer’s arsenal, and two layouts side by side.</p>
+      <div class="bento">
+        <figure class="t1" data-fly><div class="sheet"><img src="assets/app/sheet-fit.png" width="1400" height="1798" loading="lazy" alt="A printed fit card with the bowler’s span, pitches and hole sizes drawn on the grip."></div><figcaption class="cap">The fit card, printed</figcaption></figure>
+        <figure class="t2" data-fly><div class="sheet"><picture><source media="(max-width: 40rem)" srcset="assets/app/compare-crop.png"><img src="assets/app/compare-layout.png" width="2024" height="2150" loading="lazy" alt="Two layouts side by side, A and B, each with its numbers and reasons."></picture></div><figcaption class="cap">Compare A and B</figcaption></figure>
+        <figure class="t3" data-fly><div class="sheet"><picture><source media="(max-width: 40rem)" srcset="assets/app/coverage-crop.png"><img src="assets/app/coverage.png" width="1964" height="640" loading="lazy" alt="An arsenal coverage chart placing each ball by hook and length."></picture></div><figcaption class="cap">Arsenal coverage</figcaption></figure>
+        <figure class="t4" data-fly><div class="sheet"><img src="assets/app/arsenal.png" width="2024" height="2759" loading="lazy" alt="A bowler’s arsenal: each ball with its layout and the date it was drilled."></div><figcaption class="cap">Every ball drilled</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="plans" aria-labelledby="plans-h">
+    <div class="container">
+      <h2 id="plans-h" data-fly>What does it cost?</h2>
+      <p class="lead" data-fly>Free never expires and needs no card. For Pro or Shop, email us until checkout opens.</p>
+      <table class="plans">
+        <thead><tr data-fly="side"><td></td><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Shop</th></tr></thead>
+        <tbody>
+          <tr data-fly="side"><th scope="row">Price</th><td>$0</td><td>Coming soon</td><td>Coming soon</td></tr>
+          <tr data-fly="side"><th scope="row">Bowlers</th><td class="num">1</td><td>Up to 5</td><td>Unlimited</td></tr>
+          <tr data-fly="side"><th scope="row">Balls in each arsenal</th><td class="num">9</td><td>Unlimited</td><td>Unlimited</td></tr>
+          <tr data-fly="side"><th scope="row">Layouts and ball view</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr data-fly="side"><th scope="row">3D lane and printed sheets</th><td class="no">No</td><td>Yes</td><td>Yes</td></tr>
+          <tr data-fly="side"><th scope="row">Customer list and logo</th><td class="no">No</td><td class="no">No</td><td>Yes</td></tr>
+        </tbody>
+        <tfoot><tr><td></td>
+          <td><a class="btn btn--primary btn--sm" href="app/?plan=free#signup">Start free</a></td>
+          <td><a class="btn btn--secondary btn--sm" href="mailto:Proshoplab@gmail.com?subject=Upgrade%20to%20Pro" aria-label="Email us to get Pro">Email for Pro</a></td>
+          <td><a class="btn btn--secondary btn--sm" href="mailto:Proshoplab@gmail.com?subject=Upgrade%20to%20Shop" aria-label="Email us to get Shop">Email for Shop</a></td>
+        </tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="q" id="questions" aria-labelledby="questions-h">
+    <div class="container">
+      <h2 id="questions-h" data-fly>What else do bowlers ask?</h2>
+      <dl class="faq">
+        <div data-fly><dt>Which balls are in the list?</dt><dd>567 US releases, current and from the last five years.</dd></div>
+        <div data-fly><dt>Do I need to install anything?</dt><dd>No. It runs in the browser and works offline.</dd></div>
+        <div data-fly><dt>How accurate is the ball motion?</dt><dd>A physics model for comparing layouts; your logged shots check it.</dd></div>
+        <div data-fly><dt>Lefties and two-handers?</dt><dd>Yes. The layout and lane follow each bowler’s hand.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-h">
+    <div class="container split">
+      <div class="split__text">
+        <h2 id="close-h" data-fly>Start with your own bowler.</h2>
+        <p class="lead" data-fly>Add yourself and up to 9 balls. Free for as long as you want, and we never ask for a card.</p>
+        <div class="close__go"><a class="btn btn--primary" href="app/#signup">Start free</a><span class="nest" data-nest="close"></span></div>
+      </div>
+      <figure class="split__media" data-fly>
+        <div class="sheet"><img src="assets/app/drill-sheet.png" width="1520" height="3826" loading="lazy" alt="The top of a printed drill sheet: the bowler, the ball, the layout and the grip."></div>
+      </figure>
     </div>
   </section>
 </main>
 
-<footer class="footer closing" id="contact" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta close--word">
-      <div class="section-head--split">
-        <div><h2 id="close-h">Start with your own bowler profile</h2><p class="t-lead">Add yourself and up to 9 of the balls in your bag. It’s free for as long as you want, and we’ll never ask for a card.</p><p class="close__keep">What you save stays yours. We never delete it, and if you change plans, anything over the new limit simply turns read-only.</p></div>
-        <a class="btn btn--primary" href="app/#signup">Create a free account<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-      </div>
-      <p class="close__word" aria-hidden="true">X-ING</p>
-    </div>
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">X</span>X-ING</a>
-          <p class="footer__lede">Drilling layouts and ball motion for bowlers and pro shops.</p>
-        </div>
-        <div class="span-2 footer__col"><h3>Features</h3><ul><li><a href="#app">Workbench</a></li><li><a href="#features">Ball motion</a></li><li><a href="#arsenal">Arsenal</a></li><li><a href="#log">Log &amp; stats</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Pro shops</h3><ul><li><a href="#shops">Pro shop tools</a></li><li><a href="#compare">Shop plan features</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Plans</h3><ul><li><a href="#plans">Free, Pro, Shop</a></li><li><a href="app/">Sign in</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#questions">Common questions</a></li><li><a href="help/">Help</a></li><li><a href="mailto:Proshoplab@gmail.com">Email us</a></li></ul></div>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 X-ING Pro Shop Lab</span>
-      </div>
+<footer class="foot">
+  <div class="container">
+    <p class="foot__mark">X-ING Pro Shop Lab</p>
+    <div class="foot__row">
+      <ul>
+        <li><a href="#plans">Plans</a></li>
+        <li><a href="#questions">Questions</a></li>
+        <li><a href="help/">Help</a></li>
+        <li><a href="mailto:Proshoplab@gmail.com">Email us</a></li>
+        <li><a href="app/">Sign in</a></li>
+      </ul>
+      <p>© 2026 X-ING Pro Shop Lab</p>
     </div>
   </div>
 </footer>
 
-<nav class="actionbar" aria-label="Quick actions">
-  <a class="btn btn--primary" href="app/#signup">Create a free account</a>
-</nav>
-
-<script>
-  // a link to #compare opens the folded feature table before the page scrolls to it
-  { const d = document.getElementById('compare'), open = () => { if (location.hash === '#compare') d.open = true; };
-    document.addEventListener('click', e => { if (e.target.closest('a[href="#compare"]')) d.open = true; }); addEventListener('hashchange', open); open(); }
-  // "I bowl" / "I run a pro shop" (and the nav's Bowlers / Pro shops) choose that tab of the worked example, then the link scrolls to it
-  document.addEventListener('click', e => { const a = e.target.closest('a[data-ex]'); if (a) document.getElementById(a.dataset.ex)?.click(); });
-</script>
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/motion/motion.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
-<script>
-/* the 3D lane clip: plays only while it is on screen; with reduced motion (or the page's motion off) it keeps its poster */
-(() => {
-  const v = document.querySelector('#features .lane-clip > video'); if (!v) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off') { v.removeAttribute('autoplay'); v.pause(); return; }
-  new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.25 }).observe(v);
-})();
-</script>
+<script type="module" src="v2/main.js"></script>
 </body>
 </html>
