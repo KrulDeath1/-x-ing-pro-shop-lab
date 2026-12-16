@@ -120,5 +120,38 @@ const houseSport = svg(260, 'A house shot has much less oil outside than in the 
     return col(30, e => e < 5 ? 0.45 : e < 8 ? 0.6 : e < 12 ? 0.8 : 1, 'House shot') + col(345, e => e < 5 ? 0.85 : 1, 'Sport shot')
       + `<text x="20" y="248" fill="var(--fig-muted)" font-size="13">Oil across the lane, middle = 100%. The outside of a house shot guides a missed shot back.</text>`; })());
 
-export const FIGURES = { 'flare-torque': flareTorque, 'cover-grip': coverGrip, phases, 'house-sport': houseSport, 'weight-speed-energy': weightSpeedEnergy, deflection, 'entry-deflection': entryDeflection,
+// chapter 9: USBC's 2014 measured strike rate by pocket board at about 4° entry (the numbers the app's carry table is set onto)
+const carryRows = [[15.5, 49], [16, 51], [16.5, 58], [17, 76], [17.5, 85], [18, 74]];
+const carryBoard = svg(290, 'Strike rate by the board the ball hits: highest at 17½, falling off faster on the light side',
+  `<text x="20" y="24" fill="var(--fig-muted)" font-size="13">Board</text><text x="110" y="24" fill="var(--fig-muted)" font-size="13">Strikes per 100 shots (about 4° entry)</text>` +
+  carryRows.map(([b, s], i) => { const y = 42 + i * 38, lab = String(b).replace('.5', '½');
+    return `<text x="20" y="${y + 13}" font-weight="600">${lab}</text>` + bar(110, y, s * 5.2, b === 17.5 ? 'var(--fig-accent)' : 'var(--fig-alt)') + `<text x="${118 + s * 5.2}" y="${y + 13}">${s}</text>`; }).join('') +
+  `<text x="20" y="276" fill="var(--fig-muted)" font-size="13">Lower board numbers = lighter (for a right-hander, farther right of the headpin).</text>`);
+
+// chapter 10: straight spare lines from the foul line over the center arrow (right-hander, boards counted from the right)
+const spareLines = svg(330, 'Shooting the 10 pin and the 7 pin straight over the center arrow: each line starts on a different board',
+  (() => { const X = b => 80 + (39 - b) * 12, Yf = 300, Ya = 230, Yp = 40; // board → x (right-hander's right gutter on the right)
+    const line = (fb, pb, col, t) => `<line x1="${X(fb)}" y1="${Yf}" x2="${X(pb)}" y2="${Yp}" stroke="${col}" stroke-width="2.5"/><text x="${X(fb)}" y="${Yf + 18}" text-anchor="middle" font-size="13">${t}</text>`;
+    return `<rect x="${X(39.5)}" y="30" width="${39 * 12}" height="${Yf - 30}" fill="none" stroke="var(--fig-line)"/>
+      ${[5, 10, 15, 20, 25, 30, 35].map(b => `<path d="M${X(b) - 5} ${Ya + 8} L${X(b)} ${Ya - 6} L${X(b) + 5} ${Ya + 8}z" fill="var(--fig-muted)"/>`).join('')}
+      <text x="${X(39.5) - 8}" y="${Ya + 6}" text-anchor="end" font-size="12" fill="var(--fig-muted)">arrows</text>
+      ${[[20, 'var(--fig-ink)'], [3.5, 'var(--fig-ink)'], [36.5, 'var(--fig-ink)']].map(([b]) => `<circle cx="${X(b)}" cy="${Yp}" r="6" fill="none" stroke="var(--fig-ink)" stroke-width="2"/>`).join('')}
+      <text x="${X(3.5)}" y="${Yp - 14}" text-anchor="middle" font-size="13">10</text><text x="${X(36.5)}" y="${Yp - 14}" text-anchor="middle" font-size="13">7</text><text x="${X(20)}" y="${Yp - 14}" text-anchor="middle" font-size="13">1</text>
+      ${line(25.5, 3.5, 'var(--fig-accent)', 'board 25½')}${line(14.5, 36.5, 'var(--fig-alt)', 'board 14½')}
+      <text x="${X(39.5) - 8}" y="${Yf + 4}" text-anchor="end" font-size="12" fill="var(--fig-muted)">foul line</text>`; })());
+
+// chapter 12: what the app works out, in order
+const simFlow = svg(250, 'How the app works out a shot: your release and ball go into a lane simulation, then a pin simulation',
+  (() => { const box = (x, y, w, t1, t2) => `<rect x="${x}" y="${y}" width="${w}" height="64" rx="8" fill="none" stroke="var(--fig-ink)" stroke-width="1.5"/><text x="${x + w / 2}" y="${y + 27}" text-anchor="middle" font-weight="600">${t1}</text><text x="${x + w / 2}" y="${y + 47}" text-anchor="middle" font-size="12" fill="var(--fig-muted)">${t2}</text>`;
+    const arr = (x1, x2, y) => `<line x1="${x1}" y1="${y}" x2="${x2 - 4}" y2="${y}" stroke="var(--fig-accent)" stroke-width="2" marker-end="url(#hfArrowS)"/>`;
+    return `<defs><marker id="hfArrowS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="context-stroke"/></marker></defs>`
+      + box(10, 20, 140, 'You', 'speed, revs, axis') + box(10, 110, 140, 'The ball', 'cover, core, layout')
+      + box(200, 65, 140, 'Lane sim', '1,000 steps a second') + box(390, 65, 110, 'Pin sim', 'ball + 10 pins')
+      + box(540, 65, 90, 'Answer', 'line, strike %')
+      + `<line x1="150" y1="52" x2="196" y2="90" stroke="var(--fig-accent)" stroke-width="2" marker-end="url(#hfArrowS)"/><line x1="150" y1="142" x2="196" y2="106" stroke="var(--fig-accent)" stroke-width="2" marker-end="url(#hfArrowS)"/>`
+      + arr(340, 390, 97) + arr(500, 540, 97)
+      + `<text x="270" y="160" text-anchor="middle" font-size="12" fill="var(--fig-muted)">oil pattern, friction</text><text x="445" y="160" text-anchor="middle" font-size="12" fill="var(--fig-muted)">board, angle, weight</text>
+      <text x="20" y="226" fill="var(--fig-muted)" font-size="13">Auto line: the app tries lines and keeps the one with the best strike chance.</text>`; })());
+
+export const FIGURES = { 'carry-board': carryBoard, 'spare-lines': spareLines, 'sim-flow': simFlow, 'flare-torque': flareTorque, 'cover-grip': coverGrip, phases, 'house-sport': houseSport, 'weight-speed-energy': weightSpeedEnergy, deflection, 'entry-deflection': entryDeflection,
   'rev-rg': revRg, 'skid-roll': skidRoll, 'tilt-rotation': tiltRotation, 'spin-split': spinSplit };

@@ -968,7 +968,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint" data-pl="Notes">Rigid-body physics: Coulomb friction at the contact point (oil ≈ 0.02, dry ≈ 0.20), Euler rigid-body rotation using the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), and the rev-up where the axis crosses the pin-to-spin line. Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, CG offset, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint" data-pl="Notes" data-why="how-the-app-works">Rigid-body physics: Coulomb friction at the contact point (oil ≈ 0.02, dry ≈ 0.17), Euler rigid-body rotation using the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), and the rev-up where the axis crosses the pin-to-spin line. Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, CG offset, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
@@ -1101,7 +1101,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
       <div style="overflow-x:auto"><table class="ars" id="arsTable"></table></div>
       </div>
       <div data-at="cov">
-      <h2 style="margin-top:14px" data-plan="coverage">Arsenal coverage <span id="covWhere" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
+      <h2 style="margin-top:14px" data-plan="coverage" data-why="adjusting">Arsenal coverage <span id="covWhere" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <canvas id="covChart" role="img" aria-label="Arsenal coverage chart" style="width:100%;height:320px;display:block;border-radius:10px;background:var(--panel-2)"></canvas>
       <p class="hint">Each ball is simulated for this bowler on the selected pattern, each on its own Auto line. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to the pocket). The letters after a name are the maker's oil rating (H heavy, MH medium-heavy, M medium, ML medium-light, L light). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
       </div>
@@ -1125,7 +1125,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
     </div>
 
     <div class="card" id="spareCard" data-v="lane">
-      <h2 data-help="spare-system">Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
+      <h2 data-help="spare-system" data-why="leaves-spares">Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
       <div class="grid2">
         <label class="f"><span>Laydown distance (boards)</span><input id="sp_lay" type="number" step="0.5" value="6" title="Boards from the inside edge of your slide shoe to the middle of the ball at the foul line"></label>
         <label class="f"><span>Drift on right-side spares (10, 6, 3, 9)</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="sp_drift" type="number" step="1" value="0" style="flex:1;min-width:4em" aria-label="Drift on right-side spares, boards"><select id="sp_driftDir" aria-label="Drift direction on right-side spares"><option value="none">none</option><option value="R">right</option><option value="L">left</option></select></div></label>
@@ -3888,7 +3888,7 @@ function renderStats(state, res) {
       <dt>Headpin goes</dt><dd>${f(s.impact.pinAngle)}° left at ${f(s.impact.pinMph)} mph</dd>
       <dt>Ball after the hit</dt><dd>knocked ${f(s.impact.deflect)}° right, ${f(s.impact.ballMph)} mph${whyQ('speed-weight-energy')}</dd>
       <dt>At the 5-pin</dt><dd>${impactVerdict(s.impact)}</dd>
-      <dt>Strike chance</dt><dd class="n-hit">${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
+      <dt>Strike chance${whyQ('pocket-carry')}</dt><dd class="n-hit">${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
       ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span>${whyQ('speed-weight-energy')}</dd>` : ''}
     </dl>
     <p class="hint read" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
