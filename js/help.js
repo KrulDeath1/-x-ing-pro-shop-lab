@@ -435,6 +435,151 @@ export const ARTICLES = [
       'The app does this with the real positions of the pin, PSA and PAP on the ball, as three arrows from the ball’s center.',
     ],
   },
+  {
+    id: 'layouts', role: 'physics', plan: 'free', chapter: 5,
+    title: 'Layouts: what the three numbers change',
+    for: 'A layout is where the pin and PSA sit compared with your PAP. It changes the RG your ball spins with and how hard the core pulls the axis, so it tunes when the ball turns, but it can’t turn a weak ball into a strong one.',
+    sections: [
+      { h: 'The three numbers', p: [
+        'A <b>Dual Angle</b> layout is written as three numbers, like <b>50° × 4½" × 40°</b>. The middle one is the <b>pin to PAP</b>: how far the pin is from your PAP. The first is the <b>drilling angle</b>: the angle at your PAP between the pin and the <b>VAL</b>, a line through your PAP that runs the same way as your grip. The last is the <b>VAL angle</b>: the angle between the VAL and the line from the pin through the PSA (the mass bias).',
+        'Drillers also write layouts as <b>VLS</b>, three distances: pin to PAP × PSA to PAP × pin buffer (how far the pin sits from the VAL). It is the same layout in other words; the app shows both and turns one into the other.',
+      ] },
+      { h: 'Pin to PAP: how hard the core pulls', p: [
+        'The core is lopsided (chapter 4), so when the ball spins around any axis other than the pin or the PSA, the core pulls the axis toward the PSA. That pull is what makes the axis wander down the lane and leaves the flare rings.',
+        'The pull is strongest when the pin is a quarter of the way between, 3⅜" from the PAP, and fades to nothing at 0" and at 6¾". Pin to PAP also sets the RG your ball spins with: nearer the pin, the low RG; farther, more of the high RG. So short pin distances (3–4") are the strong, early layouts, and long ones (5½–6") save energy for later.',
+      ], fig: 'flare-torque' },
+      { h: 'Drilling and VAL angle: when it turns', p: [
+        'The two angles mostly change timing, not strength. Add them together: a small total (under 85°) turns the ball sooner and smoother; a large total (over 105°) makes it go longer before it turns. This is often drawn as an “N” through the pin, the PSA and your PAP, and called narrow or wide.',
+        'Their balance matters too. A drilling angle large next to the VAL angle gives a later, sharper turn; small next to it, a sooner, heavier roll. In the app this works through the pin-to-spin line (chapter 7): the axis crossing it is where the ball revs up.',
+      ] },
+      { h: 'The ladder the app uses', p: [
+        'The app picks from a ladder of eight layouts, from <b>25° × 3⅜" × 30°</b> (earliest, strongest) to <b>80° × 6" × 65°</b> (most length). The middle step, <b>50° × 4½" × 40°</b>, is the benchmark: where a matched bowler on a normal house shot starts.',
+        'Your speed and revs pick the starting step: rev-dominant bowlers go toward length, speed-dominant ones toward strength. Then it moves for the rest: a step stronger for a lot of tilt (over 20°) or for heavy or long oil (44 feet or more), a step weaker for light or short oil (37 feet or less), and so on. <b>Why this recommendation</b> on the Layout card (Advanced) lists each step it took. It never moves more than two steps from your speed and revs: past that, a different surface or ball does the job better than a layout.',
+      ] },
+      { h: 'Surface goes with the layout', p: [
+        'Each step on the ladder has a matching surface: 500 Abralon at the strongest end, 2000 or the box finish at the benchmark, polish at the length end. Surface is easy to change later; holes aren’t. That’s why drillers say to pick the layout for the bowler and the surface for the lane (chapter 6).',
+      ] },
+      { h: 'What a layout can’t do', p: [
+        'The whole ladder, strongest to weakest, moves a ball’s hook by far less than changing the cover does. A layout times the ball’s motion; it doesn’t change how much friction the cover has. If a ball is too weak for a pattern, the fix is a stronger cover or a rougher surface, not a stronger layout.',
+        'The app shows this in <b>Compare A / B</b>: put the same ball in both with different layouts, then try a different ball, and compare the lane lines.',
+      ] },
+    ],
+    disagree: [
+      'The ladder steps are a driller’s rule of thumb, not physics. The app simulates whichever layout you pick, so if you know better for a bowler, type your own layout and the lane line follows it.',
+      'The timing from the angle total and balance is from a maker’s experience-based guide; the app adds it as a small extra on top of its physics. Some drillers say the drilling angle alone matters far more than the VAL angle.',
+      'Pin-up and pin-down mean pin above or below the fingers, and are a result of the layout, not a separate choice. The app’s ladder only uses pin-up positions; pin-down layouts still work when you type them.',
+    ],
+    numbers: [
+      '<b>Pull on the axis:</b> for a spin axis at angle θ from the pin, the core’s pull toward the PSA goes with (high RG² − low RG²) × sin θ × cos θ. That is largest at θ = 45°, which is 6¾" × 45 ÷ 90 = 3⅜" on the ball.',
+      '<b>Angle total:</b> drilling angle + VAL angle. Narrow under 85°, neutral 85–105°, wide over 105°. The benchmark 50° + 40° = 90° is neutral.',
+      '<b>Adjustments:</b> the starting step comes from your speed/rev ratio; tilt, rotation, oil and goal add steps, capped at two either way.',
+    ],
+  },
+  {
+    id: 'cover-surface-oil', role: 'physics', plan: 'free', chapter: 6,
+    title: 'Cover, surface and oil: where the grip comes from',
+    for: 'The cover is the strongest thing about a ball. Oil takes away most of its grip; the cover type, its surface and the oil it has soaked up decide how much is left, and that is different in the front, middle and back of the lane.',
+    sections: [
+      { h: 'Friction in the oil and on the dry', p: [
+        'Every bit of hook comes from friction between the cover and the lane. On oil there is very little: the app uses 0.02, meaning the lane pushes sideways with 2% of the ball’s weight. On dry boards it uses 0.17, more than eight times as much. That gap is why a ball goes nearly straight in the oil and turns once it leaves it.',
+      ] },
+      { h: 'Cover types', p: [
+        '<b>Solid</b> reactive covers have the most grip in the oil, so they read the lane early and arc. <b>Pearl</b> covers have pearl added, which makes them slicker in the oil, so they go longer and turn harder when they leave it. <b>Hybrid</b> is in between. <b>Urethane</b> grips well in the oil but much less on the dry, so it turns early and gently: good for control and short patterns. <b>Plastic</b> (polyester) barely grips anywhere, which is why it makes a good spare ball (chapter 10).',
+        'Ball makers also rate each ball for oil, from light to heavy. The app uses that rating as a small step on top of the cover type.',
+      ], fig: 'cover-grip' },
+      { h: 'Surface: the grit', p: [
+        'Sanding the cover leaves tiny ridges that cut through the oil. The number is the sandpaper grit: a lower number is rougher. In thinning oil, a 500-grit cover grips far more than the 2000 box finish, and a polished one far less.',
+        'Where it matters changes along the lane. In thick oil at the front, the oil lifts the cover off the lane and grit hardly matters. In the thinning oil in the middle it matters most. On the dry back end it flips: a smooth cover touches more lane and grips a few percent more. That is why sanded balls read early and arc, and polished ones skid and then snap.',
+      ] },
+      { h: 'Oil on the ball', p: [
+        'A ball picks up oil as it goes through the pattern, and that film keeps working on the dry boards until it wipes off over a few turns. A sanded cover squeegees it off in about three turns; a polished pearl rides on it longer. This is part of why a shiny ball goes so long.',
+        'Reactive covers also soak oil up. How fast is called <b>absorption</b>: USBC times a drop of oil on the cover, and a new ball has to take at least 2:15 for it to disappear. A fast-absorbing cover clears its track sooner and grips sooner. Over many games the oil that soaks in deadens the cover: the app counts about 6% less grip after 70 games for a typical solid, up to 10%, until the ball is resurfaced and the oil taken out.',
+      ] },
+      { h: 'What to change first', p: [
+        'Cover type is the biggest change you can make, then surface, then layout. A rough solid and a polished pearl can be farther apart than any two layouts on the same ball. That’s why the app’s arsenal and ball picks lean on cover and oil rating first.',
+      ] },
+    ],
+    disagree: [
+      'The app’s cover numbers come from tests and from fitting to robot shots, not from measuring each ball. Two balls with the same cover name can differ, and makers change covers without changing names.',
+      'Absorption: USBC doesn’t publish the drop times per ball, and a drop on a still ball isn’t the same as oil soaking in during a shot. The app’s fast/medium/slow steps are estimates.',
+      'Makers rate their own balls for oil, and every maker’s scale is a bit different. The app keeps each step small (5%) because robot shots showed balls of different ratings closer than their ratings suggest.',
+    ],
+    numbers: [
+      '<b>Base friction:</b> 0.02 in oil, 0.17 on dry boards. Each cover multiplies those: solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35 (oil / dry).',
+      '<b>Grit:</b> 500 = 1.30, 1000 = 1.18, 2000 = 1.00, 4000 = 0.87, polish = 0.76. In the oil the app multiplies by it, and again by a share of it that grows as the oil thins (a quarter in thick oil, 1.3 times in the thinnest). On dry boards it flips and is small: polish grips about 4% more than 2000, 500 about 5% less.',
+      '<b>Absorption:</b> fast 1.5 ×, medium 1 ×, slow 0.55 × the cover type’s usual rate. <b>Wear:</b> grip loss = 10% × (1 − e^(−games ÷ 70)) for a medium solid: about 6% at 70 games.',
+    ],
+  },
+  {
+    id: 'how-a-ball-moves', role: 'physics', plan: 'free', chapter: 7,
+    title: 'How a ball moves: skid, hook and roll',
+    for: 'Every shot has three parts. The ball skids because it leaves your hand turning too slowly, hooks once it grips, and rolls when its turning catches up with its speed. A rolling ball stops hooking.',
+    sections: [
+      { h: 'Skid', p: [
+        'For the first part of the lane the ball is sliding: it is moving forward faster than it is turning (chapter 2), and its axis points partly down the lane. In the oil, friction is small, so the slide lasts. The ball goes almost straight and slows only a little.',
+      ] },
+      { h: 'Hook', p: [
+        'When the ball reaches thinner oil, friction grows. It pushes the ball sideways, in the direction the side roll points (chapter 3), so the ball curves. At the same time it adds forward turning and takes away speed. The app marks the start of the hook where the sliding has dropped to three quarters of what it was.',
+        'The spot where the ball is farthest out and turns back toward the pocket is the <b>breakpoint</b>. Bowlers usually aim for a breakpoint about 40–45 feet down a 60-foot lane.',
+      ], fig: 'phases' },
+      { h: 'Roll', p: [
+        'Once the ball turns exactly as fast as it moves, there is nothing left sliding, and friction has nothing to push against. The ball rolls straight from there. That is why a ball that rolls too early “dies”: it has stopped hooking before the pins and comes in with little angle. Drillers call that <b>rolling out</b>.',
+        'You want the ball to finish hooking just before the pins, still turning into the pocket with as much angle as possible (chapter 9).',
+      ] },
+      { h: 'Track flare', p: [
+        'As the core pulls the axis around (chapter 5), the ball turns on a slightly different circle every revolution. Each circle leaves its own oil ring, so the track spreads into a band of rings: <b>track flare</b>. The app’s simulation works this out from the core and layout, and shows it as <b>Track flare (simulated)</b> in Advanced.',
+        'For a long time flare was sold as the source of hook, because fresh, dry cover keeps coming into contact. Tests that changed flare a lot found only a small change in hook. The app follows those tests: flare mostly matters for where the rings cross the holes, so the driller can keep them clear.',
+      ] },
+      { h: 'The pin-to-spin line', p: [
+        'Drillers watch for the axis to cross the line from the pin to the PSA. When it does, the core’s pull flips and the ball turns over more quickly: a rev-up. If it happens on dry boards the ball grabs; in the oil it mostly keeps skidding. The <b>Revs up</b> row in Advanced tells you where your layout crosses it.',
+      ] },
+    ],
+    disagree: [
+      'How much flare adds to hook is one of the oldest arguments in drilling. Some makers measure 5–10 boards between minimum and maximum flare; controlled tests found about half a board. The app follows the tests.',
+      'The pin-to-spin rev-up is a driller’s rule that the app models as an extra kick. Research doubts the axis reaches the line often enough in a real shot to matter.',
+    ],
+    numbers: [
+      '<b>Skid:</b> sliding friction slows a ball by friction × g. In oil: 0.02 × 32.2 = 0.64 ft/s² (about 0.4 mph a second). On dry boards: 0.17 × 32.2 = 5.5 ft/s².',
+      '<b>Roll:</b> a ball rolls when its turning speed × radius = its speed. Friction gets it there; the app follows the ball in steps along the lane and marks hook start (sliding down to 75%) and the roll point (sliding near zero).',
+      '<b>Flare:</b> the app follows the ball as a spinning body whose axis is pulled by its core (the pull in chapter 5), so flare comes out of the motion instead of a formula.',
+    ],
+  },
+  {
+    id: 'oil-patterns', role: 'physics', plan: 'free', chapter: 8,
+    title: 'Oil patterns and how they break down',
+    for: 'Oil length sets where the ball can start to hook; the shape across the lane sets how forgiving it is. Every shot moves oil, so the lane you finish on isn’t the one you started on.',
+    sections: [
+      { h: 'Length and volume', p: [
+        'A pattern is measured by how far down the lane the oil goes, usually 32 to 47 feet. Longer oil means the ball has to wait longer to hook, so it needs more strength or a straighter line. More volume (thicker oil) makes the ball skid farther too.',
+        'The brushes that spread the oil leave a thin buff past the end, so many patterns play a few feet longer than they say. The app shows this as “plays like ~41 ft” when it knows the pattern.',
+      ] },
+      { h: 'House shots and sport shots', p: [
+        'A <b>house shot</b>, the pattern most league centers use, puts much more oil in the middle than outside. A shot missed inside hits more oil and skids back; a shot missed outside hits drier boards and hooks back. The lane steers your misses toward the pocket. A <b>sport shot</b> is much flatter, so a miss stays a miss. That is why sport scores are lower.',
+      ], fig: 'house-sport' },
+      { h: 'The Rule of 31', p: [
+        'A quick guide to where to play: take the pattern length in feet, subtract 31, and that board is about where your ball should be when it leaves the oil. A 41-foot pattern gives board 10. The app shows this next to where its line actually leaves the oil, but it picks the line by the best strike chance, not by the rule.',
+      ] },
+      { h: 'Breakdown', p: [
+        'Every ball takes some oil off the lane where it goes. After a few games, the area most bowlers use (around boards 5 to 15 for right-handers, from about 18 feet to the end of the oil) has lost much of its oil. The ball grips there earlier and starts to hook early, then roll out. The app treats a transitioned lane as having about half the oil left in that area on the right-hander’s side. Left-handers are fewer, so their side stays close to fresh.',
+      ] },
+      { h: 'Carry-down', p: [
+        'Balls also drag oil down the lane past the end of the pattern. That oil makes the back end slicker, so the ball skids longer and hooks late. It shows up early in a block, especially after plastic and urethane balls, which carry more oil down than they soak up.',
+      ] },
+      { h: 'How the app tells you to move', p: [
+        'Moves are written as feet and eyes: “2 and 1 left” means move your feet 2 boards left and your target 1 board left. Moving in (left for right-handers) with the feet more than the eyes opens your angle into the drier middle as the lanes break down. Moving out does the opposite for carry-down.',
+        'When the ball comes in light, the app offers both reads, because they look the same at the pins: carry-down (the ball skidded long: move out or use a stronger ball) or roll out (the ball hooked early and died: move in, or a stronger ball). You pick the one your ball showed. On sport shots it suggests parallel moves, feet and eyes the same, to keep the angle.',
+      ] },
+    ],
+    disagree: [
+      'The Rule of 31 is a rough guide. It assumes a typical bowler and ball; a high-rev player can be well inside it, a straight player well outside.',
+      'Real breakdown depends on how many bowlers, balls and covers are on the pair. The app’s one “transitioned” setting is a single middle-of-the-road picture.',
+    ],
+    numbers: [
+      '<b>Rule of 31:</b> exit board = pattern length − 31. 45 ft → board 14; 38 ft → board 7.',
+      '<b>Oil across a house shot</b> in the app (middle = 100%): outside 5 boards 45%, next 3 boards 60%, next 4 boards 80%. A sport shot keeps 85% on the outside 5 boards.',
+      '<b>Transitioned:</b> boards 5–15 from 18 ft to the end of the oil keep about half their oil on the right-hander’s side, 85% on the left-hander’s side.',
+    ],
+  },
 ];
 
 /* One chapter of How it works, as HTML, for both the app's Help view and the public /help/ pages.

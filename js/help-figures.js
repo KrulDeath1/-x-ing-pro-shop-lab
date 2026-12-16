@@ -81,5 +81,44 @@ const spinSplit = svg(270, 'More axis rotation turns more of the spin into side 
       + (s ? bar(380, y, s * 2, 'var(--fig-accent)') : '') + `<text x="${388 + s * 2}" y="${y + 13}">${s}%</text>`; }).join('') +
   `<text x="20" y="256" fill="var(--fig-muted)" font-size="13">Share of the spin’s speed where the ball touches the lane (cos and sin of the rotation).</text>`);
 
-export const FIGURES = { 'weight-speed-energy': weightSpeedEnergy, deflection, 'entry-deflection': entryDeflection,
+// chapter 5: how hard the core tips the axis toward the PSA, by pin-to-PAP (sin 2θ, θ = pin-to-PAP as an angle)
+const flareTorque = svg(260, 'The core pulls the spin axis hardest when the pin is about 3⅜ inches from the PAP, and not at all at 0 or 6¾',
+  (() => { const X = x => 60 + x / 6.75 * 520, Y = v => 200 - v * 150; let d = '';
+    for (let i = 0; i <= 54; i++) { const x = i / 8; d += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(Math.sin(2 * x / 6.75 * Math.PI / 2)).toFixed(1); }
+    return `<line x1="60" y1="200" x2="580" y2="200" stroke="var(--fig-line)"/><line x1="60" y1="40" x2="60" y2="200" stroke="var(--fig-line)"/>
+    <path d="${d}" fill="none" stroke="var(--fig-accent)" stroke-width="3"/>
+    ${[0, 2, 3.375, 4.5, 6, 6.75].map(x => `<line x1="${X(x)}" y1="200" x2="${X(x)}" y2="206" stroke="var(--fig-ink)"/><text x="${X(x)}" y="222" text-anchor="middle" font-size="13">${{ 3.375: '3⅜"', 6.75: '6¾"' }[x] || x + '"'}</text>`).join('')}
+    <text x="${X(3.375)}" y="38" text-anchor="middle" font-size="13">most pull</text>
+    <text x="70" y="56" fill="var(--fig-muted)" font-size="13">pull on the axis</text>
+    <text x="320" y="248" text-anchor="middle" fill="var(--fig-muted)" font-size="13">pin to PAP</text>`; })());
+
+// chapter 6: grip by cover type, in the oil and on the dry (the app's cover factors × its base friction)
+const covers = [['Solid', 1.15, 1.12], ['Hybrid', 1.0, 1.08], ['Pearl', 0.8, 1.05], ['Urethane', 1.35, 0.7], ['Plastic', 0.55, 0.35]];
+const coverGrip = svg(290, 'Grip by cover: in the oil and on the dry boards',
+  `<text x="130" y="24" fill="var(--fig-muted)" font-size="13">In the oil (× 0.02)</text><text x="380" y="24" fill="var(--fig-muted)" font-size="13">On the dry (× 0.17)</text>` +
+  covers.map(([n, o, d], i) => { const y = 42 + i * 44;
+    return `<text x="20" y="${y + 13}" font-weight="600">${n}</text>` + bar(130, y, o * 140, 'var(--fig-alt)') + `<text x="${138 + o * 140}" y="${y + 13}">${o.toFixed(2)}</text>`
+      + bar(380, y, d * 170, 'var(--fig-accent)') + `<text x="${388 + d * 170}" y="${y + 13}">${d.toFixed(2)}</text>`; }).join('') +
+  `<text x="20" y="276" fill="var(--fig-muted)" font-size="13">1.00 = a hybrid in the oil. Dry boards grip about 8 times harder than oil.</text>`);
+
+// chapter 7: the path down the lane in three phases (a right-hander's typical house-shot shot, not to scale sideways)
+const phases = svg(250, 'A ball skids through the oil, hooks once it grips, then rolls into the pins',
+  `<rect x="40" y="60" width="560" height="110" fill="none" stroke="var(--fig-line)"/>
+  <rect x="40" y="60" width="${40 * 560 / 60}" height="110" fill="var(--fig-line)" opacity=".35"/>
+  <text x="${40 + 20 * 560 / 60}" y="52" text-anchor="middle" fill="var(--fig-muted)" font-size="13">oil (0–40 ft)</text>
+  <path d="M40 150 L 320 102 Q 430 84 530 128 L 600 156" fill="none" stroke="var(--fig-accent)" stroke-width="3"/>
+  <circle cx="600" cy="156" r="5" fill="var(--fig-ink)"/><text x="604" y="190" text-anchor="end" font-size="13">pins (60 ft)</text>
+  ${[[180, 'Skid'], [430, 'Hook'], [560, 'Roll']].map(([x, t]) => `<text x="${x}" y="210" text-anchor="middle" font-weight="600">${t}</text>`).join('')}
+  <line x1="320" y1="200" x2="320" y2="214" stroke="var(--fig-ink)"/><line x1="530" y1="200" x2="530" y2="214" stroke="var(--fig-ink)"/>
+  <text x="40" y="240" fill="var(--fig-muted)" font-size="13">Sliding faster than it turns → grips and turns → turning exactly as fast as it moves.</text>`);
+
+// chapter 8: a house shot vs a sport shot, oil across the lane (the app's edge factors)
+const houseSport = svg(260, 'A house shot has much less oil outside than in the middle; a sport shot is nearly flat',
+  (() => { const col = (x0, f, lab) => { let s = `<text x="${x0 + 130}" y="24" text-anchor="middle" font-weight="600">${lab}</text>`;
+      for (let b = 1; b <= 39; b++) { const v = f(Math.min(b, 40 - b)), h = v * 150; s += `<rect x="${x0 + (b - 1) * 6.8}" y="${200 - h}" width="6" height="${h}" fill="var(--fig-alt)"/>`; }
+      return s + `<line x1="${x0}" y1="200" x2="${x0 + 265}" y2="200" stroke="var(--fig-ink)"/><text x="${x0}" y="218" font-size="12" fill="var(--fig-muted)">gutter</text><text x="${x0 + 265}" y="218" text-anchor="end" font-size="12" fill="var(--fig-muted)">gutter</text><text x="${x0 + 132}" y="218" text-anchor="middle" font-size="12" fill="var(--fig-muted)">middle</text>`; };
+    return col(30, e => e < 5 ? 0.45 : e < 8 ? 0.6 : e < 12 ? 0.8 : 1, 'House shot') + col(345, e => e < 5 ? 0.85 : 1, 'Sport shot')
+      + `<text x="20" y="248" fill="var(--fig-muted)" font-size="13">Oil across the lane, middle = 100%. The outside of a house shot guides a missed shot back.</text>`; })());
+
+export const FIGURES = { 'flare-torque': flareTorque, 'cover-grip': coverGrip, phases, 'house-sport': houseSport, 'weight-speed-energy': weightSpeedEnergy, deflection, 'entry-deflection': entryDeflection,
   'rev-rg': revRg, 'skid-roll': skidRoll, 'tilt-rotation': tiltRotation, 'spin-split': spinSplit };

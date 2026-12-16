@@ -859,7 +859,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
     </div>
 
     <div class="card" id="ballCard">
-      <h2>Ball</h2>
+      <h2 data-why="cover-surface-oil">Ball</h2>
       <div class="grid2">
         <label class="f full"><span>Search all balls</span><span class="bs-wrap"><input id="ballSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ballSearchList" placeholder="Type a ball, brand, core, cover or year — e.g. phaze, hammer pearl, 2024"><div id="ballSearchList" class="bs-list" role="listbox" hidden></div></span></label>
         <label class="f"><span>Manufacturer</span><select id="brandSel"></select></label>
@@ -972,7 +972,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
-      <h2>Lane</h2>
+      <h2 data-why="oil-patterns">Lane</h2>
       <div class="grid2">
         <label class="f full"><span>Search patterns</span><span class="bs-wrap"><input id="patSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="patSearchList" placeholder="Type a name, length or ratio — e.g. shark, 2026, 41 ft, sport"><div id="patSearchList" class="bs-list" role="listbox" hidden></div></span></label>
         <label class="f full"><span>Pattern</span><select id="patPreset"></select></label>
@@ -2614,9 +2614,10 @@ function helpQ(id) { const t = articleById(id).title; return `<a class="help-q" 
 // "Why?" next to a result: opens the How it works chapter that explains it
 function whyQ(id) { const t = articleById(id).title; return `<a class="help-why" href="#help/${id}" aria-label="Why? ${t}" title="How it works: ${t}">Why?</a>`; }
 document.querySelectorAll('[data-help]').forEach(el => el.insertAdjacentHTML(el.tagName === 'H2' ? 'beforeend' : 'afterend', helpQ(el.dataset.help)));
+document.querySelectorAll('[data-why]').forEach(el => el.insertAdjacentHTML('beforeend', whyQ(el.dataset.why)));
 function layoutCardHTML(X) {
   return `
-  <h2>Layout <span class="tag tag${X}">${X}</span>${helpQ('ball-and-layout')}</h2>
+  <h2>Layout <span class="tag tag${X}">${X}</span>${helpQ('ball-and-layout')}${whyQ('layouts')}</h2>
   <details class="lay-edit"><summary>Change layout</summary>
   <div class="sys"><label><input type="radio" name="${X}_sys" value="dual" checked> Dual Angle</label><label><input type="radio" name="${X}_sys" value="vls"> VLS</label></div>
   <fieldset id="${X}_dual"><div class="grid3">
@@ -3826,7 +3827,7 @@ function layoutBlock(state, X, r) {
     <dl class="kv">
       <dt>VLS</dt><dd class="n-hit">${fmtIn(L.p2p)} × ${g.psa2pap != null ? fmtIn(g.psa2pap) : 'n/a'} × ${fmtIn(g.buffer)}</dd>
       <dt>Revs up</dt><dd class="n-line">${!r.stats.cross ? 'no — the axis doesn’t reach the pin-to-spin line before the pins' : r.stats.cross.onLine ? 'right away — the PAP sits on the pin-to-spin line' : `at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(axis crosses the pin-to-spin line ${r.stats.cross.oil > 0.5 ? 'in the oil, so it mostly keeps skidding' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards, so it grabs'})</span>`}</dd>
-      <dt>Track flare (simulated)</dt><dd class="n-hit">${r.stats.flareSim.toFixed(1)}" <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
+      <dt>Track flare (simulated)</dt><dd class="n-hit">${r.stats.flareSim.toFixed(1)}"${whyQ('how-a-ball-moves')} <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
       <dt>RG at the PAP</dt><dd class="n-hit">${r.stats.rgPap.toFixed(3)}${whyQ('inside-the-ball')} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
       <dt>Drilled RG / diff / int.</dt><dd class="n-hit">${r.stats.spec.rg.toFixed(3)} / ${r.stats.spec.diff.toFixed(3)} / ${r.stats.spec.intdiff.toFixed(3)} <span class="hint">(${(r.stats.spec.rg - state.ball.rg >= 0 ? '+' : '') + (r.stats.spec.rg - state.ball.rg).toFixed(3)} RG from drilling; ${r.stats.spec.chart
         ? `from the maker’s drilling chart${r.stats.spec.chart.near ? `, layout ${r.stats.spec.chart.near.id} (${r.stats.spec.chart.near.name})` : `, blended from the nearest chart layouts (closest: ${r.stats.spec.chart.closest.id} ${r.stats.spec.chart.closest.name})`}${state.b.style === '2H' ? '; the chart assumes a thumb hole' : ''}`
