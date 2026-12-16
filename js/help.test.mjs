@@ -2,6 +2,7 @@ import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ARTICLES, GROUPS, filterArticles, articleById, articleText, chapterHTML, chapterNeighbors } from './help.js';
 import { FIGURES } from './help-figures.js';
+import { WIDGETS, axes, rgAbout } from './help-widgets.js';
 
 it('every article has the spec shape, a known group and a unique url-safe id', () => {
   const roles = GROUPS.map(g => g.role), ids = new Set();
@@ -26,6 +27,15 @@ it('chapters are numbered 1, 2, 3… with no gaps, every diagram exists, and the
     if (a.numbers) assert.ok(html.includes('<summary>The numbers</summary>'), a.id);
   }
   assert.equal(chapterNeighbors(book[0]).prev, null);
+  for (const a of book) for (const s of a.sections) if (s.widget) assert.ok(WIDGETS[s.widget], `${a.id}: no widget ${s.widget}`);
+});
+
+it('the RG-about-the-PAP diagram does the app’s math: chapter 4’s worked example', () => {
+  const R = 27 / (2 * Math.PI), at = (lat, lon) => ({ lat, lon });
+  // PAP at the pole of this frame, pin 4.5" away, PSA lined up behind the pin (90° past it)
+  const th = 4.5 / R, pin = at(0, th), psa = at(0, th + Math.PI / 2), ax = axes(pin, psa);
+  assert.equal(rgAbout(ax, [0, 0, 1], 2.5, 0.05, 0.015).toFixed(3), '2.538');
+  assert.equal(rgAbout(ax, ax.low, 2.5, 0.05, 0.015).toFixed(3), '2.500'); // spinning on the pin = low RG
 });
 
 /* Numbers the book quotes, and the code they must still match (spec Q12). If a test here fails, the app changed:
@@ -34,6 +44,20 @@ const QUOTED = [
   ['speed-weight-energy', 'adds 2.5 mph', "b.speedSrc === 'monitor' ? b.speed + 2.5"],
   ['speed-weight-energy', 'a 3.5 lb pin', 'const PIN_LB = 3.5'],
   ['speed-weight-energy', 'board 17½', 'strikeChance(17.5'],
+  ['revs-rev-rate', 'under 250 is low, 250 to 350 medium, 350 to 450 high', "rpm < 250 ? 'Low revs' : rpm < 350 ? 'Medium revs' : rpm < 450 ? 'High revs'"],
+  ['revs-rev-rate', '50 × monitor mph − 500', 'const expected = 50 * mon - 500'],
+  ['revs-rev-rate', 'under 0.85 strongly speed-dominant, 0.85–0.95 speed-dominant, 0.95–1.10 matched, 1.10–1.30', "ratio < 0.85 ? 'Strongly speed-dominant' : ratio < 0.95 ? 'Speed-dominant' : ratio <= 1.10 ? 'Matched' : ratio <= 1.30"],
+  ['revs-rev-rate', 'uses two thirds of it', "b.revSrc === 'tracking' ? 2 / 3 : 1"],
+  ['revs-rev-rate', 'rings × (monitor speed + 1) × 88 ÷ pattern length', 'n * (s + 1) * 88 / L'],
+  ['revs-rev-rate', 'revolutions ÷ frames × frames per second × 60', 'r / f * fps * 60'],
+  ['axis-pap-tilt-rotation', 'about 5¼" over and ½" up', 'id="papOver" value="5 1/4"'],
+  ['axis-pap-tilt-rotation', 'over 20°', 'if (tilt.v > 20)'],
+  ['axis-pap-tilt-rotation', 'under 10°', 'else if (tilt.v < 10)'],
+  ['axis-pap-tilt-rotation', 'past 60°', 'if (rot.v > 60)'],
+  ['axis-pap-tilt-rotation', 'or 45° if you don’t pick one', 'return { v: m || 45, est: true }'],
+  ['axis-pap-tilt-rotation', '27" around', 'const R = 27 / (2 * Math.PI)'],
+  ['inside-the-ball', '1" from the thumb hole toward your PAP side', 'const SYM_PSA_OFF = 1'],
+  ['inside-the-ball', 'raises the rg by 0.005–0.012', 'l3(0.005, 0.010, 0.012)'],
 ];
 it('numbers quoted in How it works still match the app', async () => {
   const { readFileSync } = await import('node:fs');

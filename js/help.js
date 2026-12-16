@@ -309,12 +309,140 @@ export const ARTICLES = [
       'Every speed in that calculation scales together, which is why the angles don’t change with speed.',
     ],
   },
+  {
+    id: 'revs-rev-rate', role: 'physics', plan: 'free', chapter: 2,
+    title: 'Revs and rev rate',
+    for: 'Rev rate is how fast the ball turns off your hand. Most bowlers think theirs is higher than it is, the ball you throw changes it, and it only means something next to your speed.',
+    sections: [
+      { h: 'What rev rate is', p: [
+        '<b>Rev rate</b> is how many times the ball turns over in a minute, counted right after it leaves your hand: revolutions per minute, or rpm. A league bowler is usually somewhere between 200 and 300. Strong one-handed players are around 350 to 400. Two-handers can go past 500.',
+        'The app sorts rev rates like this: under 250 is low, 250 to 350 medium, 350 to 450 high, and more than that very high. These are bands, not grades. Plenty of great bowlers have low rev rates.',
+      ] },
+      { h: 'Where revs come from', p: [
+        'Revs come from your fingers pulling the ball forward and up as it leaves your hand. The thumb has to come out first, so the fingers have something to turn. Bending your wrist and fingers forward through the release adds revs; letting the wrist fold back (“snapping it open”) takes them away, because it pushes the holes the wrong way.',
+        'How long your fingers stay on the ball matters too. A two-hander keeps both hands on it for much longer than a one-hander, which is a big reason two-handers rev the ball so much more.',
+      ] },
+      { h: 'The ball changes your rev rate', p: [
+        'Your release puts the same twist into any ball, but a ball that is harder to spin turns slower. How hard a ball is to spin is set by its weight and its <b>RG</b>, how far from the center its weight sits (chapter 4). A ball with a lower RG has its weight closer to the middle and spins up faster.',
+        'The difference is real. A bowler measured at 275 rpm with an RG 2.54 ball gets about 293 rpm from the same release with a 2.46 ball, and about 226 with a 2.80 ball. So you have a rev range, not one number. It is also why low RG balls feel stronger: part of it is that you are spinning them faster.',
+      ], fig: 'rev-rg' },
+      { h: 'Why the ball revs up down the lane', p: [
+        'Watch a ball go down the lane and it seems to rev up near the end. It does, and it isn’t the core. A ball leaves your hand turning far slower than it would need to just roll: a ball rolling at 16 mph turns about 626 times a minute, more than twice what almost anyone throws. So for the first part of the lane the ball is <b>skidding</b>, sliding over the oil faster than it is turning.',
+        'Friction slowly closes that gap. Each bit of friction adds a little spin and takes away a little speed, until the ball is turning exactly once for every 27 inches it travels. That is <b>roll</b>. The energy for the extra revs comes out of the ball’s speed, so a ball that leaves your hand with more revs has less to make up, and gets to the pins a little faster.',
+      ], fig: 'skid-roll' },
+      { h: 'Speed and revs go together', p: [
+        'Rev rate on its own doesn’t say much. What matters is how it matches your speed. More revs for your speed and the ball reads the lane early and hooks a lot; more speed for your revs and it goes long and straighter. The app calls a bowler <b>matched</b> when the rev rate is close to what the speed wants: about 300 rpm at 16 mph on the lane monitor, 350 at 17 mph, 50 more for each mile an hour.',
+        'On the <b>Bowler read</b> card you will see one of five labels, from <i>strongly speed-dominant</i> to <i>strongly rev-dominant</i>. They decide which way the app leans when it picks a layout: a rev-dominant bowler gets a layout that saves energy for later, a speed-dominant one gets a layout that starts the ball earlier.',
+      ] },
+      { h: 'Measuring your rev rate', p: [
+        'The best way is video. Put a strip of tape on the ball, film it from behind going down the lane, and count frames: revolutions ÷ frames × frames per second × 60. Two full turns in 15 frames of 30 fps video is 240 rpm. Do it for three shots and take the average. The rev-rate calculator in the Bowler card (<b>Advanced</b>) does the arithmetic.',
+        'A rougher way uses the oil rings on the ball after a shot: count the rings, then rings × (monitor speed + 1) × 88 ÷ pattern length in feet. The calculator does that too.',
+        'Be careful with numbers from lane tracking systems and TV. They don’t measure the revs; they estimate them from how much the ball hooks, and they tend to read about half again too high. If your number came from one of those, set <b>Rev rate came from</b> to tracking, and the app uses two thirds of it.',
+      ] },
+    ],
+    disagree: [
+      'When your rev rate was measured with a different ball, the app adjusts it with the ball’s catalog RG. By the physics, the RG about your PAP (chapter 4) is the one your release actually has to turn, so the adjustment can be off by 1–3%.',
+      'Tracking systems differ, and some newer ones measure the ball directly. The two-thirds rule is for systems that estimate revs from the ball path.',
+    ],
+    numbers: [
+      '<b>Revs from a release:</b> twist = how hard it is to spin × how fast the spin builds. How hard it is to spin = mass × RG². So for the same release, rpm × mass × RG² stays the same.',
+      '<b>Example:</b> 275 rpm with a 15 lb, RG 2.54 ball. With an RG 2.46 ball of the same weight: 275 × (2.54 ÷ 2.46)² = 293 rpm. With a 14 lb ball of the same RG: 275 × 15 ÷ 14 = 295 rpm.',
+      '<b>Rolling:</b> a rolling ball turns once per 27" (its circumference). At 16 mph it covers 16 × 5,280 × 12 ÷ 60 = 16,896" a minute, so it turns 16,896 ÷ 27 = 626 times a minute.',
+      '<b>Matched:</b> the app’s balanced rev rate is 50 × monitor mph − 500. The ratio of your rev rate to that sorts you: under 0.85 strongly speed-dominant, 0.85–0.95 speed-dominant, 0.95–1.10 matched, 1.10–1.30 rev-dominant, over 1.30 strongly rev-dominant.',
+    ],
+  },
+  {
+    id: 'axis-pap-tilt-rotation', role: 'physics', plan: 'free', chapter: 3,
+    title: 'Your axis: PAP, tilt and rotation',
+    for: 'The ball spins around an axis. Where that axis comes out of the ball is your PAP; how it leans is your tilt and rotation. Rotation makes the ball hook, tilt makes it skid, and the PAP is where every layout is measured from.',
+    sections: [
+      { h: 'The axis and the PAP', p: [
+        'Any spinning ball turns around a line through its center: the <b>axis</b>. Where that line comes out of the ball on your side is your <b>positive axis point</b>, or <b>PAP</b>. It is the one spot on the ball that doesn’t roll over the lane at the start of the shot; everything else turns around it.',
+        'Your PAP is measured from the <b>grip center</b>, the middle of the line between your thumb hole and the gap between your fingers. It is given as two numbers: how far over toward your PAP side, and how far up (toward the fingers) or down. A typical right-hander’s PAP is about 5¼" over and ½" up. A two-hander has no thumb hole, so the grip center is the middle of the finger holes.',
+        'Every layout is measured from the PAP, so a wrong PAP means every layout is off by the same amount. Finding it is worth doing properly: from an oil ring photo (Help: <i>Find your PAP from an oil ring photo</i>) or by a pro shop.',
+      ] },
+      { h: 'Tilt and rotation', p: [
+        'Two angles say how the axis leans. <b>Axis tilt</b> is how far the axis is tipped up from flat, seen from behind. At 0° the ball spins like a car wheel; the more tilt, the more it spins like a top. <b>Axis rotation</b> is how far the axis is turned away from pointing straight across the lane, seen from above. At 0° the ball rolls straight forward like a wheel; at 90° it spins purely sideways.',
+        'Most league bowlers have 10° to 20° of tilt and 30° to 60° of rotation. A “spinner” has a lot of tilt; a “stroker” has little rotation; a “cranker” has more of both, along with a lot of revs.',
+      ], fig: 'tilt-rotation' },
+      { h: 'Rotation makes it hook', p: [
+        'Where the ball touches the lane, its spin is moving the surface backward and sideways. The backward part is forward roll; the sideways part is <b>side roll</b>. Once the ball reaches the dry boards and grips, the side roll is what pulls it sideways into a hook.',
+        'With no rotation all the spin is forward roll and the ball goes straight, however many revs it has. At 30° half the spin’s speed is side roll; at 45° about 70%; at 90° all of it, but then nothing is left to roll the ball forward, and it slides. Most of the hook in the middle range comes from rotation.',
+      ], fig: 'spin-split' },
+      { h: 'Tilt makes it skid', p: [
+        'Tilt puts the part of the ball that touches the lane closer to the axis, on a smaller circle. A smaller circle moves slower for the same rev rate, so the spin has less grip on the lane. A ball with a lot of tilt skids farther before it hooks, and hooks less, even with the same revs.',
+        'That is why a spinner’s ball goes long and a ball with very little tilt reads the lane early. In the app, a lot of tilt (over 20°) moves the layout one step earlier and stronger, to make up for the extra skid; very little tilt (under 10°) adds length.',
+      ] },
+      { h: 'Your track shows your tilt', p: [
+        'The oil ring the ball leaves after a shot is its <b>track</b>: the circle of ball that touches the lane. It always sits a quarter of the way around the ball from the PAP, plus the tilt. On the app’s ball, 27" around, a quarter turn is 6¾". So with no tilt, the track is 6¾" from your PAP and goes around the ball’s widest circle, 13½" across measured over the ball. Each degree of tilt moves it about 0.075" farther from the PAP and makes it smaller.',
+        'That gives a way to measure tilt without a camera: measure from your PAP to the track, or the track’s width over the ball, and enter it under <b>Advanced</b> in the Bowler card. A track 8" from the PAP means about 17° of tilt.',
+      ] },
+      { h: 'When the app has to guess', p: [
+        'If you don’t enter tilt and rotation, the app estimates them. Tilt is guessed from your PAP: a PAP closer to the grip, or higher up, usually goes with more tilt. Rotation is guessed from the release type you pick, or 45° if you don’t pick one. Both are labeled as estimates, because the same PAP can come from quite different releases.',
+        'For real numbers, use <b>Measure tilt &amp; rotation from a release photo</b>, enter your track, or enter what a release tracker reports.',
+      ] },
+    ],
+    disagree: [
+      'The app’s tilt guess from the PAP alone is rough: two bowlers with the same PAP can have tilts 15° apart. Drillers who measure every customer would rather not guess at all.',
+      'How much rotation helps past about 45° is argued. More rotation adds side roll but takes away forward roll, and some coaches say very high rotation mostly adds skid. The app follows the physics: past 60° it treats the ball as skidding a bit more.',
+    ],
+    numbers: [
+      '<b>Spin at the lane:</b> a ball turning ω times a second has its surface moving at ω × radius × cos(tilt) where it touches the lane. Of that, a cos(rotation) share is forward roll and a sin(rotation) share is side roll.',
+      '<b>Example:</b> 300 rpm, 15° tilt, 45° rotation. The ball’s radius is 27 ÷ 2π = 4.30". Surface speed: 300 × 2π × 4.30 × cos 15° = 7,820" a minute, about 7.4 mph. Side roll: 7.4 × sin 45° = 5.2 mph; forward roll the same.',
+      '<b>Track position:</b> PAP to track = (90° + tilt) of the way around, or 6¾" + tilt × 0.075". A track 8" from the PAP: (8 − 6.75) ÷ 0.075 = 17° of tilt. The track’s width over the ball is 13½" − tilt × 0.15".',
+    ],
+  },
+  {
+    id: 'inside-the-ball', role: 'physics', plan: 'free', chapter: 4,
+    title: 'Inside the ball: RG, differential and the three axes',
+    for: 'A ball’s numbers describe where its weight sits. RG says how far from the center, differential how lopsided it is. Drilling decides which way the lopsided part faces your PAP, and that sets the RG your ball actually spins with.',
+    sections: [
+      { h: 'RG: where the weight sits', p: [
+        '<b>RG</b> (radius of gyration) is a ball’s average distance of weight from its center, in inches. A low RG means the weight is packed toward the middle, so the ball is easy to spin and changes direction early. A high RG means more weight toward the cover: harder to spin, so it holds its line longer and changes later and more sharply.',
+        'The rules allow 2.46 to 2.80. Most strike balls are between 2.46 and 2.60: about 2.46–2.50 counts as low, 2.51–2.55 as medium, and 2.56 up as high. The number on the box is the <b>low RG</b>: the RG when the ball spins around its easiest axis.',
+      ] },
+      { h: 'Differential: how lopsided', p: [
+        'A bowling ball’s core isn’t round, so the ball is easier to spin one way than another. The <b>differential</b> is the gap between its highest RG and its lowest RG. Zero would be a perfectly even ball; the rules allow up to 0.060. The bigger the differential, the more the ball’s spin axis wanders during the shot, which shows as <b>track flare</b>: rings of oil spread across the cover instead of one ring.',
+        'Some cores have a third number, the <b>intermediate differential</b> (asymmetric cores). It says the ball isn’t even around the other axis either. Its effect is small.',
+      ] },
+      { h: 'Three axes: pin, PSA and the one between', p: [
+        'Every ball has three special axes, each a quarter of the way around the ball from the other two: 6¾" apart on the cover.',
+        'The <b>low RG axis</b> comes out at the <b>pin</b>, the colored dot. Spinning around it is easiest. The <b>high RG axis</b> comes out at the <b>PSA</b> (preferred spin axis), which asymmetric balls mark with a second dot, the mass bias. Spinning around it is hardest. The <b>intermediate axis</b> is the third, square to both.',
+        'A symmetric ball has no marked PSA. Its high RG direction is anywhere on the circle 6¾" from the pin, and the holes you drill decide where: the app puts it 1" from the thumb hole toward your PAP side, which is where drilling usually leaves it.',
+      ], widget: 'three-axes' },
+      { h: 'The RG your ball actually spins with', p: [
+        'Your ball doesn’t spin around the pin, or the PSA. It spins around your PAP. So the RG that counts is the <b>RG about your PAP</b>: a blend of the three RGs, weighted by how close each axis is to your PAP. An axis right on the PAP counts fully; an axis 6¾" away doesn’t count at all.',
+        'Put the pin on your PAP and the ball spins at its low RG. Move the pin 6¾" away and the PSA and intermediate axes take over. Most layouts land in between. This is why makers’ drilling charts list the RG for each layout: it is a result of the layout, not just the ball.',
+        'And as the axis wanders down the lane, it moves along a path where the RG stays about the same. So the RG about your PAP is close to the RG the ball has for the whole shot.',
+      ], widget: 'rg-pap' },
+      { h: 'Drilling changes the numbers', p: [
+        'Drilling removes weight, so it changes the RGs a little. Measurements put it at about +0.01 to +0.02 when the holes take weight from the side of the core (pin up), and about −0.01 when they take it from the end of the core (pin down). The app uses the maker’s drilling chart where it has one: the chart lists the RG and differentials for each layout, and the app follows the nearest layouts on it. Without a chart it uses a general model.',
+        'The weight blocks in balls under about 14 lb are often different, so their RG and differential can be quite far from the 15 and 16 lb numbers. The app uses each weight’s own numbers where the maker publishes them.',
+      ] },
+      { h: 'What matters most', p: [
+        'For how a ball rolls, the cover matters most by far (chapter 6), then the RG, then the surface and the layout. Differential and flare come last. Two cores with different shapes but the same RG numbers roll the same way: the shape is only a way to get the numbers.',
+        'In the app, <b>Advanced</b> shows the drilled RG, differential and intermediate differential for the layout on screen, the <b>RG at the PAP</b>, and the simulated flare.',
+      ] },
+    ],
+    disagree: [
+      'The app lets the intermediate differential and the pin-to-spin line (where the wandering axis crosses the line from the pin to the PSA) add some grip. That is a common driller’s rule of thumb. Measured research finds the intermediate differential has little effect, and the axis rarely gets near the pin or the PSA in a shot.',
+      'Without a drilling chart, the app’s general model raises the RG by 0.005–0.012 for every layout, pin down included. Measurements say pin-down layouts usually lower it a little, so for pin-down layouts on balls without a chart the app’s RG may be about 0.02 high.',
+      'How much the differential matters is argued. A well-known USBC study put it at only about 6% of a ball’s motion; many drillers feel it more than that. The app’s simulation lets the physics decide and doesn’t add an extra effect for it.',
+    ],
+    numbers: [
+      '<b>RG about the PAP</b> = √( low RG² × cos²a + high RG² × cos²b + intermediate RG² × cos²c ), where a, b and c are the angles from the PAP to the pin, the PSA and the intermediate axis. The three cos² add up to 1. 6¾" on the ball is 90°.',
+      '<b>Example:</b> low RG 2.500, differential 0.050, intermediate 0.015, so high 2.550 and intermediate 2.535. Pin 4½" from the PAP (60°), PSA lined up behind it: cos²60° = 0.25 for the pin, 0.75 for the PSA. RG about the PAP = √(0.25 × 2.500² + 0.75 × 2.550²) = 2.538.',
+      'The app does this with the real positions of the pin, PSA and PAP on the ball, as three arrows from the ball’s center.',
+    ],
+  },
 ];
 
 /* One chapter of How it works, as HTML, for both the app's Help view and the public /help/ pages.
    h: the heading tag for sections ('h3' in the app, 'h2' on the public pages). */
 export function chapterHTML(a, h = 'h3') {
-  const sec = s => `<${h}>${s.h}</${h}>${s.p.map(x => `<p>${x}</p>`).join('')}${s.fig && FIGURES[s.fig] ? `<figure class="help-figure">${FIGURES[s.fig]}</figure>` : ''}`;
+  // an interactive diagram (js/help-widgets.js) fills its figure once mountWidgets runs; until then, or without scripts, a line says so
+  const sec = s => `<${h}>${s.h}</${h}>${s.p.map(x => `<p>${x}</p>`).join('')}${s.fig && FIGURES[s.fig] ? `<figure class="help-figure">${FIGURES[s.fig]}</figure>` : ''}`
+    + (s.widget ? `<figure class="help-figure help-widget" data-widget="${s.widget}"><p class="help-w-fallback">An interactive diagram goes here; it needs JavaScript.</p></figure>` : '');
   return `<p class="help-short"><b>In short:</b> ${a.for}</p>${a.sections.map(sec).join('')}
     ${a.disagree?.length ? `<${h}>Drillers disagree</${h}><ul class="help-disagree">${a.disagree.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
     ${a.numbers?.length ? `<details class="help-numbers"><summary>The numbers</summary>${a.numbers.map(x => `<p>${x}</p>`).join('')}</details>` : ''}`;
