@@ -580,6 +580,172 @@ export const ARTICLES = [
       '<b>Transitioned:</b> boards 5–15 from 18 ft to the end of the oil keep about half their oil on the right-hander’s side, 85% on the left-hander’s side.',
     ],
   },
+  {
+    id: 'pocket-carry', role: 'physics', plan: 'free', chapter: 9,
+    title: 'The pocket: entry angle, deflection and carry',
+    for: 'Strikes come from hitting board 17½ with some angle. Missing light costs more than missing high, and a bit more angle forgives a light hit. Speed and ball weight matter much less than bowlers think.',
+    sections: [
+      { h: 'Where the pocket is', p: [
+        'The <b>pocket</b> is between the 1 and 3 pins for a right-hander (1 and 2 for a left-hander). The board that counts is the one under the middle of the ball when it first touches the headpin. The best one is <b>board 17½</b>, counted from your side’s gutter.',
+        'USBC measured strike rates board by board with a bowling robot. At about 4° of entry angle, board 17½ struck 85 times in 100. Half a board high, board 18, gave 74; a board light, 16½, gave 58. Light costs more than high.',
+      ], fig: 'carry-board' },
+      { h: 'Why angle helps', p: [
+        'Chapter 1 showed the ball gets pushed off line when it hits the pins. Coming in at an angle points the ball into the pins it needs to reach, the 5 and the 9 for a right-hander, so it still gets there after being pushed. More angle helps most on light hits, which is why strong hook bowlers can strike on hits that would leave a 10 pin for a straighter player.',
+        'Most good shots come in at 4° to 6°. Past about 6° the gain is small.',
+      ] },
+      { h: 'Speed and weight', p: [
+        'More speed makes the ball deflect a little less, but it also sends the pins in straighter lines with less mixing. Within normal speeds, the strike rate barely changes. A lighter ball deflects a bit more, so it carries a little less on the same hit, but the difference between 14 and 16 lb is a few strikes in a hundred, not a different game (chapter 1).',
+      ] },
+      { h: 'How the app works out carry', p: [
+        'The app runs a pin simulation: the ball and all ten pins colliding, with the pins hitting each other, the kickbacks and the pit. It runs every combination of board, angle and ball weight many times, with the pins nudged slightly on their spots each time, as they are in a real pin deck. The results are kept in a table and set to match USBC’s measured strike rates.',
+        'The bounce between ball and pin uses USBC’s measurement: the pin leaves with 70% of the push a perfect bounce would give. The app’s <b>Auto line</b> picks the line with the best strike chance for your ball and release, and <b>Strike chance</b> shows it.',
+      ] },
+    ],
+    disagree: [
+      'Many coaches say 6° of entry is the target. The app’s carry table, like USBC’s data, shows most of the gain by 4° to 5°.',
+      'The app’s pin simulation leaves some pins less often than real lanes do: a pocket 9, a 5 pin and a light 7. Its numbers for those leaves come mostly from the USBC data.',
+    ],
+    numbers: [
+      '<b>USBC 2014, about 4° entry:</b> board 15½: 49%, 16: 51%, 16½: 58%, 17: 76%, 17½: 85%, 18: 74% strikes.',
+      '<b>Ball–pin bounce</b> 0.70 (USBC’s measured coefficient of restitution). A 3.5 lb pin is hit by a ball 4 to 5 times heavier.',
+      '<b>Entry angle:</b> the angle between the ball’s path and the boards, as it reaches the headpin.',
+    ],
+  },
+  {
+    id: 'leaves-spares', role: 'physics', plan: 'free', chapter: 10,
+    title: 'Leaves and spares',
+    for: 'The pins left standing tell you where the ball hit. Spares are a geometry problem: shoot them straight with a ball that doesn’t hook, from a spot worked out for each pin.',
+    sections: [
+      { h: 'Reading your leaves', p: [
+        'Most single-pin leaves after a pocket hit come from the ball being a little off. For a right-hander: a <b>flat 10</b> (the 6 lies down in front of it) means the ball was light, about board 16. A <b>ringing 10</b> (the 6 flies around it) is only a touch light, but it can also just be bad luck. A <b>7 pin</b> is usually light too, and a <b>4 pin</b> or a <b>9 pin</b> usually means a little high. A <b>4 and 6</b> together is a nose hit, right on the headpin.',
+        'A ball that hits the right board and still leaves the <b>5 pin</b>, or the 8, didn’t have the angle or strength to drive through: chapter 9. If it leaves pins on the far side, like the <b>2 and 10</b>, it was very light and went behind the headpin.',
+        'In <b>Log &amp; stats</b>, tap the pins left and the app reads them this way and suggests a move (chapter 11). For a lone 10, 7, 8 or 9 it asks how the pin stood, because the same pin can mean light or high.',
+      ] },
+      { h: 'Shoot spares straight', p: [
+        'Hook is great for strikes and bad for spares. The lane changes during a block, and a hooking ball reads those changes differently every time. A straight ball doesn’t care. That is why good players shoot corner pins, and often every spare, straight, many of them with a plastic ball that barely hooks (chapter 6).',
+      ] },
+      { h: 'A calculated spare system', p: [
+        'If the ball goes straight, where to stand is simple geometry. Pick a pin and an arrow to roll over; the line from the pin through the arrow, carried back to the foul line, tells you the board to start on. The app works it out from the real lane: pins 12" apart, rows 10⅜" apart, the headpin 60 ft from the foul line, and the arrows about 15 ft out.',
+        'For a right-hander rolling over the center arrow, the 10 pin line starts on board 25½ at the foul line and the 7 pin on board 14½. Add the boards from the foul line back to where you stand, and your drift (how many boards you walk sideways), and you have a starting spot for every spare. That is what the <b>Spare system</b> card does.',
+      ], fig: 'spare-lines' },
+      { h: 'Picking the arrow', p: [
+        'Any arrow works as long as the start board is on the approach. Many bowlers use the same arrow for every spare and only change where they stand, so the aim never changes. Others aim closer to the side the pin is on, to keep the ball away from the gutter. The card shows every arrow so you can pick.',
+      ] },
+    ],
+    disagree: [
+      'Many bowlers use the older “3-6-9” system: move a fixed number of boards for each pin and keep your strike target. It works with a hooking ball on fresh lanes; it gets less reliable as lanes change, which is the reason for shooting straight.',
+      'Reading a leave is about likelihoods. A pocket 10 can happen on a perfect shot; the app asks how the pin stood to help, but one leave isn’t enough to move. Look for the same leave two or three times.',
+    ],
+    numbers: [
+      '<b>Start board</b> = the board where the line from the pin through your arrow crosses the foul line (similar triangles), then plus your stand-back and drift.',
+      '<b>Lane:</b> 41½" wide, 39 boards. Headpin 720" (60 ft) from the foul line; rows 10⅜" apart; the center arrow about 187" out, each arrow toward the gutter 6" closer.',
+      '<b>Leave reads</b> the app uses: flat 10 ≈ board 16, ringing 10 ≈ 16½, light 7 ≈ 15¾, high 4 or 9 ≈ 19, nose hit (4-6) ≈ 20, way light (2-10) ≈ 14.',
+    ],
+  },
+  {
+    id: 'adjusting', role: 'physics', plan: 'free', chapter: 11,
+    title: 'Adjusting: moves, ball changes and your arsenal',
+    for: 'Change one thing at a time, smallest first: your hand and speed, then where you stand, then the ball. An arsenal is a ladder of different strengths, so there is always a ball for the lane you have.',
+    sections: [
+      { h: 'Small changes first', p: [
+        'When the ball hooks a bit too much, try the changes that don’t move you first: a little more speed, a little more tilt or loft, a weaker ball or a shinier surface. A board or so high, the app says to stay where you are and add speed (start about a foot farther back) before you move.',
+        'When those aren’t enough, move. The usual move toward the middle is “2 and 1”: feet two boards, eyes one board. Moving your feet more than your eyes opens your angle, which gets the ball into the oil earlier and out of it at a better angle.',
+      ] },
+      { h: 'Light: two reasons, two fixes', p: [
+        'A light hit can come from opposite problems. <b>Carry-down</b>: the ball skidded long and hooked too late. Move out (away from the middle), or use a stronger ball. <b>Roll out</b>: the ball hooked early and ran out of hook before the pins. Move in, or use a stronger ball that saves its energy. They look the same at the pins, so watch the ball: where did it start to turn?',
+        'The app shows both reads for a light hit, and asks you to pick. If two moves don’t fix it, change balls.',
+      ] },
+      { h: 'When to change balls', p: [
+        'A move changes where the ball goes; a ball changes how it reacts. If you have moved far enough that you’re fighting the lane, a bigger angle that needs more hook or a straighter one that needs less, it is time for another ball. As the lanes break down, players usually go to a weaker or shinier ball and move in.',
+      ] },
+      { h: 'Building an arsenal', p: [
+        'A good arsenal is a set of balls that each do something different, from strongest to weakest: a strong ball for heavy oil and fresh lanes, a benchmark ball that reads the lane and is easy to control, a weaker or shinier ball for drier lanes and later in a block, and a plastic ball for spares. Two balls that react the same are one ball twice.',
+        'The <b>Arsenal coverage</b> chart simulates every ball in your bag for you, on the pattern you pick, each on its own best line. Left to right is when the hook starts; bottom to top is how much it hooks in all. Gaps on the chart are where the next ball should go, and <b>Suggest next ball</b> lists balls that would fill the biggest one.',
+      ] },
+      { h: 'Surface is the cheap change', p: [
+        'Before you buy a ball, try changing a ball you have. Sanding moves a ball toward stronger and earlier (chapter 6); polish moves it toward longer and sharper. A ball sanded to 1000 and the same ball polished can cover a fair part of an arsenal between them.',
+      ] },
+    ],
+    disagree: [
+      'Some coaches move eyes first and feet second; others always move both the same (a “parallel move”). The app uses 2 and 1 on house shots and parallel moves on sport shots, where opening the angle runs into more oil.',
+      'How many balls you need is argued. The app’s coverage chart shows what each ball does for you; it doesn’t say you need six.',
+    ],
+    numbers: [
+      '<b>Move sizes</b> the app suggests on a house shot. Carry-down: a touch light → 1 and 1 out; light → 2 and 2 out, or a stronger ball. Roll out: a touch light → 1 and 1 in; light → 2 and 1 or 3 and 2 in; way light → 5 and 5 or 5 and 3 in. High: a board or so → stay and add speed, then 1 and 1 or 2 and 1 in; more → 2 and 1 or 3 and 2 in.',
+      '<b>Coverage chart:</b> x = distance where the hook starts (ft); y = total swing (boards out to the breakpoint and back to the pocket).',
+    ],
+  },
+  {
+    id: 'how-the-app-works', role: 'physics', plan: 'free', chapter: 12,
+    title: 'How the app works it out, and where it can be wrong',
+    for: 'The app simulates the ball as a spinning body on a lane with real oil, then runs the pins. It is tuned to measured data, but it is a model: use it to compare choices, and trust what you see on the lane.',
+    sections: [
+      { h: 'The lane simulation', p: [
+        'The app treats the ball as a solid body with the three RGs from chapter 4, turned the way your layout puts them. It starts it with your speed, revs, tilt and rotation, and moves it down the lane in steps of a thousandth of a second. At each step it works out the friction where the ball touches the lane (from the oil there, the cover, the surface and the oil on the ball) and how that friction changes the ball’s speed, direction and spin.',
+        'Nothing is drawn on afterward: skid, hook, roll, the breakpoint, flare and entry angle all come out of those steps. The method follows published bowling physics research from the 1970s to today.',
+      ], fig: 'sim-flow' },
+      { h: 'The oil', p: [
+        'When you pick a known pattern, the app uses its real oil, board by board and foot by foot. With a generic pattern it builds one from the length, volume and shape you pick. A transitioned lane takes oil out of the middle track (chapter 8).',
+      ] },
+      { h: 'Tuned to real shots', p: [
+        'Where the physics has a number nobody has measured well, the app was tuned to real data. The dry-lane friction and the oil on the ball were set so that a robot’s shots, with known speed, revs and axis, land where the robot’s did. The pins were set onto USBC’s measured strike rates. Each of these is noted in the chapters where it matters.',
+      ] },
+      { h: 'What it can’t know', p: [
+        'The app doesn’t know your lanes’ shape: real lanes have dips and crowns of a few thousandths of an inch that move the ball. It doesn’t know how many people bowled before you, how your release changes when you are tired, or how a ball’s cover has changed since it was made. Its numbers for your speed, revs and axis are only as good as what you enter; an estimated tilt (chapter 3) can be quite far off.',
+        'So treat its lines and strike chances as a way to compare: this layout against that one, this ball against that one, on the same lane. When the lane disagrees with the app, the lane is right. Log your shots in <b>Shots &amp; games</b>: each breakpoint you enter tunes the lane to what your ball really did.',
+      ] },
+      { h: 'Where to read more', p: [
+        'The app’s physics comes from published research on ball motion and pin action, USBC’s ball motion and pin carry studies, ball makers’ drilling guides, and real robot shots. Where these disagree, the chapters say so in <b>Drillers disagree</b>, and say which one the app follows.',
+      ] },
+    ],
+    disagree: [
+      'A simulation can make choices look more certain than they are. Two layouts that come out a board apart in the app may bowl the same on a real lane.',
+      'Some drillers trust feel and experience over any model. The app is meant to sit alongside that, not replace it.',
+    ],
+    numbers: [
+      '<b>Steps:</b> 1,000 a second, about 2,500 for a shot. At each one: friction = the lane’s grip × the ball’s weight, pointing against the way the contact point slides.',
+      '<b>Friction</b> 0.02 in oil, 0.17 dry, times the cover, surface and oil-rating factors (chapter 6).',
+      '<b>Pins:</b> the pin table holds strike chance and the likely leaves for every board, angle and weight.',
+    ],
+  },
+  {
+    id: 'words-drillers-use', role: 'physics', plan: 'free', chapter: 13,
+    title: 'Words drillers use',
+    for: 'The words in this book and in the app, in plain language, with the chapter that explains each one.',
+    sections: [
+      { h: 'Axis, PAP, tilt and rotation', p: [
+        '<b>Axis:</b> the line the ball spins around. <b>PAP</b> (positive axis point): where it comes out of the ball on your side, measured from the grip center. <b>Axis tilt:</b> how far the axis is tipped from flat. <b>Axis rotation:</b> how far it is turned from pointing across the lane. Chapter 3.',
+      ] },
+      { h: 'Benchmark ball', p: ['A medium-strength ball that reads the lane smoothly: the first ball you throw to see what the lane is doing. Chapter 11.'] },
+      { h: 'Breakpoint', p: ['Where the ball is farthest from the pocket and turns back toward it. Chapter 7.'] },
+      { h: 'Carry-down', p: ['Oil dragged past the end of the pattern by balls. Makes the ball skid long and hook late. Chapter 8.'] },
+      { h: 'CG and static weight', p: ['<b>CG:</b> the center of gravity mark on older balls. <b>Static weight:</b> how far the drilled ball is out of balance top/bottom or side to side. USBC allows up to 3 oz.'] },
+      { h: 'Core (symmetric, asymmetric)', p: ['The weight block inside. A <b>symmetric</b> core is the same around one axis; an <b>asymmetric</b> core isn’t, and has an intermediate differential and a marked PSA. Chapter 4.'] },
+      { h: 'Cover and surface', p: ['<b>Cover:</b> the outer shell (solid, pearl, hybrid, urethane, plastic). <b>Surface:</b> how rough it is sanded, by grit number: lower is rougher. Chapter 6.'] },
+      { h: 'Deflection', p: ['How far the ball is pushed off its line by the pins. Chapter 1.'] },
+      { h: 'Differential and intermediate differential', p: ['How lopsided the core is: high RG minus low RG. The intermediate differential is the same for the other axis. Chapter 4.'] },
+      { h: 'Drilling angle, VAL and VAL angle', p: ['<b>VAL:</b> a line through your PAP running the same way as your grip. <b>Drilling angle:</b> the angle at the PAP between the VAL and the pin. <b>VAL angle:</b> the angle between the VAL and the line from the pin through the PSA. Chapter 5.'] },
+      { h: 'Dual Angle and VLS', p: ['Two ways to write a layout: drilling angle × pin to PAP × VAL angle, or pin to PAP × PSA to PAP × pin buffer. Chapter 5.'] },
+      { h: 'Entry angle', p: ['The angle the ball comes into the pins at. 4° to 6° is good. Chapter 9.'] },
+      { h: 'Flare (track flare)', p: ['Oil rings spread across the cover as the axis moves. Chapter 7.'] },
+      { h: 'Grip center', p: ['The middle of the line from the thumb hole to the gap between the fingers; the middle of the finger holes for a two-hander. Chapter 3.'] },
+      { h: 'Leave, split and washout', p: ['<b>Leave:</b> the pins left after the first ball. <b>Split:</b> a leave with a gap and no headpin. <b>Washout:</b> a gap with the headpin standing, like the 1-2-10. Chapter 10.'] },
+      { h: 'Oil pattern', p: ['How oil is laid on the lane: length, volume and shape. <b>House shot:</b> more oil in the middle; <b>sport shot:</b> flatter. Chapter 8.'] },
+      { h: 'Pin, PSA and mass bias', p: ['<b>Pin:</b> the colored dot at the low RG axis. <b>PSA</b> (preferred spin axis), marked by the <b>mass bias</b>: the high RG axis. Chapter 4.'] },
+      { h: 'Pin to PAP and pin buffer', p: ['<b>Pin to PAP:</b> the distance from the pin to your PAP. <b>Pin buffer:</b> the distance from the pin to the VAL. Chapter 5.'] },
+      { h: 'Pin-to-spin line', p: ['The line from the pin to the PSA. When the axis crosses it, the ball revs up. Chapter 7.'] },
+      { h: 'Pin up, pin down', p: ['Whether the pin ends up above or below your fingers after drilling. Chapter 5.'] },
+      { h: 'Pocket', p: ['The 1-3 pocket for a right-hander (1-2 for a left-hander). Best at board 17½. Chapter 9.'] },
+      { h: 'Rev rate', p: ['How many times the ball turns in a minute off your hand. Chapter 2.'] },
+      { h: 'RG', p: ['Radius of gyration: how far from the center a ball’s weight sits. Lower spins up easier. Chapter 4.'] },
+      { h: 'Rolling out', p: ['When a ball hooks too early and stops hooking before the pins. Chapter 7.'] },
+      { h: 'Rule of 31', p: ['Pattern length − 31 = the board to be on where the oil ends. Chapter 8.'] },
+      { h: 'Skid, hook and roll', p: ['The three parts of a shot: sliding through the oil, curving, then rolling straight. Chapter 7.'] },
+      { h: 'Speed- and rev-dominant', p: ['Whether your speed or your revs are ahead of the other. Chapter 2.'] },
+      { h: 'Track', p: ['The oil ring the ball leaves where it touches the lane. Chapter 3.'] },
+      { h: 'Transition (breakdown)', p: ['How the oil changes as people bowl: the middle track dries out. Chapter 8.'] },
+    ],
+  },
 ];
 
 /* One chapter of How it works, as HTML, for both the app's Help view and the public /help/ pages.

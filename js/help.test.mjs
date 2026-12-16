@@ -79,6 +79,17 @@ const QUOTED = [
   ['oil-patterns', 'keeps 85% on the outside 5 boards', 'else o *= edge < 5 ? 0.85 : 1'],
   ['oil-patterns', 'about half their oil on the right-hander’s side, 85% on the left-hander’s side', "lane.hand === 'L' ? 0.85 : 0.45"],
   ['oil-patterns', 'feet 2 boards left and your target 1 board left', 'const mv = (f, e, d) => `${f} and ${e} ${d} (feet ${f}, eyes ${e})`'],
+  ['pocket-carry', '15½: 49%, 16: 51%, 16½: 58%, 17: 76%, 17½: 85%, 18: 74%', '(15.5: 49, 16: 51, 16.5: 58, 17: 76, 17.5: 85, 18: 74 at ~4 deg)'],
+  ['leaves-spares', 'pins 12" apart, rows 10⅜" apart, the headpin 60 ft', 'Headpin 720" from the foul line, rows 10.375" apart, pins 12" apart'],
+  ['leaves-spares', 'about 187" out, each arrow toward the gutter 6" closer', 'arY = 187 - 6 * Math.abs(arrow - 4)'],
+  ['leaves-spares', 'flat 10 ≈ board 16, ringing 10 ≈ 16½, light 7 ≈ 15¾', "{ cls: 'light', hit: 15.75, label: `${nm} pin – light` }"],
+  ['leaves-spares', 'nose hit (4-6) ≈ 20, way light (2-10) ≈ 14', "{ cls: 'high', hit: 20, label: 'Nose hit' }"],
+  ['adjusting', 'start about a foot farther back', 'add a little speed (start about a foot farther back)'],
+  ['adjusting', 'if two moves don’t fix it, change balls', 'If two moves don’t fix it, change balls.'],
+  ['adjusting', 'way light → 5 and 5 or 5 and 3 in', 'Make a big move: ${mv(5, 5, inn)} or ${mv(5, 3, inn)}'],
+  ['how-the-app-works', 'steps of a thousandth of a second', 'dt = 0.001'],
+  ['how-the-app-works', '0.02 in oil, 0.17 dry', 'const MU_OIL = 0.02, MU_DRY = 0.17'],
+  ['words-drillers-use', 'up to 3 oz', 'const STATIC_MAX = 3'],
 ];
 it('numbers quoted in How it works still match the app', async () => {
   const { readFileSync } = await import('node:fs');
