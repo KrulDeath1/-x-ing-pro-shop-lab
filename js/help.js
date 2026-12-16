@@ -2,9 +2,12 @@
    Spec: help-feature-spec.md. Each article: what it's for, before you start, numbered steps (a picture each:
    step.img, plus step.imgPhone where the phone layout differs; retaken by tools/help-shots), what you'll see, if it looks wrong, and an optional note for drillers. Strings may hold <b> and <i> only. */
 
+import { FIGURES } from './help-figures.js';
+
 export const GROUPS = [
   { role: 'bowler', title: 'For bowlers' },
   { role: 'shop', title: 'For pro shops' },
+  { role: 'physics', title: 'How it works' },
 ];
 
 export const ARTICLES = [
@@ -252,11 +255,80 @@ export const ARTICLES = [
       'You changed the batch size: double the batch and each drop is half as strong, so calibrate again.',
     ],
   },
+
+  /* How it works: the physics book (spec: physics-book-spec.md). A chapter has sections of prose (p) with an optional
+     diagram (fig, from js/help-figures.js), optional "Drillers disagree" notes and an optional "The numbers" box. */
+  {
+    id: 'speed-weight-energy', role: 'physics', plan: 'free', chapter: 1,
+    title: 'Speed, weight and energy',
+    for: 'Speed matters far more than weight. A lighter ball you can throw a little faster hits the pins harder, and it is knocked off line only a hair more.',
+    sections: [
+      { h: 'Two ways a ball “hits hard”', p: [
+        'People mean two different things by a ball that hits hard. One is <b>momentum</b>: how hard the ball is to stop or turn. It is weight times speed. The other is <b>energy</b>: how much work the ball can do to the pins. It is half the weight times the speed <i>squared</i>.',
+        'That square is the whole story. Make a ball twice as heavy and you double both. Make it twice as fast and you double the momentum but get <b>four times</b> the energy. Speed is the strong lever; weight is the weak one.',
+      ] },
+      { h: 'A heavier ball leaves your hand slower', p: [
+        'Your swing, your footwork and your strength give the ball about the same push whatever it weighs. Put that same push into a heavier ball and it comes off your hand slower. A bowler who throws a 15 lb ball at 16 mph throws a 16 lb ball at about 15 mph, and a 14 lb ball at about 17 mph.',
+        'Work it through and the lighter ball wins on energy: about 186 joules for the 14 lb ball against 163 for the 16 lb ball, roughly 7% more for every pound you drop. Momentum comes out the same for all three, because the push was the same. So “throw the heavy ball harder” doesn’t work: if you are already using all your push, there is none left over.',
+      ], fig: 'weight-speed-energy' },
+      { h: 'Deflection: what happens at the headpin', p: [
+        'When the ball hits the headpin, both bounce off each other. The pin flies one way and the ball is knocked a little the other way. That bend in the ball’s path is <b>deflection</b>. Too much of it and the ball goes behind the headpin and leaves pins it should have carried.',
+        'Where the pin goes depends only on where on the pin the ball touched. Hit the pocket, about board 17½ for a right-hander, and the headpin leaves about 24° to the left. The ball bends about 11½° to the right.',
+      ], fig: 'deflection' },
+      { h: 'Lighter balls deflect only a hair more', p: [
+        'A lighter ball is knocked off line a little more, because the pin is a bigger share of the weight in the collision. How much more? About 1° per pound. By the time the ball reaches the 3-pin, that is about ⅛ of an inch per pound, so a 12 lb ball ends up about half a board off where a 16 lb ball would. Most bowlers will never see it.',
+        'Speed doesn’t change the deflection angle at all. A faster ball sends the pin off faster and keeps more of its own speed, but both bend by the same angle. “Throw it harder so it drives through” doesn’t change where the ball goes after the hit.',
+      ] },
+      { h: 'Entry angle beats weight', p: [
+        'What keeps the ball on line is <b>entry angle</b>: how much the ball is angled toward the pins when it gets there. The hit still bends its path, but the ball started out heading left, so it ends up pointing much closer to straight down the lane, toward the 5-pin instead of away from it. Every degree of entry angle takes about 1.3° off where the ball heads after the hit. Coming in at 6°, the ball leaves the headpin heading only about 3½° right; coming in straight, 11½°. That is far more than any change in weight can do.',
+        'This is why a ball that hooks into the pocket carries better than one that rolls straight in, even when it hits the same board. The chapter on the pocket goes further into angle and carry.',
+      ], fig: 'entry-deflection' },
+      { h: 'More energy, more pin action', p: [
+        'A lighter, faster ball does give the headpin more energy, about 10% more per pound lighter at the same push. A faster pin hits its neighbors harder, and those pins hit theirs: that chain is what bowlers call <b>pin action</b>. It is what turns a slightly off hit into a strike, or carries the corner pin that stood up last week.',
+      ] },
+      { h: 'Picking a weight', p: [
+        'Use the lightest ball you can throw accurately and comfortably. That is not the lightest ball you can lift. A ball that is too heavy drags your swing down: lower backswing, slower speed, fewer revs, a ball that drifts away from your body. A ball that is too light gets muscled and thrown instead of swung, and gets flipped off line at the release.',
+        'One catch: under about 14 lb, many balls don’t have the core the maker designed. They get a simpler weight block, so the RG and differential (chapter 4) are different from the 15 and 16 lb balls. A pro shop can make up for that with the layout.',
+      ] },
+      { h: 'Monitor speed and release speed', p: [
+        'The speed a bowling center shows is usually measured part-way down the lane, and the ball has already slowed down by then: it loses a couple of miles an hour as it skids and rolls. The speed off your hand is higher. In your bowler file, tell the app which one you entered. If you entered the monitor’s number, the app adds 2.5 mph to get your release speed.',
+      ] },
+      { h: 'What the app does with this', p: [
+        'In <b>Lane</b>, the Ball motion card shows the pocket hit worked out exactly this way: the board the ball hits, the headpin’s angle and speed, and how far the ball is knocked right (left for a left-hander) after the hit. It uses the real ball weight and a 3.5 lb pin.',
+        'If your speed and revs were measured with a different ball, enter that ball’s weight (and RG) under <b>Advanced</b> in your bowler file. The app then works out your speed and revs with the ball on screen, using the same push: a lighter ball comes out faster, a heavier one slower. You will see it on the Ball motion card as <b>With this ball</b>.',
+      ] },
+    ],
+    disagree: [
+      'Monitor and release speed: the app adds 2.5 mph to a monitor reading. Lane measurements usually put the gap at 1–2 mph, depending on where the monitor sits and how much the ball skids. If your center’s monitor is near the pins, your real release speed may be a little higher than the app assumes; near the foul line, a little lower.',
+      'The same push for any weight is a simplification. Real bowlers change their swing with a ball that is too heavy or too light, and that part can’t be worked out from physics.',
+    ],
+    numbers: [
+      '<b>Momentum</b> = mass × speed. <b>Energy</b> = ½ × mass × speed².',
+      '<b>Same push, different weight:</b> momentum stays the same, so speed = momentum ÷ mass. A 15 lb ball (6.80 kg) at 16 mph (7.15 m/s) has momentum 48.7 kg·m/s and energy ½ × 6.80 × 7.15² = 174 J. A 14 lb ball (6.35 kg) with the same momentum goes 7.67 m/s (17.1 mph) and has ½ × 6.35 × 7.67² = 186 J.',
+      '<b>The headpin hit</b> is worked out as two balls bouncing off each other, seen from above. The pin is 3.5 lb, so it is 0.233 of a 15 lb ball. Hitting board 17½ puts the contact 2.66" off center, and the centers are 6.66" apart (ball radius plus the pin’s radius where it is hit), so the pin leaves at sin⁻¹(2.66 ÷ 6.66) = 23.6°. The pin’s speed is 2 × 16 × cos 23.6° ÷ 1.233 = 23.9 mph, and what is left over bends the ball 11.5°.',
+      'Every speed in that calculation scales together, which is why the angles don’t change with speed.',
+    ],
+  },
 ];
+
+/* One chapter of How it works, as HTML, for both the app's Help view and the public /help/ pages.
+   h: the heading tag for sections ('h3' in the app, 'h2' on the public pages). */
+export function chapterHTML(a, h = 'h3') {
+  const sec = s => `<${h}>${s.h}</${h}>${s.p.map(x => `<p>${x}</p>`).join('')}${s.fig && FIGURES[s.fig] ? `<figure class="help-figure">${FIGURES[s.fig]}</figure>` : ''}`;
+  return `<p class="help-short"><b>In short:</b> ${a.for}</p>${a.sections.map(sec).join('')}
+    ${a.disagree?.length ? `<${h}>Drillers disagree</${h}><ul class="help-disagree">${a.disagree.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${a.numbers?.length ? `<details class="help-numbers"><summary>The numbers</summary>${a.numbers.map(x => `<p>${x}</p>`).join('')}</details>` : ''}`;
+}
+/** the chapters before and after this one (for Previous / Next links) */
+export function chapterNeighbors(a) {
+  const book = ARTICLES.filter(x => x.chapter).sort((x, y) => x.chapter - y.chapter), i = book.indexOf(a);
+  return { prev: book[i - 1] || null, next: book[i + 1] || null };
+}
 
 // shortcut: plain substring match over the text; fine for a few dozen articles, swap for an index if it grows past that.
 const plain = s => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').toLowerCase();
 export function articleText(a) {
+  if (a.sections) return plain([a.title, a.for, ...a.sections.flatMap(s => [s.h, ...s.p]), ...(a.disagree || []), ...(a.numbers || [])].join(' '));
   return plain([a.title, a.for, ...a.need, ...a.steps.map(s => s.text), ...a.see, ...a.wrong, a.lefty || '', a.drillers || ''].join(' '));
 }
 export function filterArticles(q, list = ARTICLES) {
