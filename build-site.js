@@ -22,6 +22,7 @@ copy(path.join(root, 'js', 'oil-level.js'), path.join(out, 'app', 'js', 'oil-lev
 copy(path.join(root, 'js', 'pin-deck.js'), path.join(out, 'app', 'js', 'pin-deck.js')); // ball + 10 pins on the deck
 copy(path.join(root, 'js', 'help.js'), path.join(out, 'app', 'js', 'help.js')); // Help articles
 copy(path.join(root, 'js', 'help-figures.js'), path.join(out, 'app', 'js', 'help-figures.js')); // How it works diagrams
+copy(path.join(root, 'js', 'help-widgets.js'), path.join(out, 'app', 'js', 'help-widgets.js')); // How it works interactive diagrams
 copy(path.join(root, 'js', 'sample-bowler.js'), path.join(out, 'app', 'js', 'sample-bowler.js')); // the read-only sample bowler
 copyDir(path.join(root, 'help'), path.join(out, 'app', 'help')); // Help pictures (retaken by tools/help-shots, which isn't shipped)
 copy(path.join(root, 'js', 'machine-logo.png'), path.join(out, 'app', 'js', 'machine-logo.png')); // logo on the lane machine
@@ -90,6 +91,9 @@ import('./js/help.js').then(({ GROUPS, ARTICLES, chapterHTML, chapterNeighbors }
 .help .help-short { padding: var(--space-md) var(--space-lg); border-left: 3px solid var(--color-accent); background: var(--color-paper-2); }
 .help-figure { margin: var(--space-lg) 0; overflow-x: auto; } .help-fig { display: block; width: 100%; height: auto; max-width: 640px; min-width: 520px; }
 .help-numbers summary { margin-bottom: var(--space-sm); }
+.help-w-ctl { display: grid; grid-template-columns: auto 1fr 64px; gap: var(--space-xs) var(--space-md); align-items: center; font-size: var(--text-sm); color: var(--color-ink-2); margin-top: var(--space-sm); }
+.help-w-row { display: contents; } .help-w-row output { text-align: right; color: var(--color-ink); } .help-w-row input { accent-color: var(--color-accent); }
+.help-w-out { margin: var(--space-sm) 0 0; }
 .help-chnav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-2xl); }
 </style>
 </head>
@@ -140,7 +144,8 @@ ${body}
       `<a class="help-back" href="/help/">All help</a>
 <p class="help-ch">How it works · Chapter ${a.chapter}</p><h1>${a.title}</h1>
 ${chapterHTML(a, 'h2')}
-<nav class="help-chnav" aria-label="Chapters">${nav(prev, 'Previous')}${nav(next, 'Next')}</nav>`));
+<nav class="help-chnav" aria-label="Chapters">${nav(prev, 'Previous')}${nav(next, 'Next')}</nav>
+${a.sections.some(s => s.widget) ? `<script type="module">import { mountWidgets } from '/app/js/help-widgets.js'; mountWidgets(document);</script>` : ''}`));
   }
   for (const a of ARTICLES.filter(a => !a.chapter)) write(path.join('help', a.id), page(`${strip(a.title)}: X-ING help`, strip(a.for),
     `<a class="help-back" href="/help/">All help</a>

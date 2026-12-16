@@ -160,6 +160,9 @@ body:not([data-view=shop]) #shopView { display: none; }
 .help .help-numbers { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .help .help-numbers summary { cursor: pointer; font-weight: 600; }
 .help .help-chnav { justify-content: space-between; margin-top: 20px; gap: 8px; flex-wrap: wrap; }
+.help-w-ctl { display: grid; grid-template-columns: auto 1fr 64px; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.help-w-row { display: contents; } .help-w-row output { text-align: right; color: var(--ink); } .help-w-row input { accent-color: var(--accent); }
+.help-w-out { margin: 8px 0 0; font-size: 14px; }
 .help-why { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
 .views .helplink { margin-top: 10px; }
 /* the arsenal's note: a plan limit is a warning; the sample bowler's note is only information */
@@ -3787,9 +3790,9 @@ function renderRead(state, rec, res) {
   if (state.b.style === '2H') warns.push('Two-hander: no thumb hole, so the grip center is the center of the finger holes. Measure the PAP from there, and drill the fingers at least 3 1/2" deep.');
   if (state.ball.core === 'asym' && Math.abs(state.ball.pin2psa - 6.75) > 0.05) warns.push(`PSA set ${fmtIn(state.ball.pin2psa)} from the pin. Dual Angle assumes 6 3/4" — if your ball's mass-bias marker is closer, the PSA is still 6 3/4" out along the same pin–MB line.`);
   $('readCard').innerHTML = `
-    <h2>Bowler read</h2>
+    <h2>Bowler read ${whyQ('revs-rev-rate')}</h2>
     <div class="chips"><span class="chip">${c.cls}</span><span class="chip">${c.spdTier} · ${c.mph.toFixed(1)} mph</span><span class="chip">${c.revTier} · ${c.rpm} rpm</span>
-      <span class="chip">Tilt ${t.v}°${t.src ? ` (from ${t.src})` : t.est ? ' (rough est. from PAP)' : ''}</span><span class="chip">Rotation ${r.v}°${r.est ? ' (rough est.)' : ''}</span><span class="chip adv">Ratio ${c.ratio.toFixed(2)}</span></div>
+      <span class="chip">Tilt ${t.v}°${t.src ? ` (from ${t.src})` : t.est ? ' (rough est. from PAP)' : ''}</span><span class="chip">Rotation ${r.v}°${r.est ? ' (rough est.)' : ''}</span>${whyQ('axis-pap-tilt-rotation')}<span class="chip adv">Ratio ${c.ratio.toFixed(2)}</span></div>
     <p>${clsMeaning(c)}</p>
     <p class="hint read">${bookCheck(state.b)}${state.b.revSrc === 'tracking' ? ` The simulation uses ${state.b.revsTrue} rpm (2/3 of the ${state.b.revs} entered — tracking/TV numbers run ~50% high).` : ''}</p>
     <p class="target">Target motion: ${targetText(rec.s)}</p>
@@ -3824,7 +3827,7 @@ function layoutBlock(state, X, r) {
       <dt>VLS</dt><dd class="n-hit">${fmtIn(L.p2p)} × ${g.psa2pap != null ? fmtIn(g.psa2pap) : 'n/a'} × ${fmtIn(g.buffer)}</dd>
       <dt>Revs up</dt><dd class="n-line">${!r.stats.cross ? 'no — the axis doesn’t reach the pin-to-spin line before the pins' : r.stats.cross.onLine ? 'right away — the PAP sits on the pin-to-spin line' : `at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(axis crosses the pin-to-spin line ${r.stats.cross.oil > 0.5 ? 'in the oil, so it mostly keeps skidding' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards, so it grabs'})</span>`}</dd>
       <dt>Track flare (simulated)</dt><dd class="n-hit">${r.stats.flareSim.toFixed(1)}" <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
-      <dt>RG at the PAP</dt><dd class="n-hit">${r.stats.rgPap.toFixed(3)} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
+      <dt>RG at the PAP</dt><dd class="n-hit">${r.stats.rgPap.toFixed(3)}${whyQ('inside-the-ball')} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
       <dt>Drilled RG / diff / int.</dt><dd class="n-hit">${r.stats.spec.rg.toFixed(3)} / ${r.stats.spec.diff.toFixed(3)} / ${r.stats.spec.intdiff.toFixed(3)} <span class="hint">(${(r.stats.spec.rg - state.ball.rg >= 0 ? '+' : '') + (r.stats.spec.rg - state.ball.rg).toFixed(3)} RG from drilling; ${r.stats.spec.chart
         ? `from the maker’s drilling chart${r.stats.spec.chart.near ? `, layout ${r.stats.spec.chart.near.id} (${r.stats.spec.chart.near.name})` : `, blended from the nearest chart layouts (closest: ${r.stats.spec.chart.closest.id} ${r.stats.spec.chart.closest.name})`}${state.b.style === '2H' ? '; the chart assumes a thumb hole' : ''}`
         : 'pin-up layouts add about 0.01–0.02, pin-down about −0.01, pin below the ring finger about −0.05'})</span></dd>
@@ -7649,6 +7652,7 @@ function showHelp(k) {
     const { prev, next } = chapterNeighbors(a), nav = (c, t) => c ? `<a class="btn sm" href="#help/${c.id}">${t}: ${c.chapter}. ${c.title}</a>` : '';
     host.innerHTML = `<a href="#help" class="btn sm help-back">Back to all help</a><p class="help-for help-ch">How it works · Chapter ${a.chapter}</p><h2 class="help-title">${a.title}</h2>
       ${chapterHTML(a)}<div class="row help-chnav">${nav(prev, 'Previous')}${nav(next, 'Next')}</div>`;
+    if (host.querySelector('[data-widget]')) import('./js/help-widgets.js').then(m => m.mountWidgets(host)); // loaded only when a chapter has one
   } else {
     host.innerHTML = `<a href="#help" class="btn sm help-back">Back to all help</a><h2 class="help-title">${a.title}</h2><p class="help-for">${a.for}</p>
       ${a.need.length ? `<h3>Before you start</h3><ul>${li(a.need)}</ul>` : ''}
