@@ -151,6 +151,16 @@ body:not([data-view=shop]) #shopView { display: none; }
 .help-steps img { display: block; max-width: 100%; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; max-height: 70vh; width: auto; }
 @media (min-width: 901px) { .help-steps img { max-height: 420px; } }
 .help details { margin-top: 14px; }
+/* How it works chapters: prose, diagrams (js/help-figures.js take these colors), The numbers fold */
+.help { --fig-ink: var(--ink); --fig-muted: var(--ink-2); --fig-line: var(--line); --fig-accent: var(--accent); --fig-alt: var(--ink-2); }
+.help p { line-height: 1.6; }
+.help .help-ch { margin-top: 12px; font-size: var(--fs-meta); }
+.help .help-short { padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--panel-2); }
+.help-figure { margin: 12px 0 16px; overflow-x: auto; } .help-fig { display: block; width: 100%; height: auto; max-width: 640px; min-width: 520px; } /* phones scroll sideways rather than shrink the labels */
+.help .help-numbers { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.help .help-numbers summary { cursor: pointer; font-weight: 600; }
+.help .help-chnav { justify-content: space-between; margin-top: 20px; gap: 8px; flex-wrap: wrap; }
+.help-why { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
 .views .helplink { margin-top: 10px; }
 /* the arsenal's note: a plan limit is a warning; the sample bowler's note is only information */
 #limitNote { margin: 0 0 10px; background: var(--warn-bg); color: var(--warn-ink); padding: 6px 10px; border-radius: 8px; font-size: 13px; }
@@ -1254,7 +1264,7 @@ import * as BL from './js/bowler.js'; // ball care, games and spares, next ball,
 import { simulateDeck, carryFromTable, PIN_SPOTS, TUNE as PIN_TUNE, BOARD_IN as PIN_BOARD_IN } from './js/pin-deck.js'; // ball + 10 pins on the deck
 import { PIN_CARRY } from './js/pin-carry-table.js'; // strike % / leaves tabled from the pin-deck sim
 import { SAMPLE_NAME, SAMPLE_BOWLER, withoutSample } from './js/sample-bowler.js'; // the read-only sample bowler new users can look around with
-import { GROUPS as HELP_GROUPS, filterArticles, articleById } from './js/help.js'; // Help articles (no DOM)
+import { GROUPS as HELP_GROUPS, filterArticles, articleById, chapterHTML, chapterNeighbors } from './js/help.js'; // Help articles (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
   s = String(s).trim().replace(/["”]/g, '');
@@ -2598,6 +2608,8 @@ function impactVerdict(im) {
 /* ==================== UI: layout cards ==================== */
 /* "?" link to a section's Help article (only sections that have one: spec step 4) */
 function helpQ(id) { const t = articleById(id).title; return `<a class="help-q" href="#help/${id}" aria-label="Help: ${t}" title="Help: ${t}">?</a>`; }
+// "Why?" next to a result: opens the How it works chapter that explains it
+function whyQ(id) { const t = articleById(id).title; return `<a class="help-why" href="#help/${id}" aria-label="Why? ${t}" title="How it works: ${t}">Why?</a>`; }
 document.querySelectorAll('[data-help]').forEach(el => el.insertAdjacentHTML(el.tagName === 'H2' ? 'beforeend' : 'afterend', helpQ(el.dataset.help)));
 function layoutCardHTML(X) {
   return `
@@ -3870,10 +3882,10 @@ function renderStats(state, res) {
       ${s.impact ? s.impact.miss ? `<dt>Pocket hit</dt><dd class="n-hit">board ${f(s.impact.board)} — misses the headpin</dd>` : `
       <dt>Pocket hit</dt><dd class="n-hit">board ${f(s.impact.board)} at ${f(s.impact.mph)} mph</dd>
       <dt>Headpin goes</dt><dd>${f(s.impact.pinAngle)}° left at ${f(s.impact.pinMph)} mph</dd>
-      <dt>Ball after the hit</dt><dd>knocked ${f(s.impact.deflect)}° right, ${f(s.impact.ballMph)} mph</dd>
+      <dt>Ball after the hit</dt><dd>knocked ${f(s.impact.deflect)}° right, ${f(s.impact.ballMph)} mph${whyQ('speed-weight-energy')}</dd>
       <dt>At the 5-pin</dt><dd>${impactVerdict(s.impact)}</dd>
       <dt>Strike chance</dt><dd class="n-hit">${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
-      ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span></dd>` : ''}
+      ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span>${whyQ('speed-weight-energy')}</dd>` : ''}
     </dl>
     <p class="hint read" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
     ${isFinite(s.entry) && s.entry < 4 ? `Entry is flat: more surface or an earlier layout adds angle, or move ${state.b.hand === 'L' ? 'right' : 'left'} with feet and eyes and open the angle.` : ''}
@@ -7623,16 +7635,20 @@ function helpListHTML(q) {
   const hits = filterArticles(q);
   return HELP_GROUPS.map(g => {
     const as = hits.filter(a => a.role === g.role);
-    return as.length ? `<h3>${g.title}</h3><ul class="help-list">${as.map(a => `<li><a href="#help/${a.id}"><b>${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
+    return as.length ? `<h3>${g.title}</h3><ul class="help-list">${as.map(a => `<li><a href="#help/${a.id}"><b>${a.chapter ? `${a.chapter}. ` : ''}${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
   }).join('') || '<p class="hint">No articles match. Try fewer words.</p>';
 }
 function showHelp(k) {
   const a = articleById(k), host = $('helpCard'), li = xs => xs.map(x => `<li>${x}</li>`).join('');
   if (!a) {
-    host.innerHTML = `<h2 class="help-title">Help</h2><p class="help-for">How to use each part of the app, step by step.</p>
+    host.innerHTML = `<h2 class="help-title">Help</h2><p class="help-for">How to use each part of the app, step by step, and how the physics behind it works.</p>
       <label class="f" style="margin-top:12px"><span>Find an article</span><input id="helpQ" type="search" autocomplete="off" placeholder="e.g. PAP, spare, game"></label>
       <div id="helpList">${helpListHTML('')}</div>`;
     $('helpQ').addEventListener('input', e => { $('helpList').innerHTML = helpListHTML(e.target.value); });
+  } else if (a.chapter) {
+    const { prev, next } = chapterNeighbors(a), nav = (c, t) => c ? `<a class="btn sm" href="#help/${c.id}">${t}: ${c.chapter}. ${c.title}</a>` : '';
+    host.innerHTML = `<a href="#help" class="btn sm help-back">Back to all help</a><p class="help-for help-ch">How it works · Chapter ${a.chapter}</p><h2 class="help-title">${a.title}</h2>
+      ${chapterHTML(a)}<div class="row help-chnav">${nav(prev, 'Previous')}${nav(next, 'Next')}</div>`;
   } else {
     host.innerHTML = `<a href="#help" class="btn sm help-back">Back to all help</a><h2 class="help-title">${a.title}</h2><p class="help-for">${a.for}</p>
       ${a.need.length ? `<h3>Before you start</h3><ul>${li(a.need)}</ul>` : ''}
