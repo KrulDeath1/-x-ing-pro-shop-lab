@@ -240,6 +240,14 @@ export const customers = {
     if (!sb || !user) throw new Error('Sign in first.');
     try { const { error } = await withTimeout(sb.from('customers').delete().eq('id', id), 10000); if (error) throw error; }
     catch (e) { throw custErr(e); }
+  },
+  /** renames a bowler on the server: their contact card and every work board job move to the new name */
+  async rename(from, to) {
+    if (!sb || !user) throw new Error('Sign in first.');
+    for (const [t, err] of [['customers', custErr], ['jobs', jobErr]]) {
+      try { const { error } = await withTimeout(sb.from(t).update({ bowler_key: to }).eq('bowler_key', from), 10000); if (error) throw error; }
+      catch (e) { throw err(e); }
+    }
   }
 };
 

@@ -802,7 +802,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
       <div class="grid2">
         <label class="f full"><span>Name</span><input id="bName" placeholder="Bowler name"></label>
         <div class="f full"><span>Saved bowlers</span>
-          <div class="row"><select id="bSaved" style="flex:1" aria-label="Saved bowlers"></select><button class="btn sm" id="bSave">Save</button><button class="btn sm" id="bDel">Delete</button></div>
+          <div class="row"><select id="bSaved" style="flex:1" aria-label="Saved bowlers"></select><button class="btn sm" id="bSave">Save</button><button class="btn sm" id="bRen" type="button">Rename</button><button class="btn sm" id="bDel">Delete</button></div>
         </div>
         <label class="f"><span>Hand</span><select id="hand"><option value="R">Right</option><option value="L">Left</option></select></label>
         <label class="f"><span>Style</span><select id="style"><option value="1H">One-handed</option><option value="2H">Two-handed</option></select></label>
@@ -5233,6 +5233,25 @@ $('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]
   if (!restoringSetup && p.arsenal?.length) loadRecord(p.arsenal.at(-1)); });
 var restoringSetup = false;
 $('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; if (isSample(n)) localStorage.setItem(SAMPLE_OFF, '1'); const all = getAll(); delete all[n]; setAll(all); fillBowlers(); renderArsenal(); });
+/* Rename: the name is the key linking the bowler record, the Shop contact card and work board jobs, so all three move.
+   The server goes first; if it fails nothing changes here. Returns false when refused, throws on a server error. */
+async function renameBowler(from, to) {
+  to = to.trim(); if (!to || to === from) return false;
+  const all = getAll();
+  if (all[from] && !canEditBowler(from)) return false;
+  if (all[to] || custCache.some(c => c.bowler_key === to)) { alert(`There’s already a bowler called ${to}.`); return false; }
+  if (cloud.can('customers')) await customers.rename(from, to);
+  if (all[from]) { const a = getAll(); a[to] = { ...a[from], bName: to }; delete a[from]; setAll(a); }
+  custCache = custCache.map(c => c.bowler_key === from ? { ...c, bowler_key: to } : c);
+  const wasCur = curBowler() === from;
+  fillBowlers(wasCur ? to : $('bSaved').value); if (wasCur) $('bName').value = to;
+  return true;
+}
+$('bRen').addEventListener('click', async () => {
+  const n = $('bSaved').value; if (!n) { alert('Pick a saved bowler to rename.'); return; }
+  const to = prompt(`New name for ${n}:`, n); if (to == null) return;
+  try { await renameBowler(n, to); } catch (e) { alert(e.message); }
+});
 
 /* ---------- Shop: customer list ----------
    Contact cards (phone, email, notes) live in Supabase table `customers`, one per bowler name; the bowler's
@@ -5409,7 +5428,7 @@ function openCustomers() {
   };
   const showForm = it => {
     editing = it; form.hidden = false; msg('');
-    q('#custName').value = it ? it.name : ''; q('#custName').readOnly = !!it;
+    q('#custName').value = it ? it.name : '';
     q('#custPhone').value = it?.c?.phone || ''; q('#custEmail').value = it?.c?.email || ''; q('#custNotes').value = it?.c?.notes || '';
     form.querySelector('[data-a=remove]').hidden = !it?.c;
     (it ? q('#custPhone') : q('#custName')).focus();
@@ -5443,6 +5462,10 @@ function openCustomers() {
     const name = q('#custName').value.trim(); if (!name) { q('#custName').focus(); return; }
     const sub = form.querySelector('[type=submit]'); sub.disabled = true; msg('Saving…');
     try {
+      if (editing && name !== editing.name) {
+        if (!await renameBowler(editing.name, name)) { msg(''); return; }
+        rows = custCache;
+      }
       const row = await customers.save({ bowler_key: name, phone: q('#custPhone').value, email: q('#custEmail').value, notes: q('#custNotes').value });
       rows = [...rows.filter(r => r.bowler_key !== row.bowler_key), row]; custCache = rows;
       msg(`Saved ${name}.`, 'ok'); hideForm(); draw();
