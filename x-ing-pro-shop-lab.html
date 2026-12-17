@@ -151,6 +151,19 @@ body:not([data-view=shop]) #shopView { display: none; }
 .help-steps img { display: block; max-width: 100%; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; max-height: 70vh; width: auto; }
 @media (min-width: 901px) { .help-steps img { max-height: 420px; } }
 .help details { margin-top: 14px; }
+/* How it works chapters: prose, diagrams (js/help-figures.js take these colors), The numbers fold */
+.help { --fig-ink: var(--ink); --fig-muted: var(--ink-2); --fig-line: var(--line); --fig-accent: var(--accent); --fig-alt: var(--ink-2); }
+.help p { line-height: 1.6; }
+.help .help-ch { margin-top: 12px; font-size: var(--fs-meta); }
+.help .help-short { padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--panel-2); }
+.help-figure { margin: 12px 0 16px; overflow-x: auto; } .help-fig { display: block; width: 100%; height: auto; max-width: 640px; min-width: 520px; } /* phones scroll sideways rather than shrink the labels */
+.help .help-numbers { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.help .help-numbers summary { cursor: pointer; font-weight: 600; }
+.help .help-chnav { justify-content: space-between; margin-top: 20px; gap: 8px; flex-wrap: wrap; }
+.help-w-ctl { display: grid; grid-template-columns: auto 1fr 64px; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.help-w-row { display: contents; } .help-w-row output { text-align: right; color: var(--ink); } .help-w-row input { accent-color: var(--accent); }
+.help-w-out { margin: 8px 0 0; font-size: 14px; }
+.help-why { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
 .views .helplink { margin-top: 10px; }
 /* the arsenal's note: a plan limit is a warning; the sample bowler's note is only information */
 #limitNote { margin: 0 0 10px; background: var(--warn-bg); color: var(--warn-ink); padding: 6px 10px; border-radius: 8px; font-size: 13px; }
@@ -846,7 +859,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
     </div>
 
     <div class="card" id="ballCard">
-      <h2>Ball</h2>
+      <h2 data-why="cover-surface-oil">Ball</h2>
       <div class="grid2">
         <label class="f full"><span>Search all balls</span><span class="bs-wrap"><input id="ballSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ballSearchList" placeholder="Type a ball, brand, core, cover or year — e.g. phaze, hammer pearl, 2024"><div id="ballSearchList" class="bs-list" role="listbox" hidden></div></span></label>
         <label class="f"><span>Manufacturer</span><select id="brandSel"></select></label>
@@ -955,11 +968,11 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint" data-pl="Notes">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.20 on dry lane), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint" data-pl="Notes" data-why="how-the-app-works">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.17 on dry lane), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
-      <h2>Lane</h2>
+      <h2 data-why="oil-patterns">Lane</h2>
       <div class="grid2">
         <label class="f full"><span>Search patterns</span><span class="bs-wrap"><input id="patSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="patSearchList" placeholder="Type a name, length or ratio — e.g. shark, 2026, 41 ft, sport"><div id="patSearchList" class="bs-list" role="listbox" hidden></div></span></label>
         <label class="f full"><span>Pattern</span><select id="patPreset"></select></label>
@@ -1088,7 +1101,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
       <div style="overflow-x:auto"><table class="ars" id="arsTable"></table></div>
       </div>
       <div data-at="cov">
-      <h2 style="margin-top:14px" data-plan="coverage">Arsenal coverage <span id="covWhere" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
+      <h2 style="margin-top:14px" data-plan="coverage" data-why="adjusting">Arsenal coverage <span id="covWhere" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <canvas id="covChart" role="img" aria-label="Arsenal coverage chart" style="width:100%;height:320px;display:block;border-radius:10px;background:var(--panel-2)"></canvas>
       <p class="hint">Each ball is simulated for this bowler on the selected pattern, each on its own Auto line. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to the pocket). The letters after a name are the maker's oil rating (H heavy, MH medium-heavy, M medium, ML medium-light, L light). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
       </div>
@@ -1112,7 +1125,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
     </div>
 
     <div class="card" id="spareCard" data-v="lane">
-      <h2 data-help="spare-system">Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
+      <h2 data-help="spare-system" data-why="leaves-spares">Spare system <span style="text-transform:none;letter-spacing:0;font-weight:400">— straight shots over the arrows</span></h2>
       <div class="grid2">
         <label class="f"><span>Laydown distance (boards)</span><input id="sp_lay" type="number" step="0.5" value="6" title="Boards from the inside edge of your slide shoe to the middle of the ball at the foul line"></label>
         <label class="f"><span>Drift on right-side spares (10, 6, 3, 9)</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="sp_drift" type="number" step="1" value="0" style="flex:1;min-width:4em" aria-label="Drift on right-side spares, boards"><select id="sp_driftDir" aria-label="Drift direction on right-side spares"><option value="none">none</option><option value="R">right</option><option value="L">left</option></select></div></label>
@@ -1254,7 +1267,7 @@ import * as BL from './js/bowler.js'; // ball care, games and spares, next ball,
 import { simulateDeck, carryFromTable, PIN_SPOTS, TUNE as PIN_TUNE, BOARD_IN as PIN_BOARD_IN } from './js/pin-deck.js'; // ball + 10 pins on the deck
 import { PIN_CARRY } from './js/pin-carry-table.js'; // strike % / leaves tabled from the pin-deck sim
 import { SAMPLE_NAME, SAMPLE_BOWLER, withoutSample } from './js/sample-bowler.js'; // the read-only sample bowler new users can look around with
-import { GROUPS as HELP_GROUPS, filterArticles, articleById } from './js/help.js'; // Help articles (no DOM)
+import { GROUPS as HELP_GROUPS, filterArticles, articleById, chapterHTML, chapterNeighbors } from './js/help.js'; // Help articles (no DOM)
 function parseIn(s) {
   if (s === undefined || s === null) return NaN;
   s = String(s).trim().replace(/["”]/g, '');
@@ -2598,10 +2611,13 @@ function impactVerdict(im) {
 /* ==================== UI: layout cards ==================== */
 /* "?" link to a section's Help article (only sections that have one: spec step 4) */
 function helpQ(id) { const t = articleById(id).title; return `<a class="help-q" href="#help/${id}" aria-label="Help: ${t}" title="Help: ${t}">?</a>`; }
+// "Why?" next to a result: opens the How it works chapter that explains it
+function whyQ(id) { const t = articleById(id).title; return `<a class="help-why" href="#help/${id}" aria-label="Why? ${t}" title="How it works: ${t}">Why?</a>`; }
 document.querySelectorAll('[data-help]').forEach(el => el.insertAdjacentHTML(el.tagName === 'H2' ? 'beforeend' : 'afterend', helpQ(el.dataset.help)));
+document.querySelectorAll('[data-why]').forEach(el => el.insertAdjacentHTML('beforeend', whyQ(el.dataset.why)));
 function layoutCardHTML(X) {
   return `
-  <h2>Layout <span class="tag tag${X}">${X}</span>${helpQ('ball-and-layout')}</h2>
+  <h2>Layout <span class="tag tag${X}">${X}</span>${helpQ('ball-and-layout')}${whyQ('layouts')}</h2>
   <details class="lay-edit"><summary>Change layout</summary>
   <div class="sys"><label><input type="radio" name="${X}_sys" value="dual" checked> Dual Angle</label><label><input type="radio" name="${X}_sys" value="vls"> VLS</label></div>
   <fieldset id="${X}_dual"><div class="grid3">
@@ -3775,9 +3791,9 @@ function renderRead(state, rec, res) {
   if (state.b.style === '2H') warns.push('Two-hander: no thumb hole, so the grip center is the center of the finger holes. Measure the PAP from there, and drill the fingers at least 3 1/2" deep.');
   if (state.ball.core === 'asym' && Math.abs(state.ball.pin2psa - 6.75) > 0.05) warns.push(`PSA set ${fmtIn(state.ball.pin2psa)} from the pin. Dual Angle assumes 6 3/4" — if your ball's mass-bias marker is closer, the PSA is still 6 3/4" out along the same pin–MB line.`);
   $('readCard').innerHTML = `
-    <h2>Bowler read</h2>
+    <h2>Bowler read ${whyQ('revs-rev-rate')}</h2>
     <div class="chips"><span class="chip">${c.cls}</span><span class="chip">${c.spdTier} · ${c.mph.toFixed(1)} mph</span><span class="chip">${c.revTier} · ${c.rpm} rpm</span>
-      <span class="chip">Tilt ${t.v}°${t.src ? ` (from ${t.src})` : t.est ? ' (rough est. from PAP)' : ''}</span><span class="chip">Rotation ${r.v}°${r.est ? ' (rough est.)' : ''}</span><span class="chip adv">Ratio ${c.ratio.toFixed(2)}</span></div>
+      <span class="chip">Tilt ${t.v}°${t.src ? ` (from ${t.src})` : t.est ? ' (rough est. from PAP)' : ''}</span><span class="chip">Rotation ${r.v}°${r.est ? ' (rough est.)' : ''}</span>${whyQ('axis-pap-tilt-rotation')}<span class="chip adv">Ratio ${c.ratio.toFixed(2)}</span></div>
     <p>${clsMeaning(c)}</p>
     <p class="hint read">${bookCheck(state.b)}${state.b.revSrc === 'tracking' ? ` The simulation uses ${state.b.revsTrue} rpm (2/3 of the ${state.b.revs} entered — tracking/TV numbers run ~50% high).` : ''}</p>
     <p class="target">Target motion: ${targetText(rec.s)}</p>
@@ -3811,8 +3827,8 @@ function layoutBlock(state, X, r) {
     <dl class="kv">
       <dt>VLS</dt><dd class="n-hit">${fmtIn(L.p2p)} × ${g.psa2pap != null ? fmtIn(g.psa2pap) : 'n/a'} × ${fmtIn(g.buffer)}</dd>
       <dt>Revs up</dt><dd class="n-line">${!r.stats.cross ? 'no — the axis doesn’t reach the pin-to-spin line before the pins' : r.stats.cross.onLine ? 'right away — the PAP sits on the pin-to-spin line' : `at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(axis crosses the pin-to-spin line ${r.stats.cross.oil > 0.5 ? 'in the oil, so it mostly keeps skidding' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards, so it grabs'})</span>`}</dd>
-      <dt>Track flare (simulated)</dt><dd class="n-hit">${r.stats.flareSim.toFixed(1)}" <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
-      <dt>RG at the PAP</dt><dd class="n-hit">${r.stats.rgPap.toFixed(3)} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
+      <dt>Track flare (simulated)</dt><dd class="n-hit">${r.stats.flareSim.toFixed(1)}"${whyQ('how-a-ball-moves')} <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
+      <dt>RG at the PAP</dt><dd class="n-hit">${r.stats.rgPap.toFixed(3)}${whyQ('inside-the-ball')} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
       <dt>Drilled RG / diff / int.</dt><dd class="n-hit">${r.stats.spec.rg.toFixed(3)} / ${r.stats.spec.diff.toFixed(3)} / ${r.stats.spec.intdiff.toFixed(3)} <span class="hint">(${(r.stats.spec.rg - state.ball.rg >= 0 ? '+' : '') + (r.stats.spec.rg - state.ball.rg).toFixed(3)} RG from drilling; ${r.stats.spec.chart
         ? `from the maker’s drilling chart${r.stats.spec.chart.near ? `, layout ${r.stats.spec.chart.near.id} (${r.stats.spec.chart.near.name})` : `, blended from the nearest chart layouts (closest: ${r.stats.spec.chart.closest.id} ${r.stats.spec.chart.closest.name})`}${state.b.style === '2H' ? '; the chart assumes a thumb hole' : ''}`
         : 'pin-up layouts add about 0.01–0.02, pin-down about −0.01, pin below the ring finger about −0.05'})</span></dd>
@@ -3870,10 +3886,10 @@ function renderStats(state, res) {
       ${s.impact ? s.impact.miss ? `<dt>Pocket hit</dt><dd class="n-hit">board ${f(s.impact.board)} — misses the headpin</dd>` : `
       <dt>Pocket hit</dt><dd class="n-hit">board ${f(s.impact.board)} at ${f(s.impact.mph)} mph</dd>
       <dt>Headpin goes</dt><dd>${f(s.impact.pinAngle)}° left at ${f(s.impact.pinMph)} mph</dd>
-      <dt>Ball after the hit</dt><dd>knocked ${f(s.impact.deflect)}° right, ${f(s.impact.ballMph)} mph</dd>
+      <dt>Ball after the hit</dt><dd>knocked ${f(s.impact.deflect)}° right, ${f(s.impact.ballMph)} mph${whyQ('speed-weight-energy')}</dd>
       <dt>At the 5-pin</dt><dd>${impactVerdict(s.impact)}</dd>
-      <dt>Strike chance</dt><dd class="n-hit">${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
-      ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span></dd>` : ''}
+      <dt>Strike chance${whyQ('pocket-carry')}</dt><dd class="n-hit">${!cloud.can('strike') ? `<button class="btn sm locked" type="button" data-plan="strike" data-badge="Pro" data-upsell="strike">See strike chance</button>` : (() => { const w = s.impact.weight, p = strikeChance(s.impact.board, s.entry, w), lv = likelyLeaves(s.impact.board, s.entry, w, state.b.hand); return isFinite(p) ? `~${Math.round(p)}% <span class="hint">(board ${f(s.impact.board)} at ${f(s.entry)}°; a perfect pocket hit at this angle carries ~${Math.round(strikeChance(17.5, s.entry, w))}%${s.entry < 4 ? ' — more entry angle carries better' : ''})</span>${lv ? `<br><span class="hint">If it doesn’t strike: ${lv}</span>` : ''}` : '—'; })()}</dd>` : ''}
+      ${s.thr && s.thr.adjusted ? `<dt>With this ball</dt><dd>${f(s.thr.mph)} mph · ${Math.round(s.thr.rpm)} rpm <span class="hint">(same release, different weight/RG)</span>${whyQ('speed-weight-energy')}</dd>` : ''}
     </dl>
     <p class="hint read" style="margin-top:6px"><b>Play it:</b> lay down on ${s.laydown}, cross ${f(s.arrows)} at the arrows, be near board ${f(s.exit)} at the end of the pattern${isFinite(s.exit) && Math.abs(s.exit - s.exitTarget) > 3 ? ` (Rule of 31 says ${s.exitTarget} — ${s.exit > s.exitTarget ? 'this ball wants to be deeper than the rule; a stronger ball or rougher surface lets you play closer to it' : 'this ball needs more room outside than the rule; a weaker ball or smoother surface would bring it in'})` : ''}.
     ${isFinite(s.entry) && s.entry < 4 ? `Entry is flat: more surface or an earlier layout adds angle, or move ${state.b.hand === 'L' ? 'right' : 'left'} with feet and eyes and open the angle.` : ''}
@@ -7648,16 +7664,21 @@ function helpListHTML(q) {
   const hits = filterArticles(q);
   return HELP_GROUPS.map(g => {
     const as = hits.filter(a => a.role === g.role);
-    return as.length ? `<h3>${g.title}</h3><ul class="help-list">${as.map(a => `<li><a href="#help/${a.id}"><b>${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
+    return as.length ? `<h3>${g.title}</h3><ul class="help-list">${as.map(a => `<li><a href="#help/${a.id}"><b>${a.chapter ? `${a.chapter}. ` : ''}${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
   }).join('') || '<p class="hint">No articles match. Try fewer words.</p>';
 }
 function showHelp(k) {
   const a = articleById(k), host = $('helpCard'), li = xs => xs.map(x => `<li>${x}</li>`).join('');
   if (!a) {
-    host.innerHTML = `<h2 class="help-title">Help</h2><p class="help-for">How to use each part of the app, step by step.</p>
+    host.innerHTML = `<h2 class="help-title">Help</h2><p class="help-for">How to use each part of the app, step by step, and how the physics behind it works.</p>
       <label class="f" style="margin-top:12px"><span>Find an article</span><input id="helpQ" type="search" autocomplete="off" placeholder="e.g. PAP, spare, game"></label>
       <div id="helpList">${helpListHTML('')}</div>`;
     $('helpQ').addEventListener('input', e => { $('helpList').innerHTML = helpListHTML(e.target.value); });
+  } else if (a.chapter) {
+    const { prev, next } = chapterNeighbors(a), nav = (c, t) => c ? `<a class="btn sm" href="#help/${c.id}">${t}: ${c.chapter}. ${c.title}</a>` : '';
+    host.innerHTML = `<a href="#help" class="btn sm help-back">Back to all help</a><p class="help-for help-ch">How it works · Chapter ${a.chapter}</p><h2 class="help-title">${a.title}</h2>
+      ${chapterHTML(a)}<div class="row help-chnav">${nav(prev, 'Previous')}${nav(next, 'Next')}</div>`;
+    if (host.querySelector('[data-widget]')) import('./js/help-widgets.js').then(m => m.mountWidgets(host)); // loaded only when a chapter has one
   } else {
     host.innerHTML = `<a href="#help" class="btn sm help-back">Back to all help</a><h2 class="help-title">${a.title}</h2><p class="help-for">${a.for}</p>
       ${a.need.length ? `<h3>Before you start</h3><ul>${li(a.need)}</ul>` : ''}

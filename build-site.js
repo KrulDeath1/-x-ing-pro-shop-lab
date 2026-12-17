@@ -7,6 +7,7 @@
 //   /app/        the app (x-ing-pro-shop-lab.html) and js/cloud.js
 const fs = require('fs'), path = require('path');
 const root = __dirname, out = path.join(root, 'dist'), landing = path.join(root, 'landing');
+const SITE = 'https://x-ing-pro-shop-lab.pages.dev'; // absolute links for share cards, canonical and sitemap; change with a custom domain
 const copy = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };
 const copyDir = (from, to) => { for (const e of fs.readdirSync(from, { withFileTypes: true })) { const a = path.join(from, e.name), b = path.join(to, e.name); e.isDirectory() ? copyDir(a, b) : copy(a, b); } };
 fs.rmSync(out, { recursive: true, force: true });
@@ -21,6 +22,8 @@ copy(path.join(root, 'js', 'bowler.js'), path.join(out, 'app', 'js', 'bowler.js'
 copy(path.join(root, 'js', 'oil-level.js'), path.join(out, 'app', 'js', 'oil-level.js')); // maker oil level per ball
 copy(path.join(root, 'js', 'pin-deck.js'), path.join(out, 'app', 'js', 'pin-deck.js')); // ball + 10 pins on the deck
 copy(path.join(root, 'js', 'help.js'), path.join(out, 'app', 'js', 'help.js')); // Help articles
+copy(path.join(root, 'js', 'help-figures.js'), path.join(out, 'app', 'js', 'help-figures.js')); // How it works diagrams
+copy(path.join(root, 'js', 'help-widgets.js'), path.join(out, 'app', 'js', 'help-widgets.js')); // How it works interactive diagrams
 copy(path.join(root, 'js', 'sample-bowler.js'), path.join(out, 'app', 'js', 'sample-bowler.js')); // the read-only sample bowler
 copyDir(path.join(root, 'help'), path.join(out, 'app', 'help')); // Help pictures (retaken by tools/help-shots, which isn't shipped)
 copy(path.join(root, 'js', 'machine-logo.png'), path.join(out, 'app', 'js', 'machine-logo.png')); // logo on the lane machine
@@ -37,7 +40,7 @@ copyDir(path.join(landing, 'v2', 'img'), path.join(out, 'v2', 'img'));
 fs.writeFileSync(path.join(out, '_redirects'), '/x-ing-pro-shop-lab.html /app/ 301\n');
 
 // public Help at /help/ and /help/<article>/: the app's own js/help.js articles, in the front page's Midnight system (v2/site.css)
-import('./js/help.js').then(({ GROUPS, ARTICLES }) => {
+import('./js/help.js').then(({ GROUPS, ARTICLES, chapterHTML, chapterNeighbors }) => {
   const strip = s => s.replace(/<[^>]+>/g, '');
   const li = xs => xs.map(x => `<li>${x}</li>`).join('');
   const page = (title, desc, body) => `<!doctype html>
@@ -50,7 +53,7 @@ import('./js/help.js').then(({ GROUPS, ARTICLES }) => {
 <meta property="og:type" content="article">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc.replace(/"/g, '&quot;')}">
-<meta property="og:image" content="/share.jpg">
+<meta property="og:image" content="${SITE}/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#02071d">
@@ -83,6 +86,16 @@ import('./js/help.js').then(({ GROUPS, ARTICLES }) => {
 .help .help-back { display: inline-flex; align-items: center; min-height: 44px; }
 .help-plan { margin-top: var(--space-sm); color: var(--color-muted); }
 .help-open { margin-top: var(--space-2xl); }
+.help { --fig-ink: var(--color-ink); --fig-muted: var(--color-muted); --fig-line: var(--color-rule-2); --fig-accent: var(--color-accent); --fig-alt: var(--color-ink-2); }
+.help p { line-height: 1.65; margin: 0 0 var(--space-md); }
+.help .help-ch { margin: var(--space-md) 0 0; color: var(--color-muted); }
+.help .help-short { padding: var(--space-md) var(--space-lg); border-left: 3px solid var(--color-accent); background: var(--color-paper-2); }
+.help-figure { margin: var(--space-lg) 0; overflow-x: auto; } .help-fig { display: block; width: 100%; height: auto; max-width: 640px; min-width: 520px; }
+.help-numbers summary { margin-bottom: var(--space-sm); }
+.help-w-ctl { display: grid; grid-template-columns: auto 1fr 64px; gap: var(--space-xs) var(--space-md); align-items: center; font-size: var(--text-sm); color: var(--color-ink-2); margin-top: var(--space-sm); }
+.help-w-row { display: contents; } .help-w-row output { text-align: right; color: var(--color-ink); } .help-w-row input { accent-color: var(--color-accent); }
+.help-w-out { margin: var(--space-sm) 0 0; }
+.help-chnav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-2xl); }
 </style>
 </head>
 <body>
@@ -120,13 +133,23 @@ ${body}
 `;
   const list = GROUPS.map(g => {
     const as = ARTICLES.filter(a => a.role === g.role);
-    return as.length ? `<h2>${g.title}</h2><ul class="help-list">${as.map(a => `<li><a href="/help/${a.id}/"><b>${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
+    return as.length ? `<h2>${g.title}</h2><ul class="help-list">${as.map(a => `<li><a href="/help/${a.id}/"><b>${a.chapter ? `${a.chapter}. ` : ''}${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
   }).join('');
-  const write = (rel, html) => { fs.mkdirSync(path.join(out, rel), { recursive: true }); fs.writeFileSync(path.join(out, rel, 'index.html'), html); };
+  const urls = ['/'];
+  const write = (rel, html) => { fs.mkdirSync(path.join(out, rel), { recursive: true }); fs.writeFileSync(path.join(out, rel, 'index.html'), html); urls.push(`/${rel.split(path.sep).join('/')}/`); };
   write('help', page('Help: X-ING Pro Shop Lab', 'How to use each part of the X-ING drilling layout app, step by step.',
-    `<h1>Help</h1><p class="lead">How to use each part of the app, step by step.</p>${list}`));
+    `<h1>Help</h1><p class="lead">How to use each part of the app, step by step, and how the physics behind it works.</p>${list}`));
   const img = (s, i) => s.img ? `<picture>${s.imgPhone ? `<source media="(max-width: 900px)" srcset="/app/${s.imgPhone} 2x">` : ''}<img srcset="/app/${s.img} 2x" alt="" loading="${i ? 'lazy' : 'eager'}"></picture>` : '';
-  for (const a of ARTICLES) write(path.join('help', a.id), page(`${strip(a.title)}: X-ING help`, strip(a.for),
+  for (const a of ARTICLES.filter(a => a.chapter)) {
+    const { prev, next } = chapterNeighbors(a), nav = (c, t) => c ? `<a href="/help/${c.id}/">${t}: ${c.chapter}. ${c.title}</a>` : '<span></span>';
+    write(path.join('help', a.id), page(`${strip(a.title)}: how it works · X-ING`, strip(a.for),
+      `<a class="help-back" href="/help/">All help</a>
+<p class="help-ch">How it works · Chapter ${a.chapter}</p><h1>${a.title}</h1>
+${chapterHTML(a, 'h2')}
+<nav class="help-chnav" aria-label="Chapters">${nav(prev, 'Previous')}${nav(next, 'Next')}</nav>
+${a.sections.some(s => s.widget) ? `<script type="module">import { mountWidgets } from '/app/js/help-widgets.js'; mountWidgets(document);</script>` : ''}`));
+  }
+  for (const a of ARTICLES.filter(a => !a.chapter)) write(path.join('help', a.id), page(`${strip(a.title)}: X-ING help`, strip(a.for),
     `<a class="help-back" href="/help/">All help</a>
 <h1>${a.title}</h1><p class="lead">${a.for}</p>${a.plan !== 'free' ? `<p class="help-plan">Needs the ${a.plan === 'shop' ? 'Shop' : 'Pro'} plan.</p>` : ''}
 ${a.need.length ? `<h2>Before you start</h2><ul>${li(a.need)}</ul>` : ''}
@@ -136,6 +159,10 @@ ${a.need.length ? `<h2>Before you start</h2><ul>${li(a.need)}</ul>` : ''}
 ${a.lefty ? `<p>${a.lefty}</p>` : ''}
 ${a.drillers ? `<details><summary>For drillers</summary><p>${a.drillers}</p></details>` : ''}
 <p class="help-open"><a class="btn btn--primary" href="/app/#help/${a.id}">Open this in the app</a></p>`));
+  // /app/$ only: help pages load their pictures and widgets from /app/, and Google must fetch those
+  // without these two files Pages answers /robots.txt and /sitemap.xml with the front page
+  fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nDisallow: /app/$\nSitemap: ${SITE}/sitemap.xml\n`);
+  fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 }).then(() => {
 
 let n = 0, bytes = 0; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(out);
