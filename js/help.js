@@ -426,7 +426,7 @@ export const ARTICLES = [
     ],
     disagree: [
       'The app lets the intermediate differential and the pin-to-spin line (where the wandering axis crosses the line from the pin to the PSA) add some grip. That is a common driller’s rule of thumb. Measured research finds the intermediate differential has little effect, and the axis rarely gets near the pin or the PSA in a shot.',
-      'Without a drilling chart, the app’s general model raises the RG by 0.005–0.012 for every layout, pin down included. Measurements say pin-down layouts usually lower it a little, so for pin-down layouts on balls without a chart the app’s RG may be about 0.02 high.',
+      'Without a drilling chart, the app keeps the box RG for pin-up layouts (maker charts show drilling barely moves the RG at the PAP there) and lowers it 0.007 for pin-down layouts, where the holes take out plain cover instead of the top weight. Measured pin-down balls often drop closer to 0.01, so the app may read a little high.',
       'How much the differential matters is argued. A well-known USBC study put it at only about 6% of a ball’s motion; many drillers feel it more than that. The app’s simulation lets the physics decide and doesn’t add an extra effect for it.',
     ],
     numbers: [

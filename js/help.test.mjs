@@ -57,7 +57,7 @@ const QUOTED = [
   ['axis-pap-tilt-rotation', 'or 45° if you don’t pick one', 'return { v: m || 45, est: true }'],
   ['axis-pap-tilt-rotation', '27" around', 'const R = 27 / (2 * Math.PI)'],
   ['inside-the-ball', '1" from the thumb hole toward your PAP side', 'const SYM_PSA_OFF = 1'],
-  ['inside-the-ball', 'raises the rg by 0.005–0.012', 'l3(0.005, 0.010, 0.012)'],
+  ['inside-the-ball', 'lowers it 0.007 for pin-down', 'PIN_DOWN_RG = -0.007'],
   ['layouts', '50° × 4½" × 40°', "'0': { da: 50, p2p: 4.5, val: 40"],
   ['layouts', '25° × 3⅜" × 30°', "'-3': { da: 25, p2p: 3.375, val: 30"],
   ['layouts', '80° × 6" × 65°', "'4': { da: 80, p2p: 6, val: 65"],
