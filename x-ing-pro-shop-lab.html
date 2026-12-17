@@ -870,7 +870,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         <label class="f full adv"><span>Name</span><input id="ballName"></label>
         <label class="f"><span>Core</span><select id="core"><option value="asym">Asymmetric</option><option value="sym">Symmetric</option></select></label>
         <label class="f"><span>Cover</span><select id="cover"><option value="solid">Solid reactive</option><option value="hybrid">Hybrid reactive</option><option value="pearl">Pearl reactive</option><option value="urethane">Urethane</option><option value="plastic">Plastic</option></select></label>
-        <label class="f adv" title="How fast the cover soaks up the oil it picks up. USBC times one drop of oil on the cover: new balls must take at least 2:15, and 90 min or longer counts as slow. Auto uses the usual rate for the cover type."><span>Oil absorption</span><select id="absorb"><option value="">Auto (from cover)</option><option value="fast">Fast</option><option value="med">Medium</option><option value="slow">Slow</option></select></label>
+        <label class="f adv" title="How fast the cover soaks up oil. USBC times one drop of oil on the cover: new balls must take at least 2:15, and 90 min or longer counts as slow. Too slow to matter inside one shot; it sets how fast the cover loses grip over games (Games since resurface). Auto uses the usual rate for the cover type."><span>Oil absorption</span><select id="absorb"><option value="">Auto (from cover)</option><option value="fast">Fast</option><option value="med">Medium</option><option value="slow">Slow</option></select></label>
         <label class="f adv" title="The oil the maker recommends the ball for (its spec sheet). It sets the ball's strength tier: each level up gives more grip in the oil and on the backend. Auto uses the ball list; a ball with no rating counts as Medium."><span>Oil (maker)</span><select id="oilLvl"><option value="">Auto (ball list, else Medium)</option><option value="5">Heavy</option><option value="4">Medium-heavy</option><option value="3">Medium</option><option value="2">Medium-light</option><option value="1">Light</option></select></label>
         <label class="f adv" title="Games bowled since the cover was last resurfaced or had the oil extracted. Oil soaks in over time and the cover loses grip, faster on a fast-absorbing cover. 0 = fresh."><span>Games since resurface</span><input id="wearGames" type="number" min="0" step="1" value="0"></label>
         <label class="f adv"><span>RG</span><input id="rg" type="number" step="0.001"></label>
@@ -968,7 +968,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint" data-pl="Notes" data-why="how-the-app-works">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.15 on dry lane, plus air drag and rolling resistance), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint" data-pl="Notes" data-why="how-the-app-works">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.155 on dry lane, plus air drag and rolling resistance), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
@@ -2017,8 +2017,8 @@ function laneOil(lane, y, b) { // relative oil coverage 0..1
      in the lane frame (dL/dt = r x F) and the ball's orientation is integrated from omega = I_world^-1 L,
      so axis migration (track flare) comes out of the dynamics instead of a formula.
    - Drilled-ball specs follow Pinel's CAD table (angle to the VAL changes drilled RG / differentials).
-   - Oil carried on the ball: the contact patch picks up oil in the pattern, wipes off on the dry backend and
-     is absorbed by reactive covers. Oily cover on a dry lane has less grip, so flare (fresh cover) matters. */
+   - Oil carried on the ball: the contact patch picks up oil in the pattern, wipes off on the dry backend
+     (none soaks in within one shot: a drop takes minutes, see MU_DRY). Oily cover on a dry lane has less grip, so flare (fresh cover) matters. */
 const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const qAxis = (ax, ang) => { const s = Math.sin(ang / 2), n = V.norm(ax); return [n[0] * s, n[1] * s, n[2] * s, Math.cos(ang / 2)]; };
 const qNorm = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]); return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
@@ -2250,7 +2250,10 @@ function dualTiming(L, core, drilledInt) {
 // carried film followed the oil depth (FILM_FULL): robot-line miss 3.2 -> 2.65 boards, entry 4.1 / impact 5.1. 0.13 once
 // air drag and rolling resistance gave the measured 3-4 mph speed loss (2026-12-16): miss 2.53, entry 3.9 / impact 5.25.
 // 0.15 once the pin-to-spin rev-up came out (SPIN_REV 0, same day): miss 2.26, entry 3.8 / impact 5.15.
-const MU_OIL = 0.02, MU_DRY = 0.15;
+// 0.155 once oil stopped soaking into the cover during the shot (it took ~80% of a solid's track oil before the pins;
+// USBC's drop test takes 2:15 or more), same day: miss 2.20, entry 3.8 / impact 5.15, correlations unchanged.
+// Absorption rate now acts only through cover wear over games (coverWear).
+const MU_OIL = 0.02, MU_DRY = 0.155;
 /* Oil depth (uL per board-foot; 5 ~ 24 oil units) that fully loads the ball's track. Until 2026-12-08 any oil loaded it
    fully, so a ball missing inside into a house shot's heavy middle left the pattern with the same film as one off the
    thin edge and skidded no further: a 1-board inside miss at the arrows went ~3 boards high (straight line: 3.9), no
@@ -2297,7 +2300,7 @@ function simulate(cfg, alphaDeg, record = false) {
   let q = cfg.q0.slice();
   let Rm = qToM(q);
   let Lw = mv(rart(Rm, cfg.inert.I), V.sc(axis, w));
-  const ballOil = new Float32Array(NLAT * NLON), fr = cfg.fr, absorbStep = Math.exp(-fr.absorb * 0.05);
+  const ballOil = new Float32Array(NLAT * NLON), fr = cfg.fr;
   const pts = []; let t = 0, gutter = null, i = 0, rolling = false;
   // pin-to-spin line: side of the line the (revolution-averaged) axis starts on, and where it crosses
   const eInt = cfg.inert.eInt, revT = 60 / Math.max(60, cfg.rpm);
@@ -2330,7 +2333,6 @@ function simulate(cfg, alphaDeg, record = false) {
     const load = (k, w) => { if (ballOil[k] < film) ballOil[k] = Math.min(film, ballOil[k] + w * o); };
     if (o > 0.05) { load(bi * NLON + (bj + 1) % NLON, 0.1); load(bi * NLON + (bj + NLON - 1) % NLON, 0.1); }
     if (bo < film) { if (o > 0.05) load(bin, 0.2); } else ballOil[bin] = film + (bo - film) * fr.wipe;
-    if (i % 50 === 0) for (let k = 0; k < ballOil.length; k++) ballOil[k] *= absorbStep;
     // contact slip and exact Coulomb friction (stick if the needed impulse is within the friction cone)
     // r = contact point from the center of mass. Level ball: straight down one radius. With static weight the center of
     // mass sits off the ball's center and turns with the ball, so r changes every revolution: the normal force then has

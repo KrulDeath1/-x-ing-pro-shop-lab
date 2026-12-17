@@ -66,7 +66,7 @@ const QUOTED = [
   ['layouts', '44 feet or more', 'lane.len >= 44'],
   ['layouts', '37 feet or less', 'lane.len <= 37'],
   ['layouts', '500 abralon at the strongest end', "s <= -3 || (s <= -2 && vol === 'heavy') ? ['500'"],
-  ['cover-surface-oil', '0.02 in oil, 0.15 on dry boards', 'const MU_OIL = 0.02, MU_DRY = 0.15'],
+  ['cover-surface-oil', '0.02 in oil, 0.155 on dry boards', 'const MU_OIL = 0.02, MU_DRY = 0.155'],
   ['cover-surface-oil', 'solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35', "solid: { oil: 1.15, dry: 1.12 }, hybrid: { oil: 1.0, dry: 1.08 }, pearl: { oil: 0.8, dry: 1.05 }, urethane: { oil: 1.35, dry: 0.7 }, plastic: { oil: 0.55, dry: 0.35 }"],
   ['cover-surface-oil', '500 = 1.30, 1000 = 1.18, 2000 = 1.00, 4000 = 0.87, polish = 0.76', "'500': 1.3, '1000': 1.18, '1500': 1.1, '2000': 1.0, '3000': 0.92, '4000': 0.87, '1500p': 0.85, 'polish': 0.76"],
   ['cover-surface-oil', 'a quarter in thick oil, 1.3 times in the thinnest', '(0.25 + 1.05 * clamp(thin, 0, 1))'],
@@ -88,7 +88,7 @@ const QUOTED = [
   ['adjusting', 'if two moves don’t fix it, change balls', 'If two moves don’t fix it, change balls.'],
   ['adjusting', 'way light → 5 and 5 or 5 and 3 in', 'Make a big move: ${mv(5, 5, inn)} or ${mv(5, 3, inn)}'],
   ['how-the-app-works', 'steps of a thousandth of a second', 'dt = 0.001'],
-  ['how-the-app-works', '0.02 in oil, 0.15 dry', 'const MU_OIL = 0.02, MU_DRY = 0.15'],
+  ['how-the-app-works', '0.02 in oil, 0.155 dry', 'const MU_OIL = 0.02, MU_DRY = 0.155'],
   ['words-drillers-use', 'up to 3 oz', 'const STATIC_MAX = 3'],
 ];
 it('numbers quoted in How it works still match the app', async () => {

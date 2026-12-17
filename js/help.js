@@ -481,7 +481,7 @@ export const ARTICLES = [
     for: 'The cover is the strongest thing about a ball. Oil takes away most of its grip; the cover type, its surface and the oil it has soaked up decide how much is left, and that is different in the front, middle and back of the lane.',
     sections: [
       { h: 'Friction in the oil and on the dry', p: [
-        'Every bit of hook comes from friction between the cover and the lane. On oil there is very little: the app uses 0.02, meaning the lane pushes sideways with 2% of the ball’s weight. On dry boards it uses 0.15, more than seven times as much. That gap is why a ball goes nearly straight in the oil and turns once it leaves it.',
+        'Every bit of hook comes from friction between the cover and the lane. On oil there is very little: the app uses 0.02, meaning the lane pushes sideways with 2% of the ball’s weight. On dry boards it uses 0.155, more than seven times as much. That gap is why a ball goes nearly straight in the oil and turns once it leaves it.',
       ] },
       { h: 'Cover types', p: [
         '<b>Solid</b> reactive covers have the most grip in the oil, so they read the lane early and arc. <b>Pearl</b> covers have pearl added, which makes them slicker in the oil, so they go longer and turn harder when they leave it. <b>Hybrid</b> is in between. <b>Urethane</b> grips well in the oil but much less on the dry, so it turns early and gently: good for control and short patterns. <b>Plastic</b> (polyester) barely grips anywhere, which is why it makes a good spare ball (chapter 10).',
@@ -493,7 +493,7 @@ export const ARTICLES = [
       ] },
       { h: 'Oil on the ball', p: [
         'A ball picks up oil as it goes through the pattern, and that film keeps working on the dry boards until it wipes off over a few turns. A sanded cover squeegees it off in about three turns; a polished pearl rides on it longer. This is part of why a shiny ball goes so long.',
-        'Reactive covers also soak oil up. How fast is called <b>absorption</b>: USBC times a drop of oil on the cover, and a new ball has to take at least 2:15 for it to disappear. A fast-absorbing cover clears its track sooner and grips sooner. Over many games the oil that soaks in deadens the cover: the app counts about 6% less grip after 70 games for a typical solid, up to 10%, until the ball is resurfaced and the oil taken out.',
+        'Reactive covers also soak oil up. How fast is called <b>absorption</b>: USBC times a drop of oil on the cover, and a new ball has to take at least 2:15 for it to disappear. That is minutes, far longer than a shot, so inside one shot the oil on the track only wipes off on dry boards. Over many games the oil that soaks in deadens the cover, sooner on a fast-absorbing one: the app counts about 6% less grip after 70 games for a typical solid, up to 10%, until the ball is resurfaced and the oil taken out.',
       ] },
       { h: 'What to change first', p: [
         'Cover type is the biggest change you can make, then surface, then layout. A rough solid and a polished pearl can be farther apart than any two layouts on the same ball. That’s why the app’s arsenal and ball picks lean on cover and oil rating first.',
@@ -501,11 +501,11 @@ export const ARTICLES = [
     ],
     disagree: [
       'The app’s cover numbers come from tests and from fitting to robot shots, not from measuring each ball. Two balls with the same cover name can differ, and makers change covers without changing names.',
-      'Absorption: USBC doesn’t publish the drop times per ball, and a drop on a still ball isn’t the same as oil soaking in during a shot. The app’s fast/medium/slow steps are estimates.',
+      'Absorption: USBC doesn’t publish the drop times per ball, so the app’s fast/medium/slow steps are estimates. They only change how fast the cover wears.',
       'Makers rate their own balls for oil, and every maker’s scale is a bit different. The app keeps each step small (5%) because robot shots showed balls of different ratings closer than their ratings suggest.',
     ],
     numbers: [
-      '<b>Base friction:</b> 0.02 in oil, 0.15 on dry boards. Each cover multiplies those: solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35 (oil / dry).',
+      '<b>Base friction:</b> 0.02 in oil, 0.155 on dry boards. Each cover multiplies those: solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35 (oil / dry).',
       '<b>Grit:</b> 500 = 1.30, 1000 = 1.18, 2000 = 1.00, 4000 = 0.87, polish = 0.76. In the oil the app multiplies by it, and again by a share of it that grows as the oil thins (a quarter in thick oil, 1.3 times in the thinnest). On dry boards it flips and is small: polish grips about 4% more than 2000, 500 about 5% less.',
       '<b>Absorption:</b> fast 1.5 ×, medium 1 ×, slow 0.55 × the cover type’s usual rate. <b>Wear:</b> grip loss = 10% × (1 − e^(−games ÷ 70)) for a medium solid: about 6% at 70 games.',
     ],
@@ -539,7 +539,7 @@ export const ARTICLES = [
       'The pin-to-spin rev-up is a driller’s rule. Research finds the only real rev-up is the ball going from skid to roll, and the app matches robot-thrown shots better without the extra kick, so it leaves it out.',
     ],
     numbers: [
-      '<b>Skid:</b> sliding friction slows a ball by friction × g. In oil: 0.02 × 32.2 = 0.64 ft/s² (about 0.4 mph a second). On dry boards: 0.15 × 32.2 = 4.8 ft/s².',
+      '<b>Skid:</b> sliding friction slows a ball by friction × g. In oil: 0.02 × 32.2 = 0.64 ft/s² (about 0.4 mph a second). On dry boards: 0.155 × 32.2 = 5.0 ft/s².',
       '<b>Air and rolling losses:</b> air drag (drag coefficient 0.47) and rolling resistance (1.5% of the ball’s weight) slow it all the way down the lane, rolling or not. With friction, a ball loses about 3–3.5 mph from release to the pins, as measured shots do.',
       '<b>Roll:</b> a ball rolls when its turning speed × radius = its speed. Friction gets it there; the app follows the ball in steps along the lane and marks hook start (sliding down to 75%) and the roll point (sliding near zero).',
       '<b>Flare:</b> the app follows the ball as a spinning body whose axis is pulled by its core (the pull in chapter 5), so flare comes out of the motion instead of a formula.',
@@ -705,7 +705,7 @@ export const ARTICLES = [
     ],
     numbers: [
       '<b>Steps:</b> 1,000 a second, about 2,500 for a shot. At each one: friction = the lane’s grip × the ball’s weight, pointing against the way the contact point slides.',
-      '<b>Friction</b> 0.02 in oil, 0.15 dry, times the cover, surface and oil-rating factors (chapter 6).',
+      '<b>Friction</b> 0.02 in oil, 0.155 dry, times the cover, surface and oil-rating factors (chapter 6).',
       '<b>Pins:</b> the pin table holds strike chance and the likely leaves for every board, angle and weight.',
     ],
   },

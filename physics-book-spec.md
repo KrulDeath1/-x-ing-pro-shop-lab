@@ -55,7 +55,7 @@ Filled in as chapters are written. Starting list, from the earlier comparison wi
 
 - Flare adds backend grip (`TRACK_PEN`); the research says it changes little beyond minimal ring separation.
 - ~~Pin-to-spin line rev-up (`SPIN_REV`); research attributes rev-up only to skid turning into roll.~~ Fixed 2026-12-16: SPIN_REV 0, MU_DRY 0.15 (robot fit better).
-- Oil absorption during a shot (`COVER_OIL` absorb); research doubts it matters inside a 3-second shot.
+- ~~Oil absorption during a shot (`COVER_OIL` absorb); research doubts it matters inside a 3-second shot.~~ Fixed 2026-12-16: removed (absorption only drives cover wear now), MU_DRY 0.155.
 - Rev-rate adjustment for a different ball (`throwFor`) uses the catalog low RG; by the physics the RG about the PAP is the right one.
 - ~~Release speed = monitor + 2.5 mph; the research gives 1–2 mph.~~ Fixed 2026-12-16: + 1.5 (average-speed monitor, from the sim once it slows like real shots).
 - ~~Intermediate differential adds grip in the sim (pin-to-spin line, `intdiff` in `flare()`); research finds its effect minimal. (ch. 4)~~ Fixed 2026-12-16: `flare()` was a leftover estimate nothing used (the hole check uses the simulated track); deleted. The pin-to-spin grip is gone too (SPIN_REV 0). Int. diff now acts only through the rigid-body inertia.
