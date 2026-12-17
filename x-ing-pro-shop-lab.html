@@ -928,7 +928,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
       </div>
       <div class="legend">
         <span><i style="background:#3ddc84"></i>PAP</span><span><i style="background:#ffd23f"></i>Pin</span>
-        <span><i style="background:#ff4d4d"></i>PSA (mass bias side)</span><span><i style="background:#ffffff;border:1px solid #888"></i>Release track (first oil line)</span><span><i style="background:#8fd3ff"></i>Flare rings (simulated)</span><span><i style="background:#c58bff"></i>Pin-to-spin line; the ring is where the axis crosses it and the ball revs up</span>
+        <span><i style="background:#ff4d4d"></i>PSA (mass bias side)</span><span><i style="background:#ffffff;border:1px solid #888"></i>Release track (first oil line)</span><span><i style="background:#8fd3ff"></i>Flare rings (simulated)</span><span><i style="background:#c58bff"></i>Pin-to-spin line; the ring is where the axis crosses it</span>
         <span data-sys="dual"><i style="background:#c7cdd4"></i>Midlines (grip / through PAP)</span><span data-sys="dual"><i style="background:#56e0e0"></i>VAL + VAL angle</span>
         <span data-sys="vls" class="hidden"><i style="background:#c7cdd4"></i>Grip midline</span><span data-sys="vls" class="hidden"><i style="background:#ffd23f"></i>Pin-to-PAP</span><span data-sys="vls" class="hidden"><i style="background:#56e0e0"></i>VAL + pin buffer (pin square to the VAL)</span>
         <span id="rgLegend" class="hidden"><i style="width:56px;border-radius:3px;background:linear-gradient(90deg,#2b4cff,#22c3e6,#3ddc84,#ffd23f,#ff4d4d)"></i><span id="rgLegendTxt"></span></span>
@@ -968,7 +968,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint" data-pl="Notes" data-why="how-the-app-works">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.13 on dry lane, plus air drag and rolling resistance), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint" data-pl="Notes" data-why="how-the-app-works">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.15 on dry lane, plus air drag and rolling resistance), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
@@ -2223,9 +2223,12 @@ function inertia(spec, geo) { // per unit mass, ft^2, in the ball's local (layou
 /* Pin-to-spin line rev-up (driller lore, Mo Pinel): when the migrating axis crosses the line from the pin to the drilled
    PSA, the ball revs up. Modelled as extra grip after the crossing, ramped in over one revolution and multiplied into
    whatever the lane gives there, so a crossing in the oil still mostly skids and one on dry boards grabs.
-   SPIN_REV = extra grip share once fully revved up; SPIN_EPS = how far past the line (as a sine) counts as crossed,
+   SPIN_REV = extra grip share once fully revved up. 0 since 2026-12-16: research puts rev-up only in skid turning into
+   roll, and without it (MU_DRY refit 0.13 -> 0.15) the robot shots fit better on every measure: miss 2.52 -> 2.26 boards,
+   entry / impact / hook shot-to-shot correlation 0.16 / 0.71 / 0.53 -> 0.36 / 0.80 / 0.66. The crossing is still found
+   and shown (drillers watch for it). SPIN_EPS = how far past the line (as a sine) counts as crossed,
    so the averaged axis has to really get to the other side. */
-const SPIN_REV = 0.2, SPIN_EPS = 0.004;
+const SPIN_REV = 0, SPIN_EPS = 0.004;
 /* Speed lost to things other than lane friction. Measured shots lose 3-4 mph from launch to the pins (Specto's speed-loss
    field; Topend Sports 3-3.5 mph); lane friction alone lost 2-3 mph in the sim (2026-12-16). AIR_CD = drag coefficient of
    the ball (smooth sphere ~0.47 at Re ~1e5), drag = 1/2 rho Cd A v^2. ROLL_RES = rolling resistance (force / weight) of
@@ -2255,7 +2258,8 @@ const TRACK_PEN = 0.85, FILM_W0 = 0.05, FILM_W1 = 0.1;
    The ratio works through the pin-to-spin line: before the axis crosses it the ball grips a little less (pre), and the
    rev-up when it crosses is stronger (rev) -- later, then sharper. (Simply adding backend grip made lines on dry outside
    boards hook EARLIER, the opposite of the rule.) The rigid-body physics already spreads the roll point ~7 ft from
-   30 to 160 at 17 mph / 330 rpm, so the sum term is small; together with the rev-up the spread is ~9-10 ft. */
+   30 to 160 at 17 mph / 330 rpm, so the sum term is small; together with the rev-up the spread is ~9-10 ft.
+   DA_RATIO_REV does nothing while SPIN_REV is 0 (2026-12-16): only the "later" half (pre) of the ratio is left. */
 const DA_SUM = 0.03, DA_RATIO_PRE = 0.08, DA_RATIO_REV = 0.8;
 // "Rule of the N" (Pinel / Radical): pin->PSA, pin->PAP and the VAL draw an N; its width is the angle sum (narrow < 85,
 // neutral 85-105, wide > 105). Full strength on asymmetric cores. A symmetric core has no box mass bias, but the drilling
@@ -2277,7 +2281,8 @@ function dualTiming(L, core, drilledInt) {
 // (0.02), 0.20 fit again: entry 4.1 / impact 5.1 deg vs the robot's 4.2 / 5.4 in Radical's Specto zones. 0.17 once the
 // carried film followed the oil depth (FILM_FULL): robot-line miss 3.2 -> 2.65 boards, entry 4.1 / impact 5.1. 0.13 once
 // air drag and rolling resistance gave the measured 3-4 mph speed loss (2026-12-16): miss 2.53, entry 3.9 / impact 5.25.
-const MU_OIL = 0.02, MU_DRY = 0.13;
+// 0.15 once the pin-to-spin rev-up came out (SPIN_REV 0, same day): miss 2.26, entry 3.8 / impact 5.15.
+const MU_OIL = 0.02, MU_DRY = 0.15;
 /* Oil depth (uL per board-foot; 5 ~ 24 oil units) that fully loads the ball's track. Until 2026-12-08 any oil loaded it
    fully, so a ball missing inside into a house shot's heavy middle left the pattern with the same film as one off the
    thin edge and skidded no further: a 1-board inside miss at the arrows went ~3 boards high (straight line: 3.9), no
@@ -2797,9 +2802,9 @@ function explainVAL(v) { return v < 35 ? 'Low VAL angle: quick, sharp response a
 function explainSum(da, val, sym) {
   if (sym) return `Symmetric ball: the drilling angle sets where the holes sit around the core, which decides how asymmetric the drilled ball gets. The Rule of the N timing applies in proportion to that drilled int. diff; pin-to-PAP still sets the flare.`;
   const s = Math.round(da + val);
-  const n = s < N_NARROW ? 'Narrow N: the pin-to-spin line sits close to the PAP, so the ball revs up and reads the lane sooner'
+  const n = s < N_NARROW ? 'Narrow N: the pin-to-spin line sits close to the PAP, so the ball reads the lane sooner'
     : s <= N_WIDE ? 'Neutral N: a balanced, benchmark transition'
-    : 'Wide N: the pin-to-spin line sits farther from the PAP, so the ball revs up later and the breakpoint moves downlane';
+    : 'Wide N: the pin-to-spin line sits farther from the PAP, so the ball reads the lane later and the breakpoint moves downlane';
   const shape = da > val + 5 ? 'Drilling angle bigger than VAL angle: later, sharper breakpoint (more backend).' : da < val - 5 ? 'Drilling angle smaller than VAL angle: sooner, heavier roll (more midlane).' : 'Angles about equal: balanced shape.';
   return `Rule of the N, angle sum ${s}° (effective range 30–160): ${n}. ${shape}`;
 }
@@ -3181,7 +3186,7 @@ class BallView {
       const mig = Math.acos(clamp(V.dot(fr.P[0].wl, fr.smooth.at(-1)), -1, 1)) * R;
       const s = textSprite(`axis migrates ${mig.toFixed(1)}" · ${fr.rings.length} rings`, '#3ddc84'); s.scale.set(1.6 * s.userData.aspect, 0.4, 1); s.position.copy(W(fr.smooth.at(-1), R + 0.7)); this.group.add(s);
       // pin-to-spin line: the great circle from the pin through the drilled PSA (and a little past each), and the spot
-      // where the axis path crosses it -- where the ball revs up
+      // where the axis path crosses it
       if (d.inert?.eLow && d.inert?.eHigh) {
         // with Lines on, the red pin->PSA line already is this line; otherwise draw it (a little past the pin and the PSA)
         if (!d.showLines || d.L.sys === 'vls') {
@@ -3197,7 +3202,7 @@ class BallView {
           const at = c.onLine ? fr.P[0].wl : fr.smooth[k];
           const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 10, 32), new THREE.MeshBasicMaterial({ color: 0xc58bff }));
           ring.position.copy(W(at, R + 0.07)); ring.lookAt(W(at, R + 2)); this.group.add(ring);
-          const t = textSprite(c.onLine ? 'revs up at once' : `revs up · ${c.py.toFixed(0)} ft`, '#c58bff'); t.scale.set(1.4 * t.userData.aspect, 0.36, 1); t.position.copy(W(at, R + 0.55)); this.group.add(t);
+          const t = textSprite(c.onLine ? 'on the line at once' : `crosses · ${c.py.toFixed(0)} ft`, '#c58bff'); t.scale.set(1.4 * t.userData.aspect, 0.36, 1); t.position.copy(W(at, R + 0.55)); this.group.add(t);
         }
       }
     }
@@ -3544,9 +3549,9 @@ function drawLane2D(state) {
     if (phases && rl != null) tick(rl, `roll ${rl.toFixed(0)} ft`);
     const dot = (b, ft, txt, color) => { const x = boardX(b, x0, laneW, hand), y = Y(ft); g.fillStyle = color; g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); if (txt) { g.fillStyle = '#fff'; g.font = '600 10px system-ui'; g.textAlign = hand === 'L' ? 'right' : 'left'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; const tx = x + (hand === 'L' ? -8 : 8) * (idx ? -1 : 1); g.textAlign = (hand === 'L') !== (idx === 1) ? 'right' : 'left'; g.strokeText(txt, tx, y + 3); g.fillText(txt, tx, y + 3); } };
     if (isFinite(st.bpBoard)) dot(st.bpBoard, st.bpFt, `BP ${st.bpBoard.toFixed(1)}`, colors[idx]);
-    // where the axis crosses the pin-to-spin line (the ball revs up): a purple ring on the path
+    // where the axis crosses the pin-to-spin line: a purple ring on the path
     if (run.cross && !run.cross.onLine) { const x = boardX(run.cross.b, x0, laneW, hand), y = Y(run.cross.py); g.strokeStyle = '#c58bff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = '#fff'; g.font = '600 10px system-ui'; g.textAlign = (hand === 'L') !== (idx === 1) ? 'left' : 'right'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; const tx = x + ((hand === 'L') !== (idx === 1) ? 10 : -10); g.strokeText('revs up', tx, y + 3); g.fillText('revs up', tx, y + 3); }
+      g.fillStyle = '#fff'; g.font = '600 10px system-ui'; g.textAlign = (hand === 'L') !== (idx === 1) ? 'left' : 'right'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; const tx = x + ((hand === 'L') !== (idx === 1) ? 10 : -10); g.strokeText('crosses line', tx, y + 3); g.fillText('crosses line', tx, y + 3); }
     // My line: laydown and arrows targets, the breakpoint you saw (dashed ring) and the pin hit
     const m = st.mine;
     if (m && !state.machine) {
@@ -3842,7 +3847,7 @@ function layoutBlock(state, X, r) {
     </div>
     <dl class="kv">
       <dt>VLS</dt><dd class="n-hit">${fmtIn(L.p2p)} × ${g.psa2pap != null ? fmtIn(g.psa2pap) : 'n/a'} × ${fmtIn(g.buffer)}</dd>
-      <dt>Revs up</dt><dd class="n-line">${!r.stats.cross ? 'no — the axis doesn’t reach the pin-to-spin line before the pins' : r.stats.cross.onLine ? 'right away — the PAP sits on the pin-to-spin line' : `at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(axis crosses the pin-to-spin line ${r.stats.cross.oil > 0.5 ? 'in the oil, so it mostly keeps skidding' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards, so it grabs'})</span>`}</dd>
+      <dt>Pin-to-spin line</dt><dd class="n-line">${!r.stats.cross ? 'not reached — the axis doesn’t get to the line before the pins' : r.stats.cross.onLine ? 'from the start — the PAP sits on the line' : `crossed at ${r.stats.cross.py.toFixed(0)} ft, board ${r.stats.cross.b.toFixed(1)} <span class="hint" style="margin:0">(${r.stats.cross.oil > 0.5 ? 'in the oil' : r.stats.cross.oil > 0.1 ? 'where the oil runs out' : 'on dry boards'}; drillers expect a rev-up here, the sim adds no extra grip for it)</span>`}</dd>
       <dt>Track flare (simulated)</dt><dd class="n-hit">${r.stats.flareSim.toFixed(1)}"${whyQ('how-a-ball-moves')} <span class="hint" style="margin:0">(${r.stats.flareOil.toFixed(1)}" in oil + ${r.stats.flareDry.toFixed(1)}" dry; for hole clearance — flare adds little hook, so pick balls by cover and RG)</span></dd>
       <dt>RG at the PAP</dt><dd class="n-hit">${r.stats.rgPap.toFixed(3)}${whyQ('inside-the-ball')} <span class="hint">(${Math.round(clamp((r.stats.rgPap - r.stats.rgLow) / Math.max(1e-6, r.stats.rgHigh - r.stats.rgLow), 0, 1) * 100)}% of the way from low RG ${r.stats.rgLow.toFixed(3)} to high RG ${r.stats.rgHigh.toFixed(3)}${isFinite(r.stats.rgPins) ? `; ${r.stats.rgPins.toFixed(3)} about the axis by the pins` : ''})</span></dd>
       <dt>Drilled RG / diff / int.</dt><dd class="n-hit">${r.stats.spec.rg.toFixed(3)} / ${r.stats.spec.diff.toFixed(3)} / ${r.stats.spec.intdiff.toFixed(3)} <span class="hint">(${(r.stats.spec.rg - state.ball.rg >= 0 ? '+' : '') + (r.stats.spec.rg - state.ball.rg).toFixed(3)} RG from drilling; ${r.stats.spec.chart
