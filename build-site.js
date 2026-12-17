@@ -7,6 +7,7 @@
 //   /app/        the app (x-ing-pro-shop-lab.html) and js/cloud.js
 const fs = require('fs'), path = require('path');
 const root = __dirname, out = path.join(root, 'dist'), landing = path.join(root, 'landing');
+const SITE = 'https://x-ing-pro-shop-lab.pages.dev'; // absolute links for share cards, canonical and sitemap; change with a custom domain
 const copy = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };
 const copyDir = (from, to) => { for (const e of fs.readdirSync(from, { withFileTypes: true })) { const a = path.join(from, e.name), b = path.join(to, e.name); e.isDirectory() ? copyDir(a, b) : copy(a, b); } };
 fs.rmSync(out, { recursive: true, force: true });
@@ -52,7 +53,7 @@ import('./js/help.js').then(({ GROUPS, ARTICLES, chapterHTML, chapterNeighbors }
 <meta property="og:type" content="article">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc.replace(/"/g, '&quot;')}">
-<meta property="og:image" content="/share.jpg">
+<meta property="og:image" content="${SITE}/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#02071d">
@@ -134,7 +135,8 @@ ${body}
     const as = ARTICLES.filter(a => a.role === g.role);
     return as.length ? `<h2>${g.title}</h2><ul class="help-list">${as.map(a => `<li><a href="/help/${a.id}/"><b>${a.chapter ? `${a.chapter}. ` : ''}${a.title}</b><span>${a.for}</span></a></li>`).join('')}</ul>` : '';
   }).join('');
-  const write = (rel, html) => { fs.mkdirSync(path.join(out, rel), { recursive: true }); fs.writeFileSync(path.join(out, rel, 'index.html'), html); };
+  const urls = ['/'];
+  const write = (rel, html) => { fs.mkdirSync(path.join(out, rel), { recursive: true }); fs.writeFileSync(path.join(out, rel, 'index.html'), html); urls.push(`/${rel.split(path.sep).join('/')}/`); };
   write('help', page('Help: X-ING Pro Shop Lab', 'How to use each part of the X-ING drilling layout app, step by step.',
     `<h1>Help</h1><p class="lead">How to use each part of the app, step by step, and how the physics behind it works.</p>${list}`));
   const img = (s, i) => s.img ? `<picture>${s.imgPhone ? `<source media="(max-width: 900px)" srcset="/app/${s.imgPhone} 2x">` : ''}<img srcset="/app/${s.img} 2x" alt="" loading="${i ? 'lazy' : 'eager'}"></picture>` : '';
@@ -157,6 +159,10 @@ ${a.need.length ? `<h2>Before you start</h2><ul>${li(a.need)}</ul>` : ''}
 ${a.lefty ? `<p>${a.lefty}</p>` : ''}
 ${a.drillers ? `<details><summary>For drillers</summary><p>${a.drillers}</p></details>` : ''}
 <p class="help-open"><a class="btn btn--primary" href="/app/#help/${a.id}">Open this in the app</a></p>`));
+  // /app/$ only: help pages load their pictures and widgets from /app/, and Google must fetch those
+  // without these two files Pages answers /robots.txt and /sitemap.xml with the front page
+  fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nDisallow: /app/$\nSitemap: ${SITE}/sitemap.xml\n`);
+  fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 }).then(() => {
 
 let n = 0, bytes = 0; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(out);
