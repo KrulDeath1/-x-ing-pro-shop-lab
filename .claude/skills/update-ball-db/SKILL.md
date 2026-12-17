@@ -12,8 +12,8 @@ description: Adds new bowling balls to the X-ING app's ball list, corrects specs
 - **Live additions and corrections**: Supabase table `balls`, entered in the app: sign in as the site admin, account
   name, **Ball list admin**. "Add a ball" for a new release; "Correct a built-in ball" saves under the same brand + name,
   which overrides the built-in specs. Saved balls are live for everyone on their next load.
-- `update-balls.js` (bowwwl.com) is retired because bowwwl's terms allow personal use only. Never run it or copy
-  bowwwl data. `update-balls-makers.js` is kept but not used (`Update ball list.bat` says so).
+- `update-balls.js` (bulk bowwwl.com scraper) is retired; don't run it. `update-balls-makers.js` is kept but not used
+  (`Update ball list.bat` says so). bowwwl.com itself is an allowed research source (see Research).
 
 So the normal job is: research the ball, then give the user a spec card to enter in Ball list admin. Writing to the
 live `balls` table yourself (Supabase MCP `execute_sql`) changes the list for every user. Do it only if the user asks for it in
@@ -22,8 +22,10 @@ this conversation, showing them the exact rows first. Never sign in for them.
 ## Research
 
 Use the maker's own product / spec page first (Storm, Roto Grip, Brunswick, Radical, Hammer, Motiv, 900 Global...).
-A retailer spec copy (bowling.com) is fine for the oil level when the maker's page has none. Say which page each number
-came from. Don't guess numbers you can't find: say they're missing.
+A retailer spec copy (bowling.com) is fine for the oil level when the maker's page has none. bowwwl.com
+(`/bowling-ball-database/<brand>/<ball>`) is a full source too (user's choice 2026-12-16, aware its terms say personal
+use only): use it to find balls and new releases, and take its numbers when the maker page lacks them. When it and the
+maker disagree, the maker wins. Say which page each number came from. Don't guess numbers you can't find: say they're missing.
 
 ## Spec card (the admin form's fields)
 
@@ -35,7 +37,8 @@ Core type:      sym | asym      (the maker's label; don't re-derive it from int.
 Core:           <core name>
 Coverstock:     <maker's cover name>
 Cover type:     Solid Reactive | Pearl Reactive | Hybrid Reactive | Urethane | Polyester
-Oil absorption: Auto | fast | med | slow   (only if the maker/USBC give an absorption time; 90 min+ = slow)
+Oil absorption: Auto | fast | med | slow   (only if the maker/USBC give an absorption time; 90 min+ = slow;
+                always Auto for Urethane / Polyester: they barely absorb, and the app already counts them as slow)
 Oil (maker):    Heavy 5 | Medium-heavy 4 | Medium 3 | Medium-light 2 | Light 1 | Auto
 Finish:         <box finish, e.g. "1500 Polished", "2000 Abralon">
 Weights:        15: RG / diff / int.diff   14: ...   16: ...   (every weight the maker lists; int.diff 0 for sym)
