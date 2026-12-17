@@ -41,7 +41,7 @@ it('the RG-about-the-PAP diagram does the app’s math: chapter 4’s worked exa
 /* Numbers the book quotes, and the code they must still match (spec Q12). If a test here fails, the app changed:
    update the chapter text and this list together. [chapter id, text in the chapter, text in the app's code] */
 const QUOTED = [
-  ['speed-weight-energy', 'adds 2.5 mph', "b.speedSrc === 'monitor' ? b.speed + 2.5"],
+  ['speed-weight-energy', 'adds 1.5 mph', "b.speedSrc === 'monitor' ? b.speed + 1.5"],
   ['speed-weight-energy', 'a 3.5 lb pin', 'const PIN_LB = 3.5'],
   ['speed-weight-energy', 'board 17½', 'strikeChance(17.5'],
   ['revs-rev-rate', 'under 250 is low, 250 to 350 medium, 350 to 450 high', "rpm < 250 ? 'Low revs' : rpm < 350 ? 'Medium revs' : rpm < 450 ? 'High revs'"],

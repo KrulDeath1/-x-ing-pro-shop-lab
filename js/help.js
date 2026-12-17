@@ -291,7 +291,7 @@ export const ARTICLES = [
         'One catch: under about 14 lb, many balls don’t have the core the maker designed. They get a simpler weight block, so the RG and differential (chapter 4) are different from the 15 and 16 lb balls. A pro shop can make up for that with the layout.',
       ] },
       { h: 'Monitor speed and release speed', p: [
-        'The speed a bowling center shows is usually measured part-way down the lane, and the ball has already slowed down by then: it loses a couple of miles an hour as it skids and rolls. The speed off your hand is higher. In your bowler file, tell the app which one you entered. If you entered the monitor’s number, the app adds 2.5 mph to get your release speed.',
+        'The speed a bowling center shows is usually measured part-way down the lane, and the ball has already slowed down by then: it loses a couple of miles an hour as it skids and rolls. The speed off your hand is higher. In your bowler file, tell the app which one you entered. If you entered the monitor’s number, the app adds 1.5 mph to get your release speed.',
       ] },
       { h: 'What the app does with this', p: [
         'In <b>Lane</b>, the Ball motion card shows the pocket hit worked out exactly this way: the board the ball hits, the headpin’s angle and speed, and how far the ball is knocked right (left for a left-hander) after the hit. It uses the real ball weight and a 3.5 lb pin.',
@@ -299,7 +299,7 @@ export const ARTICLES = [
       ] },
     ],
     disagree: [
-      'Monitor and release speed: the app adds 2.5 mph to a monitor reading. Lane measurements usually put the gap at 1–2 mph, depending on where the monitor sits and how much the ball skids. If your center’s monitor is near the pins, your real release speed may be a little higher than the app assumes; near the foul line, a little lower.',
+      'Monitor and release speed: the app adds 1.5 mph to a monitor reading, the gap for a monitor that times the ball from the foul line to the pins (its average speed). Monitors differ: one that reads the speed at the pins shows about 3.5 mph less than release. If yours does, enter your release speed instead.',
       'The same push for any weight is a simplification. Real bowlers change their swing with a ball that is too heavy or too light, and that part can’t be worked out from physics.',
     ],
     numbers: [
