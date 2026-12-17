@@ -52,3 +52,6 @@ landing/assets/**
 
 # personal Claude Code settings
 .claude/settings.local.json
+
+# screenshot tool cache (a Chrome profile)
+.taste-skill/

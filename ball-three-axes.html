@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three axes on the ball</title>
+<style>
+:root{--t:#555;--p:#1a1a1a;--fg2:#666;--line:#ddd;--bg:#fff}
+@media (prefers-color-scheme:dark){:root{--t:#aaa;--p:#eee;--fg2:#aaa;--line:#333;--bg:#1b1b1b}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--p);max-width:720px;margin:24px auto;padding:0 16px}
+.ts{font-size:12px;fill:var(--fg2)}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;font-size:13px;color:var(--fg2)}
+.ctl span:nth-child(3n){min-width:56px;text-align:right}
+table{width:100%;font-size:13px;margin-top:12px;border-collapse:collapse}
+th{font-weight:500;color:var(--fg2);text-align:right}th:first-child,td:first-child{text-align:left}
+td{text-align:right;font-family:ui-monospace,monospace;border-top:1px solid var(--line);padding:4px 0}td:first-child{font-family:inherit}
+</style></head><body>
+<h1 style="font-size:20px;font-weight:500">Three axes on the ball</h1>
+<p style="color:var(--fg2);font-size:14px">Low axis = pin. High axis = PSA, moved so it is exactly 90° from the pin. Intermediate = low × high. Drag the ball to turn it.</p>
+<svg id="sv" width="100%" viewBox="0 0 680 360" role="img" aria-label="Rotatable ball with the three mass axes" style="touch-action:none;cursor:grab">
+<circle cx="230" cy="180" r="150" fill="none" stroke="var(--t)" stroke-width="1"/>
+<g id="g"></g>
+<g transform="translate(430,60)">
+<circle cx="6" cy="0" r="5" fill="var(--t)"/><text class="ts" x="18" y="4">Grip center (+z)</text>
+<circle cx="6" cy="24" r="5" fill="none" stroke="var(--p)" stroke-width="2"/><text class="ts" x="18" y="28">PAP</text>
+<circle cx="6" cy="48" r="5" fill="#1D9E75"/><text class="ts" x="18" y="52">Low axis = pin</text>
+<circle cx="6" cy="72" r="5" fill="none" stroke="#D85A30" stroke-width="1.5" stroke-dasharray="2 2"/><text class="ts" x="18" y="76">PSA as drilled</text>
+<circle cx="6" cy="96" r="5" fill="#D85A30"/><text class="ts" x="18" y="100">High axis (squared to pin)</text>
+<circle cx="6" cy="120" r="5" fill="#7F77DD"/><text class="ts" x="18" y="124">Int. axis = low × high</text>
+<text class="ts" x="0" y="160">Hollow / faded = back of ball</text>
+</g>
+</svg>
+<div class="ctl">
+<span>Pin to PAP</span><input type="range" id="p2p" min="0.5" max="6.5" step="0.25" value="4"><span id="p2pL"></span>
+<span>Pin direction from PAP</span><input type="range" id="pb" min="0" max="355" step="5" value="290"><span id="pbL"></span>
+<span>PSA distance from pin</span><input type="range" id="sd" min="3" max="8" step="0.25" value="6"><span id="sdL"></span>
+<span>PSA direction from pin</span><input type="range" id="sb" min="0" max="355" step="5" value="200"><span id="sbL"></span>
+</div>
+<table><thead><tr><th>Axis</th><th>x</th><th>y</th><th>z</th><th>Angle to PAP</th></tr></thead><tbody id="tb"></tbody></table>
+<p style="color:var(--fg2);font-size:12px">Frame: +z grip center, +x toward the PAP side, +y toward the fingers. PAP fixed at 5" over, ½" up. Ball radius taken as 4.25".</p>
+<script>
+const R=4.25,CX=230,CY=180,S=150,$=id=>document.getElementById(id);
+const V={dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub:(a,b)=>a.map((v,i)=>v-b[i]),sc:(a,k)=>a.map(v=>v*k),len:a=>Math.hypot(...a),cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]};
+V.norm=a=>V.sc(a,1/V.len(a));
+const llToV=p=>[Math.cos(p.lat)*Math.sin(p.lon),Math.sin(p.lat),Math.cos(p.lat)*Math.cos(p.lon)];
+function dest(p,brg,dIn){const d=dIn/R,lat2=Math.asin(Math.sin(p.lat)*Math.cos(d)+Math.cos(p.lat)*Math.sin(d)*Math.cos(brg));return{lat:lat2,lon:p.lon+Math.atan2(Math.sin(brg)*Math.sin(d)*Math.cos(p.lat),Math.cos(d)-Math.sin(p.lat)*Math.sin(lat2))};}
+let yaw=-0.55,pitch=0.3;
+function prj(v){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);const x1=v[0]*cy+v[2]*sy,z1=-v[0]*sy+v[2]*cy,y2=v[1]*cp-z1*sp,z2=v[1]*sp+z1*cp;return[CX+S*x1,CY-S*y2,z2];}
+function circ(f,stroke,w){let fr='',bk='',pf=null;for(let i=0;i<=72;i++){const t=i/72*2*Math.PI,[x,y,z]=prj(f(t)),front=z>=0;if(front)fr+=(pf===true?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);else bk+=(pf===false?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);pf=front;}
+return `<path d="${bk}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="2 3" opacity=".35"/><path d="${fr}" fill="none" stroke="${stroke}" stroke-width="${w}" opacity=".7"/>`;}
+function dot(v,col,hollow,dash,lab){const[x,y,z]=prj(v),op=z<0?.45:1;return `<circle cx="${x}" cy="${y}" r="6" fill="${hollow?'none':col}" stroke="${col}" stroke-width="${hollow?2:0.5}" ${dash?'stroke-dasharray="2 2"':''} opacity="${op}"/>`+(lab?`<text class="ts" x="${x+10}" y="${y-8}" opacity="${op}">${lab}</text>`:'');}
+function axisLine(v,col){const a=prj(v),b=prj(V.sc(v,-1));return `<line x1="${b[0]}" y1="${b[1]}" x2="${a[0]}" y2="${a[1]}" stroke="${col}" stroke-width="1.5" opacity=".75"/>`;}
+function draw(){
+ const p2p=+$('p2p').value,pb=+$('pb').value,sd=+$('sd').value,sb=+$('sb').value;
+ const O={lat:0,lon:0},pap=dest(dest(O,Math.PI/2,5),0,0.5),pin=dest(pap,pb*Math.PI/180,p2p),psa=dest(pin,sb*Math.PI/180,sd);
+ const vP=llToV(pap),eLow=llToV(pin),vS=llToV(psa);
+ let eHigh=V.sub(vS,V.sc(eLow,V.dot(vS,eLow)));if(V.len(eHigh)<1e-6)eHigh=V.cross(eLow,[0,1,0]);eHigh=V.norm(eHigh);
+ const eInt=V.cross(eLow,eHigh);
+ let h=circ(t=>[Math.sin(t),0,Math.cos(t)],'var(--t)',0.5)+circ(t=>[0,Math.sin(t),Math.cos(t)],'var(--t)',0.5);
+ h+=axisLine(eLow,'#1D9E75')+axisLine(eHigh,'#D85A30')+axisLine(eInt,'#7F77DD');
+ h+=`<circle cx="${CX}" cy="${CY}" r="2.5" fill="var(--t)"/>`;
+ h+=dot([0,0,1],'var(--t)',false,false,'Grip')+dot(vS,'#D85A30',true,true,'')+dot(eHigh,'#D85A30',false,false,'High')+dot(eInt,'#7F77DD',false,false,'Int')+dot(eLow,'#1D9E75',false,false,'Pin')+dot(vP,'var(--p)',true,false,'PAP');
+ $('g').innerHTML=h;
+ const ang=v=>(Math.acos(Math.max(-1,Math.min(1,Math.abs(V.dot(v,vP)))))*180/Math.PI).toFixed(0)+'°';
+ const f=n=>(n>=0?' ':'')+n.toFixed(3);
+ const rows=[['PAP',vP,'—'],['Low (pin)',eLow,ang(eLow)],['High (PSA, squared)',eHigh,ang(eHigh)],['Intermediate',eInt,ang(eInt)]];
+ $('tb').innerHTML=rows.map(([n,v,a])=>`<tr><td>${n}</td><td>${f(v[0])}</td><td>${f(v[1])}</td><td>${f(v[2])}</td><td>${a}</td></tr>`).join('');
+ $('p2pL').textContent=p2p.toFixed(2)+'"';$('pbL').textContent=pb+'°';$('sdL').textContent=sd.toFixed(2)+'"';$('sbL').textContent=sb+'°';
+}
+['p2p','pb','sd','sb'].forEach(i=>$(i).addEventListener('input',draw));
+let drag=null;const sv=$('sv');
+sv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,yaw,pitch];sv.setPointerCapture(e.pointerId);sv.style.cursor='grabbing';});
+sv.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*0.01;pitch=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*0.01));draw();});
+sv.addEventListener('pointerup',()=>{drag=null;sv.style.cursor='grab';});
+draw();
+</script>
+</body></html>

@@ -393,6 +393,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .lanewrap.wide .ghosttab { display: none; }
 .read p { margin: 4px 0; max-width: 68ch; text-wrap: pretty; }
 .target { font-weight: 600; }
+#papMsg .pnum { color: var(--num); }
 .warns { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .warns li { background: var(--warn-bg); color: var(--warn-ink); padding: 6px 10px; border-radius: 8px; }
 .lay { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 16px; }
@@ -788,7 +789,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
       <div class="grid2">
         <label class="f full"><span>Name</span><input id="bName" placeholder="Bowler name"></label>
         <div class="f full"><span>Saved bowlers</span>
-          <div class="row"><select id="bSaved" style="flex:1" aria-label="Saved bowlers"></select><button class="btn sm" id="bSave">Save</button><button class="btn sm" id="bDel">Delete</button></div>
+          <div class="row"><select id="bSaved" style="flex:1" aria-label="Saved bowlers"></select><button class="btn sm" id="bSave">Save</button><button class="btn sm" id="bRen" type="button">Rename</button><button class="btn sm" id="bDel">Delete</button></div>
         </div>
         <label class="f"><span>Hand</span><select id="hand"><option value="R">Right</option><option value="L">Left</option></select></label>
         <label class="f"><span>Style</span><select id="style"><option value="1H">One-handed</option><option value="2H">Two-handed</option></select></label>
@@ -800,7 +801,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         <label class="f"><span>Speed measured at</span><select id="speedSrc"><option value="release">Release (tracking)</option><option value="monitor">Lane monitor</option></select></label>
         <label class="f"><span>Rev rate (rpm)</span><input id="revs" type="number" step="10" value="330"></label>
         <label class="f"><span>Rev rate came from</span><select id="revSrc"><option value="measured">Measured (video, oil rings, sensor ball)</option><option value="tracking">Tracking system / TV / guess (reads ~50% high)</option></select></label>
-        <div class="f full adv"><span>Speed &amp; revs were measured with a ball of… <span class="hint">(leave blank = this ball; the same release gives other balls different speed and revs)</span></span>
+        <div class="f full adv"><span>Ball used when speed and revs were measured <span class="hint">(leave blank if it was this ball: the same release gives a different ball different speed and revs)</span></span>
           <div class="row" style="flex-wrap:nowrap"><input id="refWt" type="number" step="1" placeholder="weight lb" style="flex:1" aria-label="Weight of the ball speed and revs were measured with (lb)"><input id="refRg" type="number" step="0.001" placeholder="RG" style="flex:1" aria-label="RG of the ball speed and revs were measured with"><button class="btn sm" id="refThis" type="button">This ball</button></div></div>
         <details class="f full adv" id="revCalc"><summary>Rev-rate calculator</summary>
           <div class="grid3" style="margin-top:6px">
@@ -861,7 +862,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         <label class="f adv" title="Games bowled since the cover was last resurfaced or had the oil extracted. Oil soaks in over time and the cover loses grip, faster on a fast-absorbing cover. 0 = fresh."><span>Games since resurface</span><input id="wearGames" type="number" min="0" step="1" value="0"></label>
         <label class="f adv"><span>RG</span><input id="rg" type="number" step="0.001"></label>
         <label class="f adv"><span>Differential</span><input id="diff" type="number" step="0.001"></label>
-        <label class="f adv"><span>Int. differential</span><input id="intdiff" type="number" step="0.001"></label>
+        <label class="f adv"><span>Intermediate differential</span><input id="intdiff" type="number" step="0.001"></label>
         <label class="f adv"><span>Pin-to-PSA (in, Dual Angle = 6 3/4)</span><input id="pin2psa" value="6 3/4"></label>
         <label class="f adv" title="Static weight after drilling, from the scale. + = top (label / grip side), − = bottom."><span>Static top (+) / bottom (−), oz</span><input id="stTop" type="number" step="0.25" value="0"></label>
         <label class="f adv" title="+ = positive side (the PAP side of the grip), − = negative side."><span>Static side: PAP (+) / other (−), oz</span><input id="stSide" type="number" step="0.25" value="0"></label>
@@ -948,13 +949,13 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
           <table class="ghosttab" id="ghostTab" data-pl="Ghosts" hidden></table>
           <div class="stage hidden" id="lane3dHost" data-pl="Lane"><span class="lbl" id="axisLbl"></span></div>
           <div class="deckwrap" data-pl="Pins">
-            <div class="deckhead"><b>Pin deck</b> <span class="hint" id="deckOut"></span> <button class="btn sm" id="playPins" type="button">▶ Pins</button></div>
+            <div class="deckhead"><b>Pin deck</b> <span class="hint" id="deckOut"></span> <button class="btn sm" id="playPins" type="button">▶ Play pins</button></div>
             <canvas id="deck2d" role="img" aria-label="Close-up of the pin deck: the ball and the ten pins colliding, layout A"></canvas>
           </div>
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint" data-pl="Notes">Rigid-body physics: Coulomb friction at the contact point (oil ≈ 0.02, dry ≈ 0.20), Euler rigid-body rotation using the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), and the rev-up where the axis crosses the pin-to-spin line. Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, CG offset, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint" data-pl="Notes">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.20 on dry lane), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
@@ -1052,7 +1053,8 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
       <h2>Fit specs <span style="text-transform:none;letter-spacing:0;font-weight:400">— inches, 1/64ths</span></h2>
       <div id="fitHost"></div>
       <p class="hint">Laid out like a pro shop grip card, looking at the ball with the finger holes up. Type each pitch in the box on the side it points to (one per pair), and the hole size inside each circle. Each span box has a dropdown: <b>Cut to cut</b> (thumb-hole edge to finger-hole edge, measured to the drilled cut — the layout math uses this one) or <b>Full span</b> (with the inserts in, what the hand feels). Both are kept; the dropdown picks which one you're editing and which one prints. Insert style and size: pick from the list, or choose <b>Other…</b> to type your own. Saved with the bowler (press Save in the Bowler card). Fractions are rounded to the nearest 1/64".</p>
-      <div class="row"><button class="btn sm" type="button" id="fitPrint" data-plan="print">Print fit card</button></div>
+      <div class="row"><button class="btn sm" type="button" id="fitPrint" data-plan="print">Print fit card</button><button class="btn sm" type="button" id="fitPhoto">Spans from a ball photo</button></div>
+      <p class="hint" id="fitPhotoEst" hidden></p>
       <div class="row" style="margin-top:6px"><input id="fitReason" maxlength="120" style="flex:1" placeholder="Why it changed, e.g. thumb too tight, span +1/8" aria-label="Reason for the new fit"><button class="btn sm" type="button" id="fitNew" data-plan="fithistory">Save as new fit</button></div>
       <details id="fitHist" hidden><summary>Fit history</summary><ol class="hm-list" id="fitHistList"></ol></details>
       <section class="hm" id="hmCard" aria-labelledby="hmTitle">
@@ -1198,6 +1200,11 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
       <li>Shoot <b>straight down over the grip</b>. Best: stand back about 3 ft and zoom in until the ball fills the frame. Phone to ball is worked out from the bowler’s fit spans when they’re on file; otherwise set it below.</li>
       <li>Keep all three holes and the ring in the shot. Then tap <b>anywhere on the ball</b>, inside the <b>thumb</b>, <b>middle</b> and <b>ring</b> holes, and <b>slide a finger along the ring</b>. Drag a dot to move it.</li>
     </ol>
+    <ol class="hint" id="papLayHow" hidden style="margin:8px 0 10px;padding-left:18px">
+      <li>Shoot <b>between the grip and the pin</b>, with all three holes<span class="lay-only"> and the pin</span> in the shot. Stand back about 3 ft and zoom in.</li>
+      <li>Tap <b>anywhere on the ball</b>, then inside the <b>thumb</b>, <b>middle</b> and <b>ring</b> holes. A line drops across each hole: drag its two ends onto the cut (the lines run parallel to the grip’s midline). Drag the middle of a line to move it.</li>
+      <li class="lay-only">Then tap the <b>pin</b>, the <b>PSA</b> (asymmetric balls) and the <b>CG</b> if you can see it. Drag a dot to move it.</li>
+    </ol>
     <ol class="hint" id="papRelHow" style="margin:8px 0 10px;padding-left:18px">
       <li>Put a piece of tape on the bowler's PAP.</li>
       <li>Film from <b>directly behind</b> the ball, low, in line with its path. Pick the frame just as the fingers leave the ball.</li>
@@ -1215,8 +1222,13 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
     </div>
     <div class="pc-box" style="margin:0"><canvas class="pc-loupe" id="papLoupe" aria-hidden="true" width="112" height="112" hidden></canvas>
     <canvas id="papCanvas"role="img" aria-label="Release photo: click the ball center, its edge, then the PAP tape" aria-describedby="papMsg" style="max-width:100%;margin-top:8px;border-radius:8px;cursor:crosshair;display:block;touch-action:none"></canvas></div>
+    <details id="papTape" hidden style="margin-top:8px"><summary>Pin not in the photo?</summary>
+      <div class="row" style="margin-top:6px"><label class="row" style="gap:6px;margin:0"><span class="hint" style="margin:0">Pin to grip center (in)</span><input id="papTapeA" inputmode="decimal" style="width:6em"></label>
+        <label class="row" style="gap:6px;margin:0"><span class="hint" style="margin:0">Pin to thumb center (in)</span><input id="papTapeB" inputmode="decimal" style="width:6em"></label>
+        <select id="papTapeSide" style="width:auto" aria-label="Which side of the midline the pin is on"><option value="1">PAP side of the midline</option><option value="-1">Other side</option></select></div>
+      <p class="hint" style="margin:4px 0 0">Measure both distances over the ball with a tape and type them here. You don't need to tap the pin.</p></details>
     <p id="papMsg" class="target" style="margin:8px 0">Load a photo or video to start. It stays on this device.</p>
-    <div class="row"><button class="btn primary" id="papApply" type="button" disabled>Use these numbers</button><button class="btn sm" id="papRing2" type="button" hidden>Trace the last ring (flare)</button></div>
+    <div class="row"><button class="btn primary" id="papApply" type="button" disabled>Use these numbers</button><button class="btn sm" id="papRing2" type="button" hidden>Trace the last ring (flare)</button><button class="btn sm" id="papSpans" type="button" hidden>Save spans as an estimate</button></div>
   </div>
 </dialog>
 <dialog id="printChk" class="xd pchk" aria-labelledby="printChkTitle">
@@ -1465,6 +1477,28 @@ function ringFit(c, e, holes, ring, hand, gapIn = Infinity) {
   const trackGap = ringA * R - gcDist(ll(over, up), { lat: 0, lon: 0 });
   const holeDist = [t, m, f].map(h => (Math.acos(clamp(V.dot(all.n, h), -1, 1)) - ringA) * R);
   return { over, up, tilt: tilt * R2D, diam: 2 * R * (Math.PI / 2 - tilt), pm, cover: 360 - gap, trackGap, holeDist };
+}
+/* A photo tap → { lat, lon } in the grip frame, as ll() uses: grip center (0, 0), +lat toward the fingers, +lon toward the
+   PAP side. Same frame as ringFit. The function returns null for a tap off the ball; photoGripLL is null if a hole is off it. */
+function photoGripLL(c, e, holes, hand, gapIn = Infinity) {
+  const toS = tapToBall(c, e, gapIn), [t, m, f] = holes.map(toS);
+  if (!t || !m || !f) return null;
+  const fm = V.norm(V.add(m, f)), z = V.norm(V.add(t, fm));
+  const y = V.norm(V.sub(fm, V.sc(z, V.dot(fm, z)))), x = V.sc(V.cross(y, z), hand === 'L' ? -1 : 1);
+  return p => { const s = toS(p); return s && vToLL([V.dot(s, x), V.dot(s, y), V.dot(s, z)]); };
+}
+/* Dual Angle numbers from where the PAP, pin and PSA sit on a drilled ball: placeAll run backwards. psa null = symmetric. */
+function layoutFromMarks(pap, pin, psa) {
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), b = bearing(pap, pin), up = Math.cos(b) >= 0;
+  return { p2p: gcDist(pap, pin), val: (up ? -b : wrap(b - Math.PI)) * R2D, pin: up ? 'up' : 'down',
+    da: psa ? Math.abs(wrap(bearing(pin, psa) - bearing(pin, pap))) * R2D : NaN, psa2pap: psa ? gcDist(psa, pap) : NaN };
+}
+/* The pin when it's out of the photo, from two tape lengths: a = pin to grip center, b = pin to thumb center (inches);
+   side = +1 on the PAP side of the midline, −1 the other. thumb = the thumb hole's { lat, lon }. null = lengths that can't meet. */
+function pinFromTape(thumb, a, b, side) {
+  const g = { lat: 0, lon: 0 }, t = gcDist(g, thumb) / R, A = a / R;
+  const cosT = (Math.cos(b / R) - Math.cos(A) * Math.cos(t)) / (Math.sin(A) * Math.sin(t));
+  return Math.abs(cosT) > 1 ? null : dest(g, bearing(g, thumb) - side * Math.acos(cosT), a);
 }
 function circleAround(axis, rho, n = 96) {
   const ref = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
@@ -2590,7 +2624,8 @@ function layoutCardHTML(X) {
   <div class="grid2" style="margin-top:8px">
     <label class="f"><span>Goal</span><select id="goal"><option value="bench">Benchmark</option><option value="hook">More hook</option><option value="length">More length / control</option></select></label>
     <div class="f"><span>&nbsp;</span><span class="hint">Nudges Recommended one step stronger (more hook) or weaker (more length). Saved with the bowler.</span></div>
-  </div>` : ''}
+  </div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="btnLayPhoto">Layout from a drilled ball photo</button></div>` : ''}
   </details>`;
 }
 $('cardA').innerHTML = layoutCardHTML('A');
@@ -3826,7 +3861,7 @@ function renderStats(state, res) {
     <dl class="kv">
       <dt>Laydown → arrows</dt><dd class="n-line">${s.laydown}${state.lane.auto ? ' (auto line)' : s.mine ? ' (my line)' : s.moved != null ? ' (moved)' : ''} → ${f(s.arrows)}${s.mine ? ` <span class="hint">at ${f(s.mine.arrowFt)} ft</span>` : ''}${s.autoExp != null ? `<br><span class="hint">Best strike line on this lane: ~${Math.round(s.autoExp)}% expected, counting a 1-board miss either way at the arrows</span>` : ''}</dd>
       ${s.mine ? myLineRows(state, s, f) : ''}
-      <dt>End of the pattern (${s.patLen} ft)</dt><dd class="n-line">board ${f(s.exit)} <span class="hint">· Rule of 31: ${s.exitTarget}</span></dd>
+      <dt>End of the pattern (${s.patLen} ft)</dt><dd class="n-line">board ${f(s.exit)} <span class="hint">· Rule of 31 says board ${s.exitTarget}</span></dd>
       <dt>Breakpoint</dt><dd class="n-line">board ${f(s.bpBoard)} at ${f(s.bpFt)} ft</dd>
       <dt>Hook starts</dt><dd class="n-line">${s.hookStart != null ? f(s.hookStart) + ' ft' : '—'}</dd>
       <dt>Into a roll</dt><dd class="n-line">${s.roll != null && s.roll < 60 ? f(s.roll) + ' ft' : 'still hooking at the pins'}</dd>
@@ -4065,7 +4100,7 @@ new ResizeObserver(() => last && drawDeck2D(last.laneState)).observe($('deck2d')
 $('showPhases').addEventListener('change', () => last && drawLane2D(last.laneState));
 $('runMachine').addEventListener('click', () => {
   if (!last) return; const p = last.state.lane.pat;
-  if (!p) { alert('Pick a real pattern (house shot, PBA or library pattern) to run the lane machine.'); return; }
+  if (!p) { alert('The lane machine needs a named oil pattern. Pick a house shot, PBA or library pattern first.'); return; }
   document.querySelector('#laneSeg [data-v="2d"]').click(); cancelAnimationFrame(playing);
   const m = machineLay(p, true), frames = m.frames; let i = 0, t0 = performance.now();
   const step = now => {
@@ -4270,7 +4305,7 @@ function papDraw() {
   if (!pap.data) pap.data = pg.getImageData(0, 0, pc.width, pc.height); // the photo's pixels, for finding the ball and holes
   const [c, e, p] = pap.clicks;
   const dot = (pt, col, rad = 5) => { pg.fillStyle = col; pg.beginPath(); pg.arc(pt.x, pt.y, rad, 0, Math.PI * 2); pg.fill(); pg.strokeStyle = '#000'; pg.stroke(); };
-  if (pap.mode === 'ring') return ringDraw(dot);
+  if (pap.mode !== 'release') return ringDraw(dot); // oil ring, drilled ball layout and spans modes
   if (c) dot(c, '#ffd23f');
   if (c && e) {
     const r = Math.hypot(e.x - c.x, e.y - c.y), hs = $('hand').value === 'L' ? 1 : -1;
@@ -4340,29 +4375,34 @@ function ringDraw(dot) {
   $('papRing2').hidden = true;
   if (c && e) { pg.strokeStyle = '#ffd23f'; pg.lineWidth = 2; pg.beginPath(); pg.arc(c.x, c.y, Math.hypot(e.x - c.x, e.y - c.y), 0, Math.PI * 2); pg.stroke(); }
   pap.edgePts.forEach(pt => dot(pt, '#ffd23f'));
-  k.forEach((pt, i) => { if (i >= 2 && i < 5 && pt.r) { pg.strokeStyle = '#ff7a59'; pg.lineWidth = 1.5; pg.beginPath(); pg.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); pg.stroke(); } }); // the snapped cuts
-  k.forEach((pt, i) => dot(pt, i < 2 ? '#ffd23f' : i < 5 ? '#ff7a59' : pap.ring2At && i >= pap.ring2At ? '#6fc3ff' : '#3ddc84', i < 5 ? 5 : 3));
-  pap.res = null; $('papApply').disabled = true;
-  const msg = t => { $('papMsg').textContent = t; };
+  k.forEach((pt, i) => { if (i >= 2 && i < 5 && pt.a) { pg.strokeStyle = '#ff7a59'; pg.lineWidth = 2; pg.beginPath(); pg.moveTo(pt.a.x, pt.a.y); pg.lineTo(pt.b.x, pt.b.y); pg.stroke(); dot(pt.a, '#ff7a59', 5); dot(pt.b, '#ff7a59', 5); } }); // hole lines, cut to cut
+  const lay = pap.mode === 'layout';
+  k.forEach((pt, i) => { if (i === 1 && pap.edgePts.length === 3) return; dot(pt, i < 2 ? '#ffd23f' : i < 5 ? '#fff' : lay ? '#ff2d55' : pap.ring2At && i >= pap.ring2At ? '#6fc3ff' : '#3ddc84', i < 2 || lay ? 5 : 3); });
+  pap.res = null; $('papApply').disabled = true; $('papSpans').hidden = true;
+  const msg = t => { $('papMsg').innerHTML = escH(t).replace(/±?\s?-?\d+(?:\.\d+)?(?:\s\d+\/\d+|\/\d+)?(?:&quot;|°| ft| in)?/g, m => `<b class="pnum">${m}</b>`); }; // numbers in their own color
   if (!k.length) return msg(pap.edgeMode ? `Tap 3 points on the ball’s edge (${pap.edgePts.length} of 3).` : pap.noBall ? 'Couldn’t find the ball’s edge here. Tap 3 points on its edge.' : 'Tap anywhere on the ball — the app finds its edge.');
-  if (k.length < 5) return msg((k.length === 2 ? 'Ball found (yellow circle). If it’s off, drag a yellow dot or press “Mark the edge by hand”. ' : '') + `Tap inside the ${RING_HOLES[k.length - 2]} — the dot snaps to its center.`);
+  if (k.length < 5) return msg((k.length === 2 ? 'Ball found (yellow circle). If it’s off, drag a yellow dot or press “Mark the edge by hand”. ' : '') + `Tap inside the ${RING_HOLES[k.length - 2]} — a line drops across it, parallel to the grip’s midline. Drag its two ends onto the cut.`);
   if (pap.calib && pap.live) { // calibration photo: the measured distance + the ball's outline give this phone's lens
     const D = 1 + pap.calib / R, r = Math.hypot(e.x - c.x, e.y - c.y);
     pap.lensK = r * Math.sqrt(D * D - 1) / Math.hypot(pc.width, pc.height); pap.lensSrc = 'this phone’s lens'; pap.calib = null;
     localStorage.setItem('xing.lensK', pap.lensK);
   }
+  if (pap.mode === 'span') return spanDraw(k, msg);
   const g = ringGap(k);
-  if (pap.mode === 'ring' && pap.live && g.learn && !pap.lensK) { // a camera photo the fit card placed: remember this phone's lens
+  if (pap.live && g.learn && !pap.lensK) { // a camera photo the fit card placed: remember this phone's lens
     const D = 1 + g.gap / R, r = Math.hypot(e.x - c.x, e.y - c.y);
     pap.lensK = r * Math.sqrt(D * D - 1) / Math.hypot(pc.width, pc.height); pap.lensSrc = 'this phone’s lens'; localStorage.setItem('xing.lensK', pap.lensK); // per device, not per account
     g.note += 'Learned this phone’s lens from the fit card. ';
   }
+  if (lay) return layoutDraw(k, g, msg);
   if (ring.length < 5) return msg(g.note + `Slide a finger along the oil ring, or tap points on it (${ring.length} of at least 5). Cover as much of the ring as you can see.`);
   if (g.ask) { $('papGap').focus(); return msg(g.note); }
   const f = ringFit(c, e, k.slice(2, 5), ring, $('hand').value, g.gap);
   if (f.err) return msg(f.err);
   // under ~110° of ring, "over" swings by 1/4–1/2" (real photos, 2026-12-09); seen straight over the grip ~120–145° shows
-  if (f.cover < 110) return msg(g.note + `Your ring dots cover ${Math.round(f.cover)}° of the ring — trace more of it before the PAP is shown: from where it goes over the ball’s edge on one end to where it goes over on the other (use the zoom near the edges). If the ring runs out of view, turn the ball a little so more of it faces the phone, keeping all three holes in the photo.`);
+  // 60–110°: show the PAP with its ± and a "rough" note; under 60° the center is a guess
+  const short = f.cover < 110 ? `Rough: your ring dots cover only ${Math.round(f.cover)}° of the ring. Trace more of it, edge to edge, to shrink the ± · ` : '';
+  if (f.cover < 60) return msg(g.note + `Your ring dots cover ${Math.round(f.cover)}° of the ring — trace at least 60° before the PAP is shown: from where it goes over the ball’s edge on one end to where it goes over on the other (use the zoom near the edges). If the ring runs out of view, turn the ball a little so more of it faces the phone, keeping all three holes in the photo.`);
   const ou = { over: f.over, up: f.up };
   // track type, shown only: the nearest "Where does the oil track pass the grip?" choice (values = gap past the grip center);
   // not filled in, because that box outranks the ring diameter for tilt and is coarser
@@ -4378,7 +4418,7 @@ function ringDraw(dot) {
     const f2 = ring2.length >= 5 ? ringFit(c, e, k.slice(2, 5), ring2, $('hand').value, g.gap) : null;
     if (!f2) flareTxt = ` · Now slide along the last, widest oil ring (blue dots; ${ring2.length} of at least 5).`;
     else if (f2.err) flareTxt = ' · Last ring: ' + f2.err;
-    else if (f2.cover < 110) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, edge to edge.`;
+    else if (f2.cover < 60) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, edge to edge.`;
     else {
       const meas = gcDist(ll(f.over, f.up), ll(f2.over, f2.up)), sim = last?.res?.A?.stats?.flareSim;
       flareIn = meas;
@@ -4387,28 +4427,107 @@ function ringDraw(dot) {
     }
   }
   pap.res = { ...ou, pm: f.pm, diam: f.diam, flare: flareIn };
-  msg(g.note + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
+  msg(g.note + short + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
     + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole dots.' : '')
     + ` · Track: ${sel.textContent.split(' — ')[0].toLowerCase()}, ${fmtIn(Math.abs(f.trackGap))} ${f.trackGap < 0 ? 'short of' : 'past'} the grip center · from the track, hole edges: ${clearTxt}`
     + flareTxt + (g.indep ? ringSpanText(k, g.gap) : ''));
   $('papApply').disabled = false; $('papRing2').hidden = !!pap.ring2At;
 }
+/* Drilled ball modes. clicks = [ball center, edge, thumb, middle, ring, ...marks]. Layout: marks = pin (unless taped), PSA
+   (asymmetric), CG (optional), read in the photo's grip frame against the bowler's PAP. Spans: the 3 hole circles only. */
+const papTape = () => { const a = parseIn($('papTapeA').value), b = parseIn($('papTapeB').value); return a > 0 && b > 0 ? { a, b, side: +$('papTapeSide').value } : null; };
+const layNames = () => [...(papTape() ? [] : ['pin']), ...($('core').value === 'asym' ? ['PSA'] : []), 'CG'];
+const papLL = () => { const p = papNow(); return ll(p.over, p.up); };
+function cgTxt(c) { return `${fmtIn(gcDist({ lat: 0, lon: 0 }, ll(c.over, c.up)))} from the grip center (${fmtIn(Math.abs(c.up))} toward the ${c.up >= 0 ? 'fingers' : 'thumb'}, ${fmtIn(Math.abs(c.over))} ${c.over >= 0 ? 'PAP side' : 'other side'})`; }
+function layoutRead(k, gap) {
+  const names = layNames(), tape = papTape(), G = photoGripLL(k[0], k[1], k.slice(2, 5), $('hand').value, gap);
+  if (!G) return { err: 'A hole is outside the ball outline — move it or undo it.' };
+  const at = nm => { const j = names.indexOf(nm); return j >= 0 && k[5 + j] ? G(k[5 + j]) : undefined; };
+  const pin = tape ? pinFromTape(G(k[2]), tape.a, tape.b, tape.side) : at('pin'), psa = at('PSA'), cg = at('CG');
+  if (tape && !pin) return { err: 'Those two tape lengths can’t meet on the ball — measure them again.' };
+  if ([pin, psa, cg].includes(null)) return { err: 'A dot is outside the ball outline — move it or undo it.' };
+  // a symmetric ball has no PSA: its drilling angle is read to the CG instead (the usual stand-in on symmetric layouts)
+  const L = layoutFromMarks(papLL(), pin, psa || cg || null);
+  return { ...L, psa2pap: psa ? L.psa2pap : NaN, daTo: psa ? 'PSA' : cg ? 'CG' : '', cg: cg ? { over: cg.lon * R, up: cg.lat * R } : null };
+}
+/* Spans off the photo (inches over the ball): center to center from the hole circles' centers, cut to cut and the bridge
+   take off half of each circle. */
+function spanRead(k, gap) {
+  const m = holeMeasure(k[0], k[1], k.slice(2, 5), gap), [th, mf, rf] = m.size;
+  return { ccM: m.ccM, ccR: m.ccR, cutM: m.ccM - th / 2 - mf / 2, cutR: m.ccR - th / 2 - rf / 2, bridge: m.space - mf / 2 - rf / 2, th, mf, rf };
+}
+/* ± : every listed tap moved 1/16" four ways, and the phone distance ±10%; the most each number changes. */
+function papSpread(k, gap, idx, f) {
+  const base = f(k, gap), d = Math.hypot(k[1].x - k[0].x, k[1].y - k[0].y) / 16 / R, pm = {}, runs = [[k, gap * 0.9], [k, gap * 1.1]];
+  idx.forEach(i => [[d, 0], [-d, 0], [0, d], [0, -d]].forEach(([dx, dy]) => { const kk = k.slice(); kk[i] = { ...k[i], x: k[i].x + dx, y: k[i].y + dy }; runs.push([kk, gap]); }));
+  runs.forEach(([kk, g]) => { const r = f(kk, g); if (r && !r.err) for (const key in base) if (isFinite(base[key]) && isFinite(r[key])) pm[key] = Math.max(pm[key] || 0, Math.abs(r[key] - base[key])); });
+  return pm;
+}
+const in16 = x => fmt64(Math.round(x * 16) / 16) + '"';
+const spanTxt = (s, pm = {}) => `Spans, cut to cut: middle ${in16(s.cutM)}, ring ${in16(s.cutR)} (± ${in16(Math.max(pm.cutM || 0, pm.cutR || 0, 1 / 16))}) · center to center: middle ${in16(s.ccM)}, ring ${in16(s.ccR)} · bridge ${in16(s.bridge)} · cuts: thumb ${in16(s.th)}, middle ${in16(s.mf)}, ring ${in16(s.rf)} (check them against the drill bits)`;
+function layoutDraw(k, g, msg) {
+  const names = layNames(), m = k.length - 5;
+  pg.font = 'bold 12px system-ui'; pg.lineWidth = 3; pg.strokeStyle = '#000'; pg.fillStyle = '#fff';
+  k.slice(5).forEach((pt, i) => { pg.strokeText(names[i] || '', pt.x + 8, pt.y - 8); pg.fillText(names[i] || '', pt.x + 8, pt.y - 8); });
+  const cur = papNow(), hist = getAll()[curBowler()]?.papHistory || [];
+  if (samePap(cur, PAP_DEFAULT) && !samePap(cur, papPhoto) && !samePap(cur, hist.at(-1)))
+    return msg('Measure PAP first: this needs the bowler’s PAP, and the one set up now is the default. Close this and use “Find PAP from an oil ring photo”, or type the measured PAP in the Bowler card.');
+  if (g.ask) { $('papGap').focus(); return msg(g.note); }
+  if (m < names.length - 1) return msg(g.note + `Tap the ${names[m] === 'PSA' ? 'PSA (mass bias marker)' : names[m]}.` + (names[m] === 'pin' ? ' Can’t see it? Open “Pin not in the photo?” below.' : ''));
+  const r = layoutRead(k, g.gap); if (r.err) return msg(r.err);
+  const pm = papSpread(k, g.gap, [2, 3, 4, ...k.map((_, i) => i).slice(5)], layoutRead), deg = (x, e) => Math.round(x) + '°' + (isFinite(e) ? ` ±${Math.max(1, Math.round(e))}°` : '');
+  pap.res = { ...r, gap: g.gap, indep: g.indep };
+  msg(g.note + `Layout ≈ ${isFinite(r.da) ? deg(r.da, pm.da) + (r.daTo === 'CG' ? ' (to the CG)' : '') : 'drilling angle: tap the CG'} × ${fmtIn(r.p2p)} (± ${in16(Math.max(pm.p2p || 0, 1 / 16))}) × ${deg(r.val, pm.val)}, pin ${r.pin}`
+    + (isFinite(r.psa2pap) ? ` · PSA-to-PAP ${fmtIn(r.psa2pap)}` : '') + ` · from the PAP ${ouTxt(cur)}`
+    + (r.cg ? ` · CG ${cgTxt(r.cg)}` : $('core').value === 'asym' ? ' · Tap the CG too if you can see it.' : ' · Tap the CG for the drilling angle (a symmetric ball has no PSA).')
+    + (r.p2p > 6.75 || r.val > 90 || r.da > 90 ? ' — unusual layout: check the Hand setting, the PAP and the dots.' : '')
+    + (g.indep ? ' · ' + spanTxt(spanRead(k, g.gap)) : ''));
+  $('papApply').disabled = false; $('papSpans').hidden = !g.indep;
+}
+function spanDraw(k, msg) {
+  const gap = ringGapKnown(k[0], k[1]);
+  if (!isFinite(gap)) { $('papGap').focus(); return msg('How far was the phone from the ball? The fit card can’t set the scale here, since the spans are what’s being measured. Pick “Phone to ball” above, load a photo with camera info, or calibrate this phone once with “Use the camera”.'); }
+  const s = spanRead(k, gap); pap.res = { ...s, pm: papSpread(k, gap, [2, 3, 4], spanRead) };
+  msg(`Phone ≈ ${ftIn(gap)} from the ball. ` + spanTxt(s, pap.res.pm));
+  $('papApply').disabled = false;
+}
+/* Span estimate from a photo: kept on the bowler and shown in the Fit specs card, never typed into the fit card's boxes. */
+function saveSpanEst(s) {
+  const n = curBowler(), all = getAll();
+  if (!n || !all[n]) { $('papMsg').textContent = 'Save the bowler first (Bowler card), then save the spans.'; return false; }
+  if (all[n].sample || !canEditBowler(n)) { $('papMsg').textContent = 'This bowler can’t be changed.'; return false; }
+  all[n].spanPhoto = { date: SW.isoDay(), ...Object.fromEntries(['ccM', 'ccR', 'cutM', 'cutR', 'bridge', 'th', 'mf', 'rf'].map(x => [x, s[x]])), pm: s.pm ? Math.max(s.pm.cutM || 0, s.pm.cutR || 0) : null };
+  setAll(all); fitHistoryUI(); return true;
+}
+function spanEstUI() {
+  const e = getAll()[curBowler()]?.spanPhoto;
+  $('fitPhotoEst').hidden = !e;
+  if (e) $('fitPhotoEst').innerHTML = `<b>Estimate from a photo, ${escH(e.date)}</b> — not on the fit card; measure and type the real numbers in. ${escH(spanTxt(e, e.pm != null ? { cutM: e.pm } : {}))} <button class="btn sm" type="button" id="fitPhotoClear">Clear</button>`;
+}
+$('fitPhotoEst').addEventListener('click', e => {
+  if (e.target.id !== 'fitPhotoClear') return;
+  const n = curBowler(), all = getAll(); if (!all[n] || !canEditBowler(n)) return;
+  delete all[n].spanPhoto; setAll(all); spanEstUI();
+});
 const papClear = () => { pap.clicks = []; pap.ring2At = 0; pap.edgePts = []; pap.edgeMode = false; pap.noBall = false; pap.strokes = []; pap.res = null; };
 function papOpen(mode) {
   pap.mode = mode; papClear();
-  const ring = mode === 'ring';
-  $('papTitle').textContent = ring ? 'PAP from an oil ring photo' : 'Tilt & rotation from a release photo';
-  $('papRingHow').hidden = !ring; $('papRelHow').hidden = ring; $('papGapWrap').style.display = ring ? '' : 'none'; $('papEdgeHand').hidden = !ring;
-  $('papCamBtn').hidden = !ring || !navigator.mediaDevices?.getUserMedia; $('papRing2').hidden = true;
-  { // ball in the photo: picking one loads it as ball A, so the flare is compared with that ball and saved on it
+  const ring = mode === 'ring', ball = mode !== 'release', lay = mode === 'layout';
+  $('papTitle').textContent = { ring: 'PAP from an oil ring photo', layout: 'Layout from a drilled ball photo', span: 'Spans from a drilled ball photo' }[mode] || 'Tilt & rotation from a release photo';
+  $('papRingHow').hidden = !ring; $('papRelHow').hidden = ball; $('papLayHow').hidden = !lay && mode !== 'span'; $('papGapWrap').style.display = ball ? '' : 'none'; $('papEdgeHand').hidden = !ball;
+  $('papLayHow').querySelectorAll('.lay-only').forEach(el => { el.hidden = !lay; });
+  $('papTape').hidden = !lay; $('papSpans').hidden = true;
+  $('papCamBtn').hidden = !ball || !navigator.mediaDevices?.getUserMedia; $('papRing2').hidden = true;
+  { // ball in the photo: picking one loads it as ball A, so the flare (or the layout) is compared with that ball and saved on it
     const ars = (getAll()[curBowler()]?.arsenal || []).slice().reverse();
     $('papBall').innerHTML = '<option value="">The ball set up now (A)</option>' + ars.map(r => `<option value="${escH(r.id)}">${escH(r.ball.name)} · ${escH(r.date)}</option>`).join('');
     $('papBall').value = loadedRec?.n === curBowler() && ars.some(r => r.id === loadedRec.id) ? loadedRec.id : '';
-    $('papBallWrap').hidden = !ring || !ars.length;
+    $('papBallWrap').hidden = !(ring || lay) || !ars.length;
   }
-  $('papFile').accept = ring ? 'image/*' : 'image/*,video/*';
-  $('papApply').textContent = ring ? 'Use this PAP' : 'Use these numbers';
-  pc.setAttribute('aria-label', ring ? 'Oil ring photo: tap the ball, the three holes, then slide along the ring' : 'Release photo: click the ball center, its edge, then the PAP tape');
+  $('papFile').accept = ball ? 'image/*' : 'image/*,video/*';
+  $('papApply').textContent = { ring: 'Use this PAP', layout: 'Use this layout', span: 'Save spans as an estimate' }[mode] || 'Use these numbers';
+  pc.setAttribute('aria-label', ring ? 'Oil ring photo: tap the ball, the three holes, then slide along the ring' : lay ? 'Drilled ball photo: tap the ball, the three holes, then the pin, PSA and CG'
+    : ball ? 'Drilled ball photo: tap the ball, then the three holes' : 'Release photo: click the ball center, its edge, then the PAP tape');
   if (pap.img) papDraw(); else $('papMsg').textContent = 'Load a photo or video to start. It stays on this device.';
   $('papDlg').showModal();
 }
@@ -4456,6 +4575,11 @@ $('papDlg').addEventListener('close', camStop);
 $('papBall').addEventListener('change', e => { const r = (getAll()[curBowler()]?.arsenal || []).find(x => x.id === e.target.value); if (r) loadRecord(r); papDraw(); });
 $('btnPapPhoto').addEventListener('click', () => papOpen('release'));
 $('btnPapRing').addEventListener('click', () => papOpen('ring'));
+$('btnLayPhoto').addEventListener('click', () => papOpen('layout'));
+$('fitPhoto').addEventListener('click', () => papOpen('span'));
+$('papSpans').addEventListener('click', () => { if (pap.res && saveSpanEst({ ...spanRead(pap.clicks, pap.res.gap), pm: papSpread(pap.clicks, pap.res.gap, [2, 3, 4], spanRead) })) $('papMsg').textContent = 'Spans saved as an estimate in the Fit specs card.'; });
+// the marks change meaning when the pin comes from the tape, so they're tapped again
+['papTapeA', 'papTapeB', 'papTapeSide'].forEach(id => $(id).addEventListener('input', () => { pap.clicks.length = Math.min(pap.clicks.length, 5); papDraw(); }));
 $('papClose').addEventListener('click', () => $('papDlg').close());
 $('papReset').addEventListener('click', () => { papClear(); papDraw(); });
 $('papRing2').addEventListener('click', () => { pap.ring2At = pap.clicks.length; papDraw(); });
@@ -4465,7 +4589,7 @@ $('papUndo').addEventListener('click', () => {
   if (pap.edgeMode && pap.edgePts.length) pap.edgePts.pop();
   else if (pap.ring2At && k.length === pap.ring2At) pap.ring2At = 0; // back to the first ring only
   else if (k.length > 5 && pap.strokes.length) k.length = pap.strokes.pop(); // a whole slide along the ring at once
-  else if (k.length <= 2) { k.length = 0; pap.noBall = false; }
+  else if (k.length <= 2) { k.length = 0; pap.noBall = false; pap.edgePts = []; }
   else k.pop();
   papDraw();
 });
@@ -4498,50 +4622,85 @@ function papLoupe(p) {
   if (ly < 0) ly = p.py + 24;
   lp.style.left = Math.min(Math.max(0, lx), Math.max(0, p.w - L)) + 'px'; lp.style.top = ly + 'px'; lp.hidden = false;
 }
-function ringBall(p) { // first tap in oil ring mode: find the outline, or collect 3 edge taps
-  const k = pap.clicks, set = c => { k.push({ x: c.x, y: c.y }, { x: c.x + c.r, y: c.y }, ...(pap.keep || [])); pap.keep = null; pap.edgeMode = false; pap.edgePts = []; };
+function ringBall(p) { // first tap in oil ring mode: find the outline, or collect 3 edge taps (each can be slid into place, and moved later)
+  const k = pap.clicks, set = c => { k.push({ x: c.x, y: c.y }, { x: c.x + c.r, y: c.y }, ...(pap.keep || [])); pap.keep = null; pap.edgeMode = false; };
   if (pap.edgeMode || pap.noBall) {
-    pap.edgeMode = true; pap.edgePts.push({ x: p.x, y: p.y });
-    if (pap.edgePts.length === 3) { const c = circle3(pap.edgePts); if (c) set(c); else pap.edgePts = []; }
+    pap.edgeMode = true; pap.edgePts.push({ x: p.x, y: p.y }); pap.edgeDrag = pap.edgePts.length - 1;
+    if (pap.edgePts.length === 3) { const c = circle3(pap.edgePts); if (c) set(c); else { pap.edgePts = []; pap.edgeDrag = null; } }
     return;
   }
   const c = findCircle(pap.data, p, Math.hypot(pc.width, pc.height));
   if (c && c.r > 20) set(c); else pap.noBall = true;
 }
-function ringSnap(i) { // a hole dot moves to the center of the hole's cut (insert / thumb sleeve edge), keeping the cut's radius
-  const k = pap.clicks, br = Math.hypot(k[1].x - k[0].x, k[1].y - k[0].y), p = k[i];
-  const gap = ringGapKnown(k[0], k[1]), card = gripFit()?.size?.[['th', 'mf', 'rf'][i - 2]];
-  const perPx = isFinite(gap) && card >= 0.5 && card <= 1.75 ? holeMeasure(k[0], k[1], [{ x: p.x, y: p.y, r: 1 }], gap).size[0] : NaN; // inches across per px of radius; odd card sizes skipped
-  const h = findCircle(pap.data, p, br * 0.3, 'cut', card / perPx);
-  if (h && h.r > br * 0.02 && h.r < br * 0.35 && Math.hypot(h.x - p.x, h.y - p.y) < h.r) k[i] = { x: h.x, y: h.y, r: h.r };
+/* A hole is a line across its cut, parallel to the grip's midline: the thumb's points at the ball's middle (the grip, in a photo
+   shot over it), each finger's copies the thumb line's direction.
+   The user drags both ends onto the cut; the middle is the hole center, half the length its radius. Nothing snaps. */
+function holeLine(i, p) {
+  const k = pap.clicks, br = Math.hypot(k[1].x - k[0].x, k[1].y - k[0].y), card = gripFit()?.size?.[['th', 'mf', 'rf'][i - 2]];
+  const t = k[2], d = i > 2 && t?.a ? { x: t.b.x - t.a.x, y: t.b.y - t.a.y } : { x: k[0].x - p.x, y: k[0].y - p.y }, L = Math.hypot(d.x, d.y);
+  const u = L > 1 ? { x: d.x / L, y: d.y / L } : { x: 0, y: -1 };
+  const h = (card >= 0.5 && card <= 1.75 ? card : 1) / 2 / R * br; // shortcut: sized as if seen square-on; the user drags the ends
+  return { x: p.x, y: p.y, r: h, a: { x: p.x - u.x * h, y: p.y - u.y * h }, b: { x: p.x + u.x * h, y: p.y + u.y * h } };
 }
+const lineFrom = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(b.x - a.x, b.y - a.y) / 2, a, b });
+const segDist = (a, b, p) => { const dx = b.x - a.x, dy = b.y - a.y, t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y); };
+// hole lines: press an end to move that end, anywhere else on the line to move the whole line
+const holeHit = (k, p) => {
+  for (const j of [2, 3, 4]) { const q = k[j]; if (q?.a) for (const end of ['a', 'b']) if (Math.hypot(q[end].x - p.x, q[end].y - p.y) < p.near) return { j, end }; }
+  for (const j of [2, 3, 4]) { const q = k[j]; if (q?.a && segDist(q.a, q.b, p) < p.near) return { j }; }
+  return null;
+};
 pc.addEventListener('pointerdown', e => {
   if (!pap.img) return;
-  const p = papPt(e), k = pap.clicks; let i = k.findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < p.near);
-  pc.setPointerCapture(e.pointerId); papLoupe(p);
-  if (i < 0 && pap.mode === 'ring') {
+  const p = papPt(e), k = pap.clicks, ball = pap.mode !== 'release', hand = pap.edgePts.length === 3;
+  pc.setPointerCapture(e.pointerId); papLoupe(p); pap.off = { x: 0, y: 0 };
+  const ei = pap.edgePts.findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < p.near);
+  if (ei >= 0) { pap.edgeDrag = ei; return; }
+  const hh = ball && k.length > 2 ? holeHit(k, p) : null;
+  if (hh?.end) { pap.end = hh; return; }
+  let i = hh ? hh.j : k.findIndex((q, j) => !(hand && j < 2) && Math.hypot(q.x - p.x, q.y - p.y) < p.near); // hand-marked edge: its 3 points move it
+  if (i >= 0) { pap.off = { x: k[i].x - p.x, y: k[i].y - p.y }; pap.drag = i; return; }
+  if (ball) {
     if (k.length < 2) { ringBall(p); papDraw(); return; }
-    if (k.length >= 5) { pap.strokes.push(k.length); k.push({ x: p.x, y: p.y }); pap.stroke = p; papDraw(); return; }
-  }
-  if (i < 0) {
-    if (pap.mode !== 'ring' && k.length >= 3) return;
-    k.push({ x: p.x, y: p.y }); i = k.length - 1; papDraw();
-  }
+    if (k.length < 5) { k.push(holeLine(k.length, p)); pap.drag = k.length - 1; papDraw(); return; } // a new hole line can be slid into place
+    if (pap.mode === 'ring') { pap.strokes.push(k.length); k.push({ x: p.x, y: p.y }); pap.stroke = p; papDraw(); return; }
+    if (pap.mode === 'span' || k.length >= 5 + layNames().length) return; // every mark placed: only drags
+  } else if (k.length >= 3) return;
+  k.push({ x: p.x, y: p.y }); i = k.length - 1; papDraw();
   pap.drag = i; // a new dot can be slid into place before letting go
 });
 pc.addEventListener('pointermove', e => {
-  const p = papPt(e);
-  if (pap.stroke) { if (Math.hypot(p.x - pap.stroke.x, p.y - pap.stroke.y) >= 8 * p.k) { pap.clicks.push({ x: p.x, y: p.y }); pap.stroke = p; papDraw(); } papLoupe(p); return; }
-  if (pap.drag == null) return; pap.clicks[pap.drag] = { x: p.x, y: p.y }; papDraw(); papLoupe(p);
+  const p = papPt(e), k = pap.clicks;
+  if (pap.stroke) { if (Math.hypot(p.x - pap.stroke.x, p.y - pap.stroke.y) >= 8 * p.k) { k.push({ x: p.x, y: p.y }); pap.stroke = p; papDraw(); } papLoupe(p); return; }
+  if (pap.edgeDrag != null) {
+    pap.edgePts[pap.edgeDrag] = { x: p.x, y: p.y };
+    const c = pap.edgePts.length === 3 && k.length >= 2 && circle3(pap.edgePts); if (c) { k[0] = { x: c.x, y: c.y }; k[1] = { x: c.x + c.r, y: c.y }; }
+    papDraw(); papLoupe(p); return;
+  }
+  if (pap.end) { const q = k[pap.end.j]; k[pap.end.j] = lineFrom(pap.end.end === 'a' ? { x: p.x, y: p.y } : q.a, pap.end.end === 'b' ? { x: p.x, y: p.y } : q.b); papDraw(); papLoupe(p); return; }
+  if (pap.drag == null) return;
+  const q = k[pap.drag], x = p.x + pap.off.x, y = p.y + pap.off.y, dx = x - q.x, dy = y - q.y;
+  k[pap.drag] = q.a ? { ...q, x, y, a: { x: q.a.x + dx, y: q.a.y + dy }, b: { x: q.b.x + dx, y: q.b.y + dy } } : { ...q, x, y };
+  papDraw(); papLoupe(p);
 });
 const papLetGo = () => {
-  if (pap.mode === 'ring' && pap.drag >= 2 && pap.drag < 5 && pap.data) { ringSnap(pap.drag); papDraw(); }
-  pap.drag = null; pap.stroke = null; $('papLoupe').hidden = true;
+  pap.drag = null; pap.stroke = null; pap.end = null; pap.edgeDrag = null; $('papLoupe').hidden = true;
 };
 pc.addEventListener('pointerup', papLetGo);
 pc.addEventListener('pointercancel', papLetGo);
 $('papApply').addEventListener('click', () => {
   if (!pap.res) return;
+  if (pap.mode === 'span') { if (saveSpanEst(pap.res)) $('papDlg').close(); return; }
+  if (pap.mode === 'layout') { // Layout A gets the numbers; a picked arsenal ball is saved with them, marked "from photo"
+    const { da, p2p, val, pin, cg } = pap.res;
+    setLayoutInputs('A', { da: isFinite(da) ? da : num('A_da'), p2p, val, pin }); compute(); // no CG tapped on a symmetric ball: the drilling angle stays as it was
+    const n = curBowler(), all = getAll(), ars = all[n]?.arsenal || [], r = ars.find(x => x.id === $('papBall').value);
+    if (r && !all[n].sample && canEditBowler(n) && !ballLocked(all[n], r.id)) {
+      ars[ars.indexOf(r)] = { ...BL.updateRecord(r, makeRecord(), SW.isoDay()), src: 'photo', cg: cg || r.cg };
+      setAll(all); renderArsenal();
+    }
+    $('papDlg').close(); return;
+  }
   if (pap.mode === 'ring') {
     const { over, up, pm, diam } = pap.res;
     $('papOver').value = fmtIn(over).replace('"', ''); $('papUp').value = fmtIn(Math.abs(up)).replace('"', ''); $('papDir').value = up < 0 ? 'down' : 'up';
@@ -4750,6 +4909,7 @@ const readFit = () => Object.fromEntries(FIT_IDS.map(id => [id, $(id).value]));
 const FIT_HIST_IDS = FIT_IDS.filter(id => !id.startsWith('sp_')); // spare targets aren't part of the grip
 const fitLabel = id => $(id)?.getAttribute('aria-label') || id;
 function fitHistoryUI() {
+  spanEstUI();
   const h = getAll()[curBowler()]?.fitHistory || [];
   $('fitHist').hidden = !h.length; $('fitHist').querySelector('summary').textContent = `Fit history (${h.length})`;
   $('fitHistList').innerHTML = h.map((e, i) => { const ch = BL.fitChanges(i ? h[i - 1].fit : null, e.fit, FIT_HIST_IDS);
@@ -5059,6 +5219,25 @@ $('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]
   if (!restoringSetup && p.arsenal?.length) loadRecord(p.arsenal.at(-1)); });
 var restoringSetup = false;
 $('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; if (isSample(n)) localStorage.setItem(SAMPLE_OFF, '1'); const all = getAll(); delete all[n]; setAll(all); fillBowlers(); renderArsenal(); });
+/* Rename: the name is the key linking the bowler record, the Shop contact card and work board jobs, so all three move.
+   The server goes first; if it fails nothing changes here. Returns false when refused, throws on a server error. */
+async function renameBowler(from, to) {
+  to = to.trim(); if (!to || to === from) return false;
+  const all = getAll();
+  if (all[from] && !canEditBowler(from)) return false;
+  if (all[to] || custCache.some(c => c.bowler_key === to)) { alert(`There’s already a bowler called ${to}.`); return false; }
+  if (cloud.can('customers')) await customers.rename(from, to);
+  if (all[from]) { const a = getAll(); a[to] = { ...a[from], bName: to }; delete a[from]; setAll(a); }
+  custCache = custCache.map(c => c.bowler_key === from ? { ...c, bowler_key: to } : c);
+  const wasCur = curBowler() === from;
+  fillBowlers(wasCur ? to : $('bSaved').value); if (wasCur) $('bName').value = to;
+  return true;
+}
+$('bRen').addEventListener('click', async () => {
+  const n = $('bSaved').value; if (!n) { alert('Pick a saved bowler to rename.'); return; }
+  const to = prompt(`New name for ${n}:`, n); if (to == null) return;
+  try { await renameBowler(n, to); } catch (e) { alert(`Couldn’t rename ${n}: ${e.message}`); }
+});
 
 /* ---------- Shop: customer list ----------
    Contact cards (phone, email, notes) live in Supabase table `customers`, one per bowler name; the bowler's
@@ -5235,7 +5414,7 @@ function openCustomers() {
   };
   const showForm = it => {
     editing = it; form.hidden = false; msg('');
-    q('#custName').value = it ? it.name : ''; q('#custName').readOnly = !!it;
+    q('#custName').value = it ? it.name : '';
     q('#custPhone').value = it?.c?.phone || ''; q('#custEmail').value = it?.c?.email || ''; q('#custNotes').value = it?.c?.notes || '';
     form.querySelector('[data-a=remove]').hidden = !it?.c;
     (it ? q('#custPhone') : q('#custName')).focus();
@@ -5269,6 +5448,10 @@ function openCustomers() {
     const name = q('#custName').value.trim(); if (!name) { q('#custName').focus(); return; }
     const sub = form.querySelector('[type=submit]'); sub.disabled = true; msg('Saving…');
     try {
+      if (editing && name !== editing.name) {
+        if (!await renameBowler(editing.name, name)) { msg(''); return; }
+        rows = custCache;
+      }
       const row = await customers.save({ bowler_key: name, phone: q('#custPhone').value, email: q('#custEmail').value, notes: q('#custNotes').value });
       rows = [...rows.filter(r => r.bowler_key !== row.bowler_key), row]; custCache = rows;
       msg(`Saved ${name}.`, 'ok'); hideForm(); draw();
@@ -5717,7 +5900,7 @@ const GRIT_LABEL = { '360': '360', '500': '500', '1000': '1000', '1500': '1500',
 
 $('arsAdd').addEventListener('click', () => {
   if (!last) return;
-  let n = curBowler(); if (!n) { alert('Enter the bowler’s name (and Save) first.'); $('bName').focus(); return; }
+  let n = curBowler(); if (!n) { alert('Save a bowler first: type their name in the Bowler card and press Save.'); $('bName').focus(); return; }
   if (getAll()[n] ? !canEditBowler(n) : !saveBowler(n)) return;
   if (!canAddBall(n)) return;
   const all = getAll(); all[n].arsenal = [...(all[n].arsenal || []), makeRecord()]; setAll(all);
@@ -5738,12 +5921,12 @@ function renderArsenal() {
     ars.slice().reverse().map(r => `<tr>
       <td>${r.date}${r.updated ? `<br><span class="hint">updated ${r.updated}</span>` : ''}${r.driller ? `<br><span class="hint">${r.driller}</span>` : ''}</td>
       <td><span class="dot" style="background:${r.ball.color}"></span><b>${r.ball.name}</b><br><span class="hint">${r.ball.cover} · ${r.ball.core === 'asym' ? 'asym' : 'sym'} · ${r.weight || '?'} lb${r.serial ? ' · #' + r.serial : ''}</span>${r.notes ? `<br><span class="hint">${r.notes}</span>` : ''}${r.flare?.length ? `<br><span class="hint">flare ${fmtIn(r.flare[0].in)} measured ${r.flare[0].date}</span>` : ''}</td>
-      <td>${layTxt(r)}<br><span class="hint">pin ${ouTxt(r.pinOU)}</span></td>
+      <td>${layTxt(r)}${r.src === 'photo' ? ' <span class="chip">from photo</span>' : ''}<br><span class="hint">pin ${ouTxt(r.pinOU)}</span>${r.cg ? `<br><span class="hint">CG ${cgTxt(r.cg)}</span>` : ''}</td>
       <td>${vlsTxt(r)}</td>
       <td>${GRIT_LABEL[r.ball.grit] || r.ball.grit}</td>
       <td class="hint">${r.pattern}<br>BP ${isFinite(r.pred.bpBoard) ? r.pred.bpBoard.toFixed(1) : '—'} @ ${isFinite(r.pred.bpFt) ? r.pred.bpFt.toFixed(0) : '—'} ft</td>
       <td class="care">${careCell(r, lockB || ballLocked(p, r.id))}</td>
-      <td><div class="row">${loadedRec?.n === n && loadedRec.id === r.id && !(lockB || ballLocked(p, r.id)) ? `<button class="btn sm primary" data-act="update" data-id="${r.id}" title="Save the ball, layout and surface set up now over this ball (its date, serial, notes and care stay)">Update this ball</button>` : ''}<button class="btn sm" data-act="load" data-id="${r.id}">Load</button><button class="btn sm" data-act="print" data-id="${r.id}">Print</button>${lockB || ballLocked(p, r.id) ? '<span class="chip">read-only</span>' : `<button class="btn sm" data-act="dup" data-id="${r.id}">Duplicate</button>`}<button class="btn sm" data-act="del" data-id="${r.id}">✕</button></div></td></tr>`).join('');
+      <td><div class="row">${loadedRec?.n === n && loadedRec.id === r.id && !(lockB || ballLocked(p, r.id)) ? `<button class="btn sm primary" data-act="update" data-id="${r.id}" title="Save the ball, layout and surface set up now over this ball (its date, serial, notes and care stay)">Update this ball</button>` : ''}<button class="btn sm" data-act="load" data-id="${r.id}">Load</button><button class="btn sm" data-act="print" data-id="${r.id}">Print</button>${lockB || ballLocked(p, r.id) ? '<span class="chip">read-only</span>' : `<button class="btn sm" data-act="dup" data-id="${r.id}">Duplicate</button><button class="btn sm" data-act="photo" data-id="${r.id}" title="Read this ball’s layout, CG and spans from a photo" aria-label="Layout from a photo">📷</button>`}<button class="btn sm" data-act="del" data-id="${r.id}">✕</button></div></td></tr>`).join('');
   scheduleCoverage();
 }
 /* A: ball care. Games since service (typed now; logged games add to it) and the bowler's own interval. Pro and up. */
@@ -5782,6 +5965,7 @@ $('arsTable').addEventListener('click', e => {
   const act = e.target.dataset.act, id = e.target.dataset.id; if (!act) return;
   const n = curBowler(), all = getAll(), ars = all[n]?.arsenal || [], r = ars.find(x => x.id === id); if (!r) return;
   if (act === 'load') loadRecord(r);
+  if (act === 'photo') { loadRecord(r); papOpen('layout'); }
   if (act === 'update' && last && canEditBowler(n) && confirm(`Save the setup now over ${r.ball.name} (${r.date})? Its date, serial, notes and care count stay.`)) {
     all[n].arsenal[ars.indexOf(r)] = BL.updateRecord(r, makeRecord(), SW.isoDay()); setAll(all); fillBowlers(n); renderArsenal();
   }
@@ -5945,7 +6129,7 @@ function renderChips() {
     return `<span class="bchip${c.name === cur ? ' on' : ''}${i >= 0 ? ' ghost' : ''}"${i >= 0 ? ` style="--gc:${GHOST_COLORS[i]}"` : ''}>
       <button type="button" data-chip="${escH(c.id)}" title="Load ${nm}${c.id === 'try' ? ' on its recommended layout' : ' with its saved layout'}"><span class="dot" style="background:${escH(c.color)}"></span><span>${c.id === 'try' ? 'Try: ' : ''}${nm}</span></button>
       <input type="checkbox" data-ghost="${escH(c.id)}" ${i >= 0 ? 'checked' : full ? 'disabled' : ''} aria-label="Ghost line for ${nm}" title="${full && i < 0 ? 'Up to 4 ghost lines: untick one first' : 'Ghost line on the top-down lane (Pro)'}">
-      ${c.id === 'try' ? '<button type="button" data-untry aria-label="Remove the tried ball" title="Remove">✕</button>' : ''}</span>`;
+      ${c.id === 'try' ? '<button type="button" data-untry aria-label="Remove the tried ball" title="Remove the tried ball">✕</button>' : ''}</span>`;
   }).join('');
 }
 function setTry(id) { tryPick = allBalls().find(b => b.id === id) || null; renderChips(); ghostsSoon(); }
@@ -6076,7 +6260,7 @@ function printBallSheet(name, r) {
 }
 $('arsSpec').addEventListener('click', () => {
   if (!cloud.require('print')) return;
-  const n = curBowler(); if (!n || !last) { alert('Load or save a bowler first.'); return; }
+  const n = curBowler(); if (!n || !last) { alert('Save a bowler first: type their name in the Bowler card and press Save.'); return; }
   const p = getAll()[n] || {}, ars = p.arsenal || [], s = last.state, rc = last.rec;
   allViews(true); drawCoverage(ars, true); const img = $('covChart').toDataURL('image/png'); allViews(false);
   $('sheet').innerHTML = `${letterhead()}<h1>Bowler spec sheet — ${n}</h1><div>${new Date().toLocaleDateString()}</div>
@@ -6119,8 +6303,8 @@ $('arsImport').addEventListener('change', async e => {
     setAll(all);
     if (Array.isArray(data.myBalls)) { const mine = store.get('layoutlab.balls', []); const ids = new Set(mine.map(b => b.id)); store.set('layoutlab.balls', [...mine, ...data.myBalls.filter(b => !ids.has(b.id))]); }
     fillBowlers(curBowler()); renderArsenal(); const over = Object.keys(all).length - cloud.limits.bowlers;
-    alert(`Imported ${nb} new bowler(s) and ${nballs} ball record(s).${over > 0 ? ` Your plan edits up to ${cloud.limits.bowlers} bowler${cloud.limits.bowlers > 1 ? 's' : ''}, so ${over} ${over > 1 ? 'are' : 'is'} read-only (nothing was deleted).` : ''}`);
-  } catch (err) { alert('That file isn’t an X-ING Pro Shop Lab export.'); }
+    alert(`Imported ${nb} new bowler${nb === 1 ? '' : 's'} and ${nballs} ball record${nballs === 1 ? '' : 's'}.${over > 0 ? ` Your plan edits up to ${cloud.limits.bowlers} bowler${cloud.limits.bowlers > 1 ? 's' : ''}, so ${over} ${over > 1 ? 'are' : 'is'} read-only (nothing was deleted).` : ''}`);
+  } catch (err) { alert('That file isn’t an X-ING Pro Shop Lab export. Choose a .json file made with Export (JSON).'); }
   e.target.value = '';
 });
 new ResizeObserver(() => scheduleCoverage()).observe($('covChart'));
@@ -6426,7 +6610,7 @@ const lineTxt = s => `${s.lay} → ${s.arr}${s.missBoards ? ` (aimed ${s.target}
 function logShot(strike) {
   if (!cloud.require('shotlog')) return; // Pro / Shop plans only
   if (!last) return;
-  const n = curBowler(); if (!n) { alert('Enter the bowler’s name (and Save) first.'); $('bName').focus(); return; }
+  const n = curBowler(); if (!n) { alert('Save a bowler first: type their name in the Bowler card and press Save.'); $('bName').focus(); return; }
   if (getAll()[n] ? !canEditBowler(n) : !saveBowler(n)) return;
   const L = last.res.A.L, ln = screenLine() || {};
   const opt = id => { const v = numOrNull(id); return v != null && isFinite(v) ? v : null; };
@@ -6434,7 +6618,7 @@ function logShot(strike) {
     ? { mph: opt('trkMph'), rpm: opt('trkRpm'), tilt: opt('trkTilt'), rot: opt('trkRot') } : null;
   const state = trkState(last.state, trk);
   const lay = opt('calLay') ?? ln.lay, target = opt('calArrows') ?? ln.arr;
-  if (!isFinite(lay) || !isFinite(target)) { alert('Enter the laydown and target arrows boards.'); return; }
+  if (!isFinite(lay) || !isFinite(target)) { alert('Enter the laydown board and the board you cross at the arrows.'); return; }
   const missBoards = Math.abs(opt('calMiss') || 0), missDir = $('calMissDir').value, arr = actualArrows(target, missBoards, missDir, state.b.hand);
   const rec = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(),
@@ -6568,7 +6752,7 @@ function newGame() {
 }
 function gameBall(standing) {
   if (!last) return;
-  const n = curBowler(); if (!n) { alert('Enter the bowler’s name (and Save) first.'); $('bName').focus(); return; }
+  const n = curBowler(); if (!n) { alert('Save a bowler first: type their name in the Bowler card and press Save.'); $('bName').focus(); return; }
   if (getAll()[n] ? !canEditBowler(n) : !saveBowler(n)) return;
   const p0 = getAll()[n], g0 = openGame(p0), nb = g0 ? BL.nextBall(g0.frames) : { frame: 0, ball: 0, standing: BL.ALL_PINS };
   const fresh = nb.standing.length === 10, spareMiss = !fresh && standing.length, pinType = $('pinType').value || null;
@@ -7429,7 +7613,7 @@ plugGate(); cloud.onChange(plugGate);
    Shop tools that are dialogs elsewhere open here as pages, one at a time; closing one goes back to the work board. */
 const VIEWS = ['drill', 'lane', 'bowler'];
 const SHOP = { work: () => openWorkBoard(), cust: () => openCustomers(), plug: null, due: () => openDueList(), prices: () => openPriceList(),
-  week: () => { if (cloud.require('weeksummary')) jobs.list().then(openWeekSummary).catch(err => alert(err.message)); } };
+  week: () => { if (cloud.require('weeksummary')) jobs.list().then(openWeekSummary).catch(err => alert(`Couldn’t load the weekly summary: ${err.message}`)); } };
 function showView(v, k = '') {
   const hash = v === 'shop' || (v === 'help' && k) ? `${v}/${k}` : v, b = document.body;
   if (b.dataset.view !== v) { scrollTo(0, 0); setInputsOpen(false); const sum = $('inSum'); sum.classList.remove('pulse'); void sum.offsetWidth; sum.classList.add('pulse'); }
