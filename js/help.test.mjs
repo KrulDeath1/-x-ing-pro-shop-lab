@@ -72,7 +72,7 @@ const QUOTED = [
   ['cover-surface-oil', 'a quarter in thick oil, 1.3 times in the thinnest', '(0.25 + 1.05 * clamp(thin, 0, 1))'],
   ['cover-surface-oil', 'fast 1.5 ×, medium 1 ×, slow 0.55 ×', 'const ABSORB_RATE = { fast: 1.5, med: 1, slow: 0.55 }'],
   ['cover-surface-oil', '10% × (1 − e^(−games ÷ 70))', 'const WEAR_G = 70, WEAR_MAX = 0.10'],
-  ['cover-surface-oil', 'each step small (5%)', 'const CR_OIL = 0.05, CR_DRY = 0.05'],
+  ['cover-surface-oil', 'each step moderate (10%)', 'const CR_OIL = 0.1, CR_DRY = 0.1'],
   ['how-a-ball-moves', 'dropped to three quarters', 'p.slip < 0.75 * s0'],
   ['oil-patterns', 'exit board = pattern length − 31', 'clamp(len - 31, 2, 20)'],
   ['oil-patterns', 'outside 5 boards 45%, next 3 boards 60%, next 4 boards 80%', 'edge < 5 ? 0.45 : edge < 8 ? 0.6 : edge < 12 ? 0.8 : 1'],

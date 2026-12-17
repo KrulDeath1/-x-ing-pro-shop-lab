@@ -1621,8 +1621,12 @@ const GRIT_ROUGH = { '360': .85, '500': .8, '1000': .7, '1500': .62, '2000': .55
    found by name. Calibrated 2026-12-01 to the user's house-shot ladder (Light about half the hook of Heavy for the same
    bowler; Light skids to ~43+ ft, Heavy reads the midlane at ~30-36 ft): +-30% backend grip and +-15% oil grip per level.
    2026-12-08: cut to +-5% each, fitted to Radical's robot shots (robot-data/: 6 Radical balls, Easy Street). At 30%
-   their Heavy balls hooked ~10 boards more than the Medium-light ones on the same line; the robot shows them close. */
-const CR_OIL = 0.05, CR_DRY = 0.05;
+   their Heavy balls hooked ~10 boards more than the Medium-light ones on the same line; the robot shows them close.
+   2026-12-16: back up to +-10% once the sim slowed like real shots (drag, no in-shot absorption, no pin-to-spin kick):
+   at 5% the sim ranked the six robot balls nearly backwards (per-ball hook power correlation -0.09, entry 0.39); at 10%
+   0.46 / 0.80 for a robot-line miss of 2.20 -> 2.41 boards. 15% ranks better still but misses 2.67. Same-rated balls
+   (Snapshot vs Deadly Rattler) still differ on the robot by cover chemistry the inputs can't see. */
+const CR_OIL = 0.1, CR_DRY = 0.1;
 const DB_BY_NAME = new Map(DB_BALLS.map(b => [`${b.brand} ${b.name}`.toLowerCase(), b]));
 const listBall = b => b.info ? b : DB_BY_NAME.get(String(b.name || '').toLowerCase().trim());
 const oilOf = b => b.cover === 'plastic' ? 0 : +b.oil >= 1 && +b.oil <= 5 ? Math.round(+b.oil) : listBall(b)?.oil || 0; // 0 = no maker level

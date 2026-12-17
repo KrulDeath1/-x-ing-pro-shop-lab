@@ -502,7 +502,7 @@ export const ARTICLES = [
     disagree: [
       'The app’s cover numbers come from tests and from fitting to robot shots, not from measuring each ball. Two balls with the same cover name can differ, and makers change covers without changing names.',
       'Absorption: USBC doesn’t publish the drop times per ball, so the app’s fast/medium/slow steps are estimates. They only change how fast the cover wears.',
-      'Makers rate their own balls for oil, and every maker’s scale is a bit different. The app keeps each step small (5%) because robot shots showed balls of different ratings closer than their ratings suggest.',
+      'Makers rate their own balls for oil, and every maker’s scale is a bit different. The app keeps each step moderate (10%) because robot shots showed balls of different ratings closer than their ratings suggest.',
     ],
     numbers: [
       '<b>Base friction:</b> 0.02 in oil, 0.155 on dry boards. Each cover multiplies those: solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35 (oil / dry).',
