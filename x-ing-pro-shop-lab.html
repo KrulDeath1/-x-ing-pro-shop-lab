@@ -4416,7 +4416,9 @@ function ringDraw(dot) {
   const f = ringFit(c, e, k.slice(2, 5), ring, $('hand').value, g.gap);
   if (f.err) return msg(f.err);
   // under ~110° of ring, "over" swings by 1/4–1/2" (real photos, 2026-12-09); seen straight over the grip ~120–145° shows
-  if (f.cover < 110) return msg(g.note + `Your ring dots cover ${Math.round(f.cover)}° of the ring — trace more of it before the PAP is shown: from where it goes over the ball’s edge on one end to where it goes over on the other (use the zoom near the edges). If the ring runs out of view, turn the ball a little so more of it faces the phone, keeping all three holes in the photo.`);
+  // 60–110°: show the PAP with its ± and a "rough" note; under 60° the center is a guess
+  const short = f.cover < 110 ? `Rough: your ring dots cover only ${Math.round(f.cover)}° of the ring. Trace more of it, edge to edge, to shrink the ± · ` : '';
+  if (f.cover < 60) return msg(g.note + `Your ring dots cover ${Math.round(f.cover)}° of the ring — trace at least 60° before the PAP is shown: from where it goes over the ball’s edge on one end to where it goes over on the other (use the zoom near the edges). If the ring runs out of view, turn the ball a little so more of it faces the phone, keeping all three holes in the photo.`);
   const ou = { over: f.over, up: f.up };
   // track type, shown only: the nearest "Where does the oil track pass the grip?" choice (values = gap past the grip center);
   // not filled in, because that box outranks the ring diameter for tilt and is coarser
@@ -4432,7 +4434,7 @@ function ringDraw(dot) {
     const f2 = ring2.length >= 5 ? ringFit(c, e, k.slice(2, 5), ring2, $('hand').value, g.gap) : null;
     if (!f2) flareTxt = ` · Now slide along the last, widest oil ring (blue dots; ${ring2.length} of at least 5).`;
     else if (f2.err) flareTxt = ' · Last ring: ' + f2.err;
-    else if (f2.cover < 110) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, edge to edge.`;
+    else if (f2.cover < 60) flareTxt = ` · The last ring’s dots cover ${Math.round(f2.cover)}° — trace more of it, edge to edge.`;
     else {
       const meas = gcDist(ll(f.over, f.up), ll(f2.over, f2.up)), sim = last?.res?.A?.stats?.flareSim;
       flareIn = meas;
@@ -4441,7 +4443,7 @@ function ringDraw(dot) {
     }
   }
   pap.res = { ...ou, pm: f.pm, diam: f.diam, flare: flareIn };
-  msg(g.note + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
+  msg(g.note + short + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
     + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole dots.' : '')
     + ` · Track: ${sel.textContent.split(' — ')[0].toLowerCase()}, ${fmtIn(Math.abs(f.trackGap))} ${f.trackGap < 0 ? 'short of' : 'past'} the grip center · from the track, hole edges: ${clearTxt}`
     + flareTxt + (g.indep ? ringSpanText(k, g.gap) : ''));
