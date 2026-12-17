@@ -41,7 +41,7 @@ it('the RG-about-the-PAP diagram does the app’s math: chapter 4’s worked exa
 /* Numbers the book quotes, and the code they must still match (spec Q12). If a test here fails, the app changed:
    update the chapter text and this list together. [chapter id, text in the chapter, text in the app's code] */
 const QUOTED = [
-  ['speed-weight-energy', 'adds 2.5 mph', "b.speedSrc === 'monitor' ? b.speed + 2.5"],
+  ['speed-weight-energy', 'adds 1.5 mph', "b.speedSrc === 'monitor' ? b.speed + 1.5"],
   ['speed-weight-energy', 'a 3.5 lb pin', 'const PIN_LB = 3.5'],
   ['speed-weight-energy', 'board 17½', 'strikeChance(17.5'],
   ['revs-rev-rate', 'under 250 is low, 250 to 350 medium, 350 to 450 high', "rpm < 250 ? 'Low revs' : rpm < 350 ? 'Medium revs' : rpm < 450 ? 'High revs'"],
@@ -57,7 +57,7 @@ const QUOTED = [
   ['axis-pap-tilt-rotation', 'or 45° if you don’t pick one', 'return { v: m || 45, est: true }'],
   ['axis-pap-tilt-rotation', '27" around', 'const R = 27 / (2 * Math.PI)'],
   ['inside-the-ball', '1" from the thumb hole toward your PAP side', 'const SYM_PSA_OFF = 1'],
-  ['inside-the-ball', 'raises the rg by 0.005–0.012', 'l3(0.005, 0.010, 0.012)'],
+  ['inside-the-ball', 'lowers it 0.007 for pin-down', 'PIN_DOWN_RG = -0.007'],
   ['layouts', '50° × 4½" × 40°', "'0': { da: 50, p2p: 4.5, val: 40"],
   ['layouts', '25° × 3⅜" × 30°', "'-3': { da: 25, p2p: 3.375, val: 30"],
   ['layouts', '80° × 6" × 65°', "'4': { da: 80, p2p: 6, val: 65"],
@@ -66,13 +66,13 @@ const QUOTED = [
   ['layouts', '44 feet or more', 'lane.len >= 44'],
   ['layouts', '37 feet or less', 'lane.len <= 37'],
   ['layouts', '500 abralon at the strongest end', "s <= -3 || (s <= -2 && vol === 'heavy') ? ['500'"],
-  ['cover-surface-oil', '0.02 in oil, 0.17 on dry boards', 'const MU_OIL = 0.02, MU_DRY = 0.17'],
+  ['cover-surface-oil', '0.02 in oil, 0.155 on dry boards', 'const MU_OIL = 0.02, MU_DRY = 0.155'],
   ['cover-surface-oil', 'solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35', "solid: { oil: 1.15, dry: 1.12 }, hybrid: { oil: 1.0, dry: 1.08 }, pearl: { oil: 0.8, dry: 1.05 }, urethane: { oil: 1.35, dry: 0.7 }, plastic: { oil: 0.55, dry: 0.35 }"],
   ['cover-surface-oil', '500 = 1.30, 1000 = 1.18, 2000 = 1.00, 4000 = 0.87, polish = 0.76', "'500': 1.3, '1000': 1.18, '1500': 1.1, '2000': 1.0, '3000': 0.92, '4000': 0.87, '1500p': 0.85, 'polish': 0.76"],
   ['cover-surface-oil', 'a quarter in thick oil, 1.3 times in the thinnest', '(0.25 + 1.05 * clamp(thin, 0, 1))'],
   ['cover-surface-oil', 'fast 1.5 ×, medium 1 ×, slow 0.55 ×', 'const ABSORB_RATE = { fast: 1.5, med: 1, slow: 0.55 }'],
   ['cover-surface-oil', '10% × (1 − e^(−games ÷ 70))', 'const WEAR_G = 70, WEAR_MAX = 0.10'],
-  ['cover-surface-oil', 'each step small (5%)', 'const CR_OIL = 0.05, CR_DRY = 0.05'],
+  ['cover-surface-oil', 'each step moderate (10%)', 'const CR_OIL = 0.1, CR_DRY = 0.1'],
   ['how-a-ball-moves', 'dropped to three quarters', 'p.slip < 0.75 * s0'],
   ['oil-patterns', 'exit board = pattern length − 31', 'clamp(len - 31, 2, 20)'],
   ['oil-patterns', 'outside 5 boards 45%, next 3 boards 60%, next 4 boards 80%', 'edge < 5 ? 0.45 : edge < 8 ? 0.6 : edge < 12 ? 0.8 : 1'],
@@ -88,7 +88,7 @@ const QUOTED = [
   ['adjusting', 'if two moves don’t fix it, change balls', 'If two moves don’t fix it, change balls.'],
   ['adjusting', 'way light → 5 and 5 or 5 and 3 in', 'Make a big move: ${mv(5, 5, inn)} or ${mv(5, 3, inn)}'],
   ['how-the-app-works', 'steps of a thousandth of a second', 'dt = 0.001'],
-  ['how-the-app-works', '0.02 in oil, 0.17 dry', 'const MU_OIL = 0.02, MU_DRY = 0.17'],
+  ['how-the-app-works', '0.02 in oil, 0.155 dry', 'const MU_OIL = 0.02, MU_DRY = 0.155'],
   ['words-drillers-use', 'up to 3 oz', 'const STATIC_MAX = 3'],
 ];
 it('numbers quoted in How it works still match the app', async () => {

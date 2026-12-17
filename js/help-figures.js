@@ -95,7 +95,7 @@ const flareTorque = svg(260, 'The core pulls the spin axis hardest when the pin 
 // chapter 6: grip by cover type, in the oil and on the dry (the app's cover factors × its base friction)
 const covers = [['Solid', 1.15, 1.12], ['Hybrid', 1.0, 1.08], ['Pearl', 0.8, 1.05], ['Urethane', 1.35, 0.7], ['Plastic', 0.55, 0.35]];
 const coverGrip = svg(290, 'Grip by cover: in the oil and on the dry boards',
-  `<text x="130" y="24" fill="var(--fig-muted)" font-size="13">In the oil (× 0.02)</text><text x="380" y="24" fill="var(--fig-muted)" font-size="13">On the dry (× 0.17)</text>` +
+  `<text x="130" y="24" fill="var(--fig-muted)" font-size="13">In the oil (× 0.02)</text><text x="380" y="24" fill="var(--fig-muted)" font-size="13">On the dry (× 0.155)</text>` +
   covers.map(([n, o, d], i) => { const y = 42 + i * 44;
     return `<text x="20" y="${y + 13}" font-weight="600">${n}</text>` + bar(130, y, o * 140, 'var(--fig-alt)') + `<text x="${138 + o * 140}" y="${y + 13}">${o.toFixed(2)}</text>`
       + bar(380, y, d * 170, 'var(--fig-accent)') + `<text x="${388 + d * 170}" y="${y + 13}">${d.toFixed(2)}</text>`; }).join('') +

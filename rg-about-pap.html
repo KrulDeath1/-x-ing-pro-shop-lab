@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RG about the PAP</title>
+<style>
+:root{--t:#555;--fg:#1a1a1a;--fg2:#666;--track:#eee;--bg:#fff}
+@media (prefers-color-scheme:dark){:root{--t:#aaa;--fg:#eee;--fg2:#aaa;--track:#333;--bg:#1b1b1b}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:720px;margin:24px auto;padding:0 16px}
+.ts{font-size:12px;fill:var(--fg2)}.th{font-size:14px;font-weight:500;fill:var(--fg)}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;font-size:13px;color:var(--fg2);margin-top:8px}
+.ctl span:last-child{min-width:60px;text-align:right}
+</style></head><body>
+<h1 style="font-size:20px;font-weight:500">RG about the PAP</h1>
+<p style="color:var(--fg2);font-size:14px">Each RG² is weighted by cos² of the angle from its axis to the PAP. The weights add up to 1.</p>
+<svg width="100%" viewBox="0 0 680 330" role="img" aria-label="Ball cross-section with axis arrows and weight bars">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<circle cx="200" cy="175" r="130" fill="none" stroke="var(--t)" stroke-width="1"/>
+<circle cx="200" cy="175" r="3" fill="var(--t)"/>
+<line x1="200" y1="175" x2="200" y2="50" stroke="var(--t)" stroke-width="2" marker-end="url(#arrow)"/>
+<line id="aLow" x1="200" y1="175" x2="200" y2="50" stroke="#1D9E75" stroke-width="2" marker-end="url(#arrow)"/>
+<line id="aHigh" x1="200" y1="175" x2="200" y2="50" stroke="#D85A30" stroke-width="2" marker-end="url(#arrow)"/>
+<path id="arc" fill="none" stroke="#1D9E75" stroke-width="1" stroke-dasharray="3 3"/>
+<text class="th" x="200" y="34" text-anchor="middle">PAP</text>
+<text id="tPin" class="ts">Pin (low RG)</text>
+<text id="tPsa" class="ts">PSA (high RG)</text>
+<text class="ts" x="200" y="322" text-anchor="middle">Intermediate axis points out of the page</text>
+<text class="th" x="400" y="60">Weight = cos² of angle to PAP</text>
+<g id="bars"></g>
+</svg>
+<div class="ctl">
+<span>Pin to PAP</span><input type="range" id="d" min="0" max="6.75" step="0.25" value="4.5"><span id="dL"></span>
+<span>PSA off the pin–PAP line</span><input type="range" id="phi" min="0" max="90" step="5" value="30"><span id="phiL"></span>
+<span>Low RG</span><input type="range" id="rg" min="2.46" max="2.58" step="0.001" value="2.50"><span id="rgL"></span>
+<span>Diff</span><input type="range" id="df" min="0.010" max="0.060" step="0.001" value="0.050"><span id="dfL"></span>
+<span>Int. diff</span><input type="range" id="idf" min="0" max="0.025" step="0.001" value="0.015"><span id="idfL"></span>
+</div>
+<p id="out" style="font-size:16px;margin-top:12px"></p>
+<script>
+const cx=200,cy=175,R=130,BR=4.25,$=id=>document.getElementById(id);
+const P=(hx,hz,s=R)=>[cx+s*hx,cy-s*hz];
+function draw(){
+ const d=+$('d').value,phi=+$('phi').value*Math.PI/180,rg=+$('rg').value,df=+$('df').value,idf=+$('idf').value;
+ const th=d/BR, pin=[Math.sin(th),Math.cos(th)], hi=[Math.cos(phi)*Math.cos(th),-Math.cos(phi)*Math.sin(th)];
+ let [x,y]=P(pin[0],pin[1]);$('aLow').setAttribute('x2',x);$('aLow').setAttribute('y2',y);$('tPin').setAttribute('x',x+8);$('tPin').setAttribute('y',y-6);
+ [x,y]=P(hi[0],hi[1]);$('aHigh').setAttribute('x2',x);$('aHigh').setAttribute('y2',y);$('tPsa').setAttribute('x',x+8);$('tPsa').setAttribute('y',y+14);
+ const r2=R+14,a0=P(0,1,r2),a1=P(pin[0],pin[1],r2);
+ $('arc').setAttribute('d',th>0.01?`M${a0[0]} ${a0[1]} A${r2} ${r2} 0 0 1 ${a1[0]} ${a1[1]}`:'');
+ const rL=rg,rH=rg+df,rI=rg+df-idf;
+ const wL=Math.cos(th)**2,wH=Math.cos(phi)**2*Math.sin(th)**2,wI=Math.sin(phi)**2*Math.sin(th)**2;
+ const rp=Math.sqrt(wL*rL*rL+wH*rH*rH+wI*rI*rI);
+ const rows=[['Low (pin)',wL,rL,'#1D9E75'],['High (PSA)',wH,rH,'#D85A30'],['Intermediate',wI,rI,'#7F77DD']];
+ $('bars').innerHTML=rows.map(([n,w,r,c],i)=>{const y0=90+i*62;return `<text class="ts" x="400" y="${y0}">${n} · RG ${r.toFixed(3)}</text><rect x="400" y="${y0+8}" width="240" height="14" rx="4" fill="var(--track)"/><rect x="400" y="${y0+8}" width="${(240*w).toFixed(1)}" height="14" rx="4" fill="${c}"/><text class="ts" x="640" y="${y0+40}" text-anchor="end">${(w*100).toFixed(0)}%</text>`}).join('');
+ $('dL').textContent=d.toFixed(2)+'"';$('phiL').textContent=(phi*180/Math.PI).toFixed(0)+'°';
+ $('rgL').textContent=rg.toFixed(3);$('dfL').textContent=df.toFixed(3);$('idfL').textContent=idf.toFixed(3);
+ $('out').textContent=`RG about the PAP = √(${wL.toFixed(2)}·${rL.toFixed(3)}² + ${wH.toFixed(2)}·${rH.toFixed(3)}² + ${wI.toFixed(2)}·${rI.toFixed(3)}²) = ${rp.toFixed(3)}`;
+}
+['d','phi','rg','df','idf'].forEach(i=>$(i).addEventListener('input',draw));draw();
+</script>
+</body></html>

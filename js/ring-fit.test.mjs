@@ -13,7 +13,7 @@ const { ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, 
 // Build the taps a camera would see. Grip frame: x toward the PAP, y toward the fingers, z out of the grip.
 // view(v) turns a grip-frame vector into camera (right, up, toward camera); the photo is rotated by `roll`.
 // gap = camera lens to ball (in); told = the gap the app is told (defaults to the true one)
-function shoot({ over, up, tilt, hand = 'R', roll = 0, lean = 0, noise = 0, from = 0, to = 360, gap = Infinity, told = gap }) {
+function shoot({ over, up, tilt, hand = 'R', roll = 0, lean = 0, noise = 0, from = 0, to = 360, gap = Infinity, told = gap, same = null }) {
   const cx = 400, cy = 350, r = 300, sx = hand === 'L' ? -1 : 1;
   const D = 1 + gap / R, F = r * Math.sqrt(D * D - 1); // F keeps the ball's outline at r px
   const view = v => { // mirror for lefties, lean the ball toward the camera (about x), then roll the photo
@@ -31,7 +31,7 @@ function shoot({ over, up, tilt, hand = 'R', roll = 0, lean = 0, noise = 0, from
   const P = llToV(ll(over, up));
   const ring = circleAround(P, (90 + tilt) * Math.PI / 180, 360).filter((_, i) => i < 360)
     .filter((v, i) => seen(v) && i >= from && i <= to).filter((_, i, a) => i % Math.ceil(a.length / 8) === 0).map(px);
-  return ringFit({ x: cx, y: cy }, { x: cx + r, y: cy }, holes, ring, hand, told);
+  return ringFit({ x: cx, y: cy }, { x: cx + r, y: cy }, holes, ring, hand, told, same);
 }
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: got ${a}, want ${b} ± ${tol}`);
 
@@ -51,6 +51,14 @@ it('reads flare as the distance between the first and last rings’ axes', () =>
   const a = shoot({ over: 5.75, up: 1, tilt: 15 }), b = shoot({ over: 3.5, up: 2.9, tilt: 15 });
   const gc = (p, q) => Math.acos(Math.cos(p.lat) * Math.cos(q.lat) * Math.cos(p.lon - q.lon) + Math.sin(p.lat) * Math.sin(q.lat)) * R;
   near(gc(ll(a.over, a.up), ll(b.over, b.up)), gc(ll(5.75, 1), ll(3.5, 2.9)), 0.08, 'flare');
+});
+it('reads flare from a short arc of the last ring, using the first ring’s size', () => {
+  // only the stretch of the last ring nearest the grip is in the photo: its ends run over the edge of the ball
+  const a = shoot({ over: 5.75, up: 1, tilt: 15 }), arc = { over: 3.5, up: 2.9, tilt: 15, from: 0, to: 60, noise: 0.5 };
+  const free = shoot(arc), b = shoot({ ...arc, same: a });
+  assert.ok(free.cover < 110, 'the arc is short');
+  const gc = (p, q) => Math.acos(Math.cos(p.lat) * Math.cos(q.lat) * Math.cos(p.lon - q.lon) + Math.sin(p.lat) * Math.sin(q.lat)) * R;
+  near(gc(ll(a.over, a.up), ll(b.over, b.up)), gc(ll(5.75, 1), ll(3.5, 2.9)), 0.15, 'flare');
 });
 it('left-handers read over toward their PAP side, and a rolled, leaning photo changes nothing', () => {
   const f = shoot({ over: 4.5, up: -0.75, tilt: 25, hand: 'L', roll: 0.6, lean: 0.25 });

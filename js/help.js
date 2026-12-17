@@ -291,7 +291,7 @@ export const ARTICLES = [
         'One catch: under about 14 lb, many balls don’t have the core the maker designed. They get a simpler weight block, so the RG and differential (chapter 4) are different from the 15 and 16 lb balls. A pro shop can make up for that with the layout.',
       ] },
       { h: 'Monitor speed and release speed', p: [
-        'The speed a bowling center shows is usually measured part-way down the lane, and the ball has already slowed down by then: it loses a couple of miles an hour as it skids and rolls. The speed off your hand is higher. In your bowler file, tell the app which one you entered. If you entered the monitor’s number, the app adds 2.5 mph to get your release speed.',
+        'The speed a bowling center shows is usually measured part-way down the lane, and the ball has already slowed down by then: it loses a couple of miles an hour as it skids and rolls. The speed off your hand is higher. In your bowler file, tell the app which one you entered. If you entered the monitor’s number, the app adds 1.5 mph to get your release speed.',
       ] },
       { h: 'What the app does with this', p: [
         'In <b>Lane</b>, the Ball motion card shows the pocket hit worked out exactly this way: the board the ball hits, the headpin’s angle and speed, and how far the ball is knocked right (left for a left-hander) after the hit. It uses the real ball weight and a 3.5 lb pin.',
@@ -299,7 +299,7 @@ export const ARTICLES = [
       ] },
     ],
     disagree: [
-      'Monitor and release speed: the app adds 2.5 mph to a monitor reading. Lane measurements usually put the gap at 1–2 mph, depending on where the monitor sits and how much the ball skids. If your center’s monitor is near the pins, your real release speed may be a little higher than the app assumes; near the foul line, a little lower.',
+      'Monitor and release speed: the app adds 1.5 mph to a monitor reading, the gap for a monitor that times the ball from the foul line to the pins (its average speed). Monitors differ: one that reads the speed at the pins shows about 3.5 mph less than release. If yours does, enter your release speed instead.',
       'The same push for any weight is a simplification. Real bowlers change their swing with a ball that is too heavy or too light, and that part can’t be worked out from physics.',
     ],
     numbers: [
@@ -426,7 +426,7 @@ export const ARTICLES = [
     ],
     disagree: [
       'The app lets the intermediate differential and the pin-to-spin line (where the wandering axis crosses the line from the pin to the PSA) add some grip. That is a common driller’s rule of thumb. Measured research finds the intermediate differential has little effect, and the axis rarely gets near the pin or the PSA in a shot.',
-      'Without a drilling chart, the app’s general model raises the RG by 0.005–0.012 for every layout, pin down included. Measurements say pin-down layouts usually lower it a little, so for pin-down layouts on balls without a chart the app’s RG may be about 0.02 high.',
+      'Without a drilling chart, the app keeps the box RG for pin-up layouts (maker charts show drilling barely moves the RG at the PAP there) and lowers it 0.007 for pin-down layouts, where the holes take out plain cover instead of the top weight. Measured pin-down balls often drop closer to 0.01, so the app may read a little high.',
       'How much the differential matters is argued. A well-known USBC study put it at only about 6% of a ball’s motion; many drillers feel it more than that. The app’s simulation lets the physics decide and doesn’t add an extra effect for it.',
     ],
     numbers: [
@@ -450,7 +450,7 @@ export const ARTICLES = [
       ], fig: 'flare-torque' },
       { h: 'Drilling and VAL angle: when it turns', p: [
         'The two angles mostly change timing, not strength. Add them together: a small total (under 85°) turns the ball sooner and smoother; a large total (over 105°) makes it go longer before it turns. This is often drawn as an “N” through the pin, the PSA and your PAP, and called narrow or wide.',
-        'Their balance matters too. A drilling angle large next to the VAL angle gives a later, sharper turn; small next to it, a sooner, heavier roll. In the app this works through the pin-to-spin line (chapter 7): the axis crossing it is where the ball revs up.',
+        'Their balance matters too. A drilling angle large next to the VAL angle gives a later, sharper turn; small next to it, a sooner, heavier roll. In the app only the first half shows: with a large drilling angle the ball grips a little less in the oil, so it moves later.',
       ] },
       { h: 'The ladder the app uses', p: [
         'The app picks from a ladder of eight layouts, from <b>25° × 3⅜" × 30°</b> (earliest, strongest) to <b>80° × 6" × 65°</b> (most length). The middle step, <b>50° × 4½" × 40°</b>, is the benchmark: where a matched bowler on a normal house shot starts.',
@@ -481,7 +481,7 @@ export const ARTICLES = [
     for: 'The cover is the strongest thing about a ball. Oil takes away most of its grip; the cover type, its surface and the oil it has soaked up decide how much is left, and that is different in the front, middle and back of the lane.',
     sections: [
       { h: 'Friction in the oil and on the dry', p: [
-        'Every bit of hook comes from friction between the cover and the lane. On oil there is very little: the app uses 0.02, meaning the lane pushes sideways with 2% of the ball’s weight. On dry boards it uses 0.17, more than eight times as much. That gap is why a ball goes nearly straight in the oil and turns once it leaves it.',
+        'Every bit of hook comes from friction between the cover and the lane. On oil there is very little: the app uses 0.02, meaning the lane pushes sideways with 2% of the ball’s weight. On dry boards it uses 0.155, more than seven times as much. That gap is why a ball goes nearly straight in the oil and turns once it leaves it.',
       ] },
       { h: 'Cover types', p: [
         '<b>Solid</b> reactive covers have the most grip in the oil, so they read the lane early and arc. <b>Pearl</b> covers have pearl added, which makes them slicker in the oil, so they go longer and turn harder when they leave it. <b>Hybrid</b> is in between. <b>Urethane</b> grips well in the oil but much less on the dry, so it turns early and gently: good for control and short patterns. <b>Plastic</b> (polyester) barely grips anywhere, which is why it makes a good spare ball (chapter 10).',
@@ -493,7 +493,7 @@ export const ARTICLES = [
       ] },
       { h: 'Oil on the ball', p: [
         'A ball picks up oil as it goes through the pattern, and that film keeps working on the dry boards until it wipes off over a few turns. A sanded cover squeegees it off in about three turns; a polished pearl rides on it longer. This is part of why a shiny ball goes so long.',
-        'Reactive covers also soak oil up. How fast is called <b>absorption</b>: USBC times a drop of oil on the cover, and a new ball has to take at least 2:15 for it to disappear. A fast-absorbing cover clears its track sooner and grips sooner. Over many games the oil that soaks in deadens the cover: the app counts about 6% less grip after 70 games for a typical solid, up to 10%, until the ball is resurfaced and the oil taken out.',
+        'Reactive covers also soak oil up. How fast is called <b>absorption</b>: USBC times a drop of oil on the cover, and a new ball has to take at least 2:15 for it to disappear. That is minutes, far longer than a shot, so inside one shot the oil on the track only wipes off on dry boards. Over many games the oil that soaks in deadens the cover, sooner on a fast-absorbing one: the app counts about 6% less grip after 70 games for a typical solid, up to 10%, until the ball is resurfaced and the oil taken out.',
       ] },
       { h: 'What to change first', p: [
         'Cover type is the biggest change you can make, then surface, then layout. A rough solid and a polished pearl can be farther apart than any two layouts on the same ball. That’s why the app’s arsenal and ball picks lean on cover and oil rating first.',
@@ -501,11 +501,11 @@ export const ARTICLES = [
     ],
     disagree: [
       'The app’s cover numbers come from tests and from fitting to robot shots, not from measuring each ball. Two balls with the same cover name can differ, and makers change covers without changing names.',
-      'Absorption: USBC doesn’t publish the drop times per ball, and a drop on a still ball isn’t the same as oil soaking in during a shot. The app’s fast/medium/slow steps are estimates.',
-      'Makers rate their own balls for oil, and every maker’s scale is a bit different. The app keeps each step small (5%) because robot shots showed balls of different ratings closer than their ratings suggest.',
+      'Absorption: USBC doesn’t publish the drop times per ball, so the app’s fast/medium/slow steps are estimates. They only change how fast the cover wears.',
+      'Makers rate their own balls for oil, and every maker’s scale is a bit different. The app keeps each step moderate (10%) because robot shots showed balls of different ratings closer than their ratings suggest.',
     ],
     numbers: [
-      '<b>Base friction:</b> 0.02 in oil, 0.17 on dry boards. Each cover multiplies those: solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35 (oil / dry).',
+      '<b>Base friction:</b> 0.02 in oil, 0.155 on dry boards. Each cover multiplies those: solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35 (oil / dry).',
       '<b>Grit:</b> 500 = 1.30, 1000 = 1.18, 2000 = 1.00, 4000 = 0.87, polish = 0.76. In the oil the app multiplies by it, and again by a share of it that grows as the oil thins (a quarter in thick oil, 1.3 times in the thinnest). On dry boards it flips and is small: polish grips about 4% more than 2000, 500 about 5% less.',
       '<b>Absorption:</b> fast 1.5 ×, medium 1 ×, slow 0.55 × the cover type’s usual rate. <b>Wear:</b> grip loss = 10% × (1 − e^(−games ÷ 70)) for a medium solid: about 6% at 70 games.',
     ],
@@ -531,15 +531,16 @@ export const ARTICLES = [
         'For a long time flare was sold as the source of hook, because fresh, dry cover keeps coming into contact. Tests that changed flare a lot found only a small change in hook. The app follows those tests: flare mostly matters for where the rings cross the holes, so the driller can keep them clear.',
       ] },
       { h: 'The pin-to-spin line', p: [
-        'Drillers watch for the axis to cross the line from the pin to the PSA. When it does, the core’s pull flips and the ball turns over more quickly: a rev-up. If it happens on dry boards the ball grabs; in the oil it mostly keeps skidding. The <b>Revs up</b> row in Advanced tells you where your layout crosses it.',
+        'Drillers watch for the axis to cross the line from the pin to the PSA. Their rule says that when it does, the core’s pull flips and the ball turns over more quickly: a rev-up. The <b>Pin-to-spin line</b> row in Advanced tells you where your layout crosses it. The app shows the crossing but adds no extra grip there (see below).',
       ] },
     ],
     disagree: [
       'How much flare adds to hook is one of the oldest arguments in drilling. Some makers measure 5–10 boards between minimum and maximum flare; controlled tests found about half a board. The app follows the tests.',
-      'The pin-to-spin rev-up is a driller’s rule that the app models as an extra kick. Research doubts the axis reaches the line often enough in a real shot to matter.',
+      'The pin-to-spin rev-up is a driller’s rule. Research finds the only real rev-up is the ball going from skid to roll, and the app matches robot-thrown shots better without the extra kick, so it leaves it out.',
     ],
     numbers: [
-      '<b>Skid:</b> sliding friction slows a ball by friction × g. In oil: 0.02 × 32.2 = 0.64 ft/s² (about 0.4 mph a second). On dry boards: 0.17 × 32.2 = 5.5 ft/s².',
+      '<b>Skid:</b> sliding friction slows a ball by friction × g. In oil: 0.02 × 32.2 = 0.64 ft/s² (about 0.4 mph a second). On dry boards: 0.155 × 32.2 = 5.0 ft/s².',
+      '<b>Air and rolling losses:</b> air drag (drag coefficient 0.47) and rolling resistance (1.5% of the ball’s weight) slow it all the way down the lane, rolling or not. With friction, a ball loses about 3–3.5 mph from release to the pins, as measured shots do.',
       '<b>Roll:</b> a ball rolls when its turning speed × radius = its speed. Friction gets it there; the app follows the ball in steps along the lane and marks hook start (sliding down to 75%) and the roll point (sliding near zero).',
       '<b>Flare:</b> the app follows the ball as a spinning body whose axis is pulled by its core (the pull in chapter 5), so flare comes out of the motion instead of a formula.',
     ],
@@ -704,7 +705,7 @@ export const ARTICLES = [
     ],
     numbers: [
       '<b>Steps:</b> 1,000 a second, about 2,500 for a shot. At each one: friction = the lane’s grip × the ball’s weight, pointing against the way the contact point slides.',
-      '<b>Friction</b> 0.02 in oil, 0.17 dry, times the cover, surface and oil-rating factors (chapter 6).',
+      '<b>Friction</b> 0.02 in oil, 0.155 dry, times the cover, surface and oil-rating factors (chapter 6).',
       '<b>Pins:</b> the pin table holds strike chance and the likely leaves for every board, angle and weight.',
     ],
   },
@@ -733,7 +734,7 @@ export const ARTICLES = [
       { h: 'Oil pattern', p: ['How oil is laid on the lane: length, volume and shape. <b>House shot:</b> more oil in the middle; <b>sport shot:</b> flatter. Chapter 8.'] },
       { h: 'Pin, PSA and mass bias', p: ['<b>Pin:</b> the colored dot at the low RG axis. <b>PSA</b> (preferred spin axis), marked by the <b>mass bias</b>: the high RG axis. Chapter 4.'] },
       { h: 'Pin to PAP and pin buffer', p: ['<b>Pin to PAP:</b> the distance from the pin to your PAP. <b>Pin buffer:</b> the distance from the pin to the VAL. Chapter 5.'] },
-      { h: 'Pin-to-spin line', p: ['The line from the pin to the PSA. When the axis crosses it, the ball revs up. Chapter 7.'] },
+      { h: 'Pin-to-spin line', p: ['The line from the pin to the PSA. Drillers say the ball revs up when the axis crosses it; the app shows the crossing. Chapter 7.'] },
       { h: 'Pin up, pin down', p: ['Whether the pin ends up above or below your fingers after drilling. Chapter 5.'] },
       { h: 'Pocket', p: ['The 1-3 pocket for a right-hander (1-2 for a left-hander). Best at board 17½. Chapter 9.'] },
       { h: 'Rev rate', p: ['How many times the ball turns in a minute off your hand. Chapter 2.'] },

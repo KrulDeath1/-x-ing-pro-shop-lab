@@ -21,7 +21,7 @@ X-ING Pro Shop Lab turns a bowler's numbers (PAP, speed, rev rate, axis tilt and
 
 All four are confirmed as the claim (2026-11-11):
 
-1. **Physics, not lookup.** A rigid-body simulation of the drilled ball on the bowler's own oil pattern (flare, axis migration, the pin-to-spin line rev-up, the Rule of the N), instead of the same chart answer for everyone.
+1. **Physics, not lookup.** A rigid-body simulation of the drilled ball on the bowler's own oil pattern (flare, axis migration, the pin-to-spin line crossing, the Rule of the N), instead of the same chart answer for everyone.
 2. **Learns from real shots.** Logged shots retune the lane, so predictions move toward what this bowler's ball really did.
 3. **Explains its reasons.** Every layout comes with the why, in Dual Angle and VLS terms a driller trusts and plain words a bowler understands.
 4. **The whole shop in one place.** Fit specs, arsenal and drill history, drill sheets with the shop's name and logo, and a customer list: a pro shop workbench, not just a calculator.

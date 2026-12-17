@@ -5,7 +5,7 @@
    so the sim should reach ~17.5 at the pins with the robot's entry angle and boards crossed. */
 import { EASY_STREET } from './sim-compare.browser.js';
 
-const KNOBS = ['MU_OIL', 'MU_DRY', 'OIL_UL', 'TRACK_PEN', 'FILM_W0', 'FILM_W1', 'GRIT_K', 'CR_OIL', 'CR_DRY', 'BRUSH_LAY', 'BRUSH_PICK', 'FILM_FULL'];
+const KNOBS = ['MU_OIL', 'MU_DRY', 'OIL_UL', 'TRACK_PEN', 'FILM_W0', 'FILM_W1', 'GRIT_K', 'CR_OIL', 'CR_DRY', 'BRUSH_LAY', 'BRUSH_PICK', 'FILM_FULL', 'AIR_CD', 'ROLL_RES', 'SPIN_REV'];
 const EXPOSE = ['readState', 'throwFor', 'resolveLayout', 'placeAll', 'drilledSpecs', 'inertia', 'makeFriction', 'releaseOrientation',
   'simulate', 'motionStats', 'aim', 'alphaThrough', 'interpAtY', 'allBalls', 'dbBall', 'machineLay', 'playSpread', 'effectiveLength',
   'laneSide', 'laneOilUL', 'laneOil', 'CONTACT_Y', 'D2R', 'ALL_PATTERNS', 'COVER', 'GRIT', 'COVER_OIL'];
@@ -110,7 +110,7 @@ export function onPattern(patName, brand, name, bow, lay = 20, k = {}) {
 export function hold(k = {}) {
   rows(k); const dA = Math.atan2(41.5 / 39 / 12, 15.5) * 180 / Math.PI;
   const per = shots.map(x => { const cfg = cfgOf(x, x.s.laydown), a = S.aim(cfg), p = d => S.motionStats(S.simulate(cfg, a.alpha + d), 0).pins;
-    return { inside: p(dA) - 17.5, outside: 17.5 - p(-dA) }; }).filter(r => isFinite(r.inside) && isFinite(r.outside));
+    return { inside: p(-dA) - 17.5, outside: 17.5 - p(dA) }; }) // +dA turns the launch toward the gutter: an outside miss.filter(r => isFinite(r.inside) && isFinite(r.outside));
   return { inside: +mean(per.map(r => r.inside)).toFixed(2), outside: +mean(per.map(r => r.outside)).toFixed(2), straight: 3.87 };
 }
 export const knobs = () => window.__getK();
