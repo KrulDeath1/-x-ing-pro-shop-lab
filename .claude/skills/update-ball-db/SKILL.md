@@ -55,7 +55,8 @@ Rules behind the fields:
   "1500p" if the top grit is 2000 or less, else "polish". Otherwise the nearest of 360/500/1000/1500/2000/3000/4000.
   Write the box finish as the maker states it, with the grit number.
 - **Weights**: the 15 lb numbers are required. Light weights (12-13 lb) often use a different weight block, so record
-  each weight's own numbers, not copies of the 15 lb ones.
+  each weight's own numbers, not copies of the 15 lb ones. Exception, spare balls (polyester, or the maker calls it a
+  spare ball): when the maker gives one set of numbers, use them for every weight it sells (user's rule 2026-12-16).
 - **Correction of a built-in**: same brand + name exactly, or it becomes a second ball.
 
 ## Checking the list (audit)
