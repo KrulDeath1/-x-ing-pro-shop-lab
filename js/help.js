@@ -265,7 +265,7 @@ export const ARTICLES = [
     sections: [
       { h: 'Two ways a ball “hits hard”', p: [
         'People mean two different things by a ball that hits hard. One is <b>momentum</b>: how hard the ball is to stop or turn. It is weight times speed. The other is <b>energy</b>: how much work the ball can do to the pins. It is half the weight times the speed <i>squared</i>.',
-        'That square is the whole story. Make a ball twice as heavy and you double both. Make it twice as fast and you double the momentum but get <b>four times</b> the energy. Speed is the strong lever; weight is the weak one.',
+        'The square is why speed wins. Make a ball twice as heavy and you double both. Make it twice as fast and you double the momentum but get <b>four times</b> the energy.',
       ] },
       { h: 'A heavier ball leaves your hand slower', p: [
         'Your swing, your footwork and your strength give the ball about the same push whatever it weighs. Put that same push into a heavier ball and it comes off your hand slower. A bowler who throws a 15 lb ball at 16 mph throws a 16 lb ball at about 15 mph, and a 14 lb ball at about 17 mph.',
@@ -276,7 +276,7 @@ export const ARTICLES = [
         'Where the pin goes depends only on where on the pin the ball touched. Hit the pocket, about board 17½ for a right-hander, and the headpin leaves about 24° to the left. The ball bends about 11½° to the right.',
       ], fig: 'deflection' },
       { h: 'Lighter balls deflect only a hair more', p: [
-        'A lighter ball is knocked off line a little more, because the pin is a bigger share of the weight in the collision. How much more? About 1° per pound. By the time the ball reaches the 3-pin, that is about ⅛ of an inch per pound, so a 12 lb ball ends up about half a board off where a 16 lb ball would. Most bowlers will never see it.',
+        'A lighter ball is knocked off line a little more, because the pin is a bigger share of the weight in the collision, but only by about 1° per pound. By the time the ball reaches the 3-pin, that is about ⅛ of an inch per pound, so a 12 lb ball ends up about half a board off where a 16 lb ball would. Most bowlers will never see it.',
         'Speed doesn’t change the deflection angle at all. A faster ball sends the pin off faster and keeps more of its own speed, but both bend by the same angle. “Throw it harder so it drives through” doesn’t change where the ball goes after the hit.',
       ] },
       { h: 'Entry angle beats weight', p: [
@@ -316,7 +316,7 @@ export const ARTICLES = [
     sections: [
       { h: 'What rev rate is', p: [
         '<b>Rev rate</b> is how many times the ball turns over in a minute, counted right after it leaves your hand: revolutions per minute, or rpm. A league bowler is usually somewhere between 200 and 300. Strong one-handed players are around 350 to 400. Two-handers can go past 500.',
-        'The app sorts rev rates like this: under 250 is low, 250 to 350 medium, 350 to 450 high, and more than that very high. These are bands, not grades. Plenty of great bowlers have low rev rates.',
+        'The app sorts rev rates like this: under 250 is low, 250 to 350 medium, 350 to 450 high, and more than that very high. A low band is no judgment; plenty of great bowlers have low rev rates.',
       ] },
       { h: 'Where revs come from', p: [
         'Revs come from your fingers pulling the ball forward and up as it leaves your hand. The thumb has to come out first, so the fingers have something to turn. Bending your wrist and fingers forward through the release adds revs; letting the wrist fold back (“snapping it open”) takes them away, because it pushes the holes the wrong way.',
@@ -324,14 +324,14 @@ export const ARTICLES = [
       ] },
       { h: 'The ball changes your rev rate', p: [
         'Your release puts the same twist into any ball, but a ball that is harder to spin turns slower. How hard a ball is to spin is set by its weight and its <b>RG</b>, how far from the center its weight sits (chapter 4). A ball with a lower RG has its weight closer to the middle and spins up faster.',
-        'The difference is real. A bowler measured at 275 rpm with an RG 2.54 ball gets about 293 rpm from the same release with a 2.46 ball, and about 226 with a 2.80 ball. So you have a rev range, not one number. It is also why low RG balls feel stronger: part of it is that you are spinning them faster.',
+        'A bowler measured at 275 rpm with an RG 2.54 ball gets about 293 rpm from the same release with a 2.46 ball, and about 226 with a 2.80 ball. So you have a rev range, not one number. It is also why low RG balls feel stronger: part of it is that you are spinning them faster.',
       ], fig: 'rev-rg' },
       { h: 'Why the ball revs up down the lane', p: [
         'Watch a ball go down the lane and it seems to rev up near the end. It does, and it isn’t the core. A ball leaves your hand turning far slower than it would need to just roll: a ball rolling at 16 mph turns about 626 times a minute, more than twice what almost anyone throws. So for the first part of the lane the ball is <b>skidding</b>, sliding over the oil faster than it is turning.',
         'Friction slowly closes that gap. Each bit of friction adds a little spin and takes away a little speed, until the ball is turning exactly once for every 27 inches it travels. That is <b>roll</b>. The energy for the extra revs comes out of the ball’s speed, so a ball that leaves your hand with more revs has less to make up, and gets to the pins a little faster.',
       ], fig: 'skid-roll' },
       { h: 'Speed and revs go together', p: [
-        'Rev rate on its own doesn’t say much. What matters is how it matches your speed. More revs for your speed and the ball reads the lane early and hooks a lot; more speed for your revs and it goes long and straighter. The app calls a bowler <b>matched</b> when the rev rate is close to what the speed wants: about 300 rpm at 16 mph on the lane monitor, 350 at 17 mph, 50 more for each mile an hour.',
+        'Rev rate only means something next to your speed. More revs for your speed and the ball reads the lane early and hooks a lot; more speed for your revs and it goes long and straighter. The app calls a bowler <b>matched</b> when the rev rate is close to what the speed wants: about 300 rpm at 16 mph on the lane monitor, 350 at 17 mph, 50 more for each mile an hour.',
         'On the <b>Bowler read</b> card you will see one of five labels, from <i>strongly speed-dominant</i> to <i>strongly rev-dominant</i>. They decide which way the app leans when it picks a layout: a rev-dominant bowler gets a layout that saves energy for later, a speed-dominant one gets a layout that starts the ball earlier.',
       ] },
       { h: 'Measuring your rev rate', p: [
@@ -412,7 +412,7 @@ export const ARTICLES = [
       ], widget: 'three-axes' },
       { h: 'The RG your ball actually spins with', p: [
         'Your ball doesn’t spin around the pin, or the PSA. It spins around your PAP. So the RG that counts is the <b>RG about your PAP</b>: a blend of the three RGs, weighted by how close each axis is to your PAP. An axis right on the PAP counts fully; an axis 6¾" away doesn’t count at all.',
-        'Put the pin on your PAP and the ball spins at its low RG. Move the pin 6¾" away and the PSA and intermediate axes take over. Most layouts land in between. This is why makers’ drilling charts list the RG for each layout: it is a result of the layout, not just the ball.',
+        'Put the pin on your PAP and the ball spins at its low RG. Move the pin 6¾" away and the PSA and intermediate axes take over. Most layouts land in between. This is why makers’ drilling charts list the RG for each layout: it depends on the layout as well as the ball.',
         'And as the axis wanders down the lane, it moves along a path where the RG stays about the same. So the RG about your PAP is close to the RG the ball has for the whole shot.',
       ], widget: 'rg-pap' },
       { h: 'Drilling changes the numbers', p: [
@@ -594,7 +594,7 @@ export const ARTICLES = [
         'Most good shots come in at 4° to 6°. Past about 6° the gain is small.',
       ] },
       { h: 'Speed and weight', p: [
-        'More speed makes the ball deflect a little less, but it also sends the pins in straighter lines with less mixing. Within normal speeds, the strike rate barely changes. A lighter ball deflects a bit more, so it carries a little less on the same hit, but the difference between 14 and 16 lb is a few strikes in a hundred, not a different game (chapter 1).',
+        'More speed makes the ball deflect a little less, but it also sends the pins in straighter lines with less mixing. Within normal speeds, the strike rate barely changes. A lighter ball deflects a bit more, so it carries a little less on the same hit, but the difference between 14 and 16 lb is only a few strikes in a hundred (chapter 1).',
       ] },
       { h: 'How the app works out carry', p: [
         'The app runs a pin simulation: the ball and all ten pins colliding, with the pins hitting each other, the kickbacks and the pit. It runs every combination of board, angle and ball weight many times, with the pins nudged slightly on their spots each time, as they are in a real pin deck. The results are kept in a table and set to match USBC’s measured strike rates.',
@@ -659,7 +659,7 @@ export const ARTICLES = [
         'A move changes where the ball goes; a ball changes how it reacts. If you have moved far enough that you’re fighting the lane, a bigger angle that needs more hook or a straighter one that needs less, it is time for another ball. As the lanes break down, players usually go to a weaker or shinier ball and move in.',
       ] },
       { h: 'Building an arsenal', p: [
-        'A good arsenal is a set of balls that each do something different, from strongest to weakest: a strong ball for heavy oil and fresh lanes, a benchmark ball that reads the lane and is easy to control, a weaker or shinier ball for drier lanes and later in a block, and a plastic ball for spares. Two balls that react the same are one ball twice.',
+        'A good arsenal is a set of balls that each do something different, from strongest to weakest: a strong ball for heavy oil and fresh lanes, a benchmark ball that reads the lane and is easy to control, a weaker or shinier ball for drier lanes and later in a block, and a plastic ball for spares. Two balls that react the same fill only one spot.',
         'The <b>Arsenal coverage</b> chart simulates every ball in your bag for you, on the pattern you pick, each on its own best line. Left to right is when the hook starts; bottom to top is how much it hooks in all. Gaps on the chart are where the next ball should go, and <b>Suggest next ball</b> lists balls that would fill the biggest one.',
       ] },
       { h: 'Surface is the cheap change', p: [
@@ -700,7 +700,7 @@ export const ARTICLES = [
     ],
     disagree: [
       'A simulation can make choices look more certain than they are. Two layouts that come out a board apart in the app may bowl the same on a real lane.',
-      'Some drillers trust feel and experience over any model. The app is meant to sit alongside that, not replace it.',
+      'Some drillers trust feel and experience over any model. The app is meant to be used alongside that experience.',
     ],
     numbers: [
       '<b>Steps:</b> 1,000 a second, about 2,500 for a shot. At each one: friction = the lane’s grip × the ball’s weight, pointing against the way the contact point slides.',
