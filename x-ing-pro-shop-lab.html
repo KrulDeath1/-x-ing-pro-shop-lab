@@ -1818,38 +1818,6 @@ function gripHoles(b, grip) {
   holes.fromFit = !!(F && isFinite(ccM)); holes.sizesFromFit = !!(F && ["mf", "rf", "th"].some(k => isFinite(F.size?.[k]) && F.size[k] > 0.3));
   return holes;
 }
-function flare(b, ball, geo, tiltDeg) {
-  const a0 = llToV(estTilt(b).both?.papFix ?? geo.pap), N0 = llToV(geo.pin);
-  const n0 = V.dot(a0, N0) >= 0 ? N0 : V.sc(N0, -1);
-  const theta0 = Math.acos(clamp(V.dot(a0, n0), -1, 1));
-  const diffF = clamp(ball.diff / 0.05, 0.1, 1.6), revF = Math.sqrt(clamp(b.revs / 300, 0.3, 1.8));
-  const flareIn = clamp(5.5 * diffF * Math.sin(2 * theta0) * revF, 0.15, 8.5);
-  const N = 10, ws = []; let sum = 0;
-  for (let k = 0; k < N - 1; k++) { const w = Math.pow(0.78, k); ws.push(w); sum += w; }
-  const psaV = geo.psa ? llToV(geo.psa) : null;
-  let a = a0.slice(); const axes = [a0];
-  for (let k = 0; k < N - 1; k++) {
-    const n = V.dot(a, N0) >= 0 ? N0 : V.sc(N0, -1);
-    let dir = V.sub(V.sc(a, V.dot(a, n)), n);
-    dir = V.len(dir) < 1e-6 ? [1, 0, 0] : V.norm(dir);
-    dir = V.sc(dir, ball.diff || 0.01);
-    if (psaV && ball.intdiff > 0) { const t2 = V.sub(psaV, V.sc(a, V.dot(a, psaV))); if (V.len(t2) > 1e-6) dir = V.add(dir, V.sc(V.norm(t2), ball.intdiff * 3)); }
-    dir = V.norm(dir);
-    const d = (flareIn / R) * ws[k] / sum;
-    a = V.norm(V.add(V.sc(a, Math.cos(d)), V.sc(dir, Math.sin(d))));
-    axes.push(a);
-  }
-  const rho = (90 + tiltDeg) * D2R;
-  const rings = axes.map(ax => circleAround(ax, rho, 120));
-  // closest approach of rings to gripping holes
-  const hits = [];
-  for (const h of geo.holes) {
-    const hv = llToV(h.p); let minD = 1e9;
-    for (const ring of rings) for (const p of ring) { const dd = Math.acos(clamp(V.dot(p, hv), -1, 1)) * R; if (dd < minD) minD = dd; }
-    if (minD < h.d / 2) hits.push(h.name);
-  }
-  return { flareIn, theta0, rings, axes, hits };
-}
 
 /* ---------- lane physics ---------- */
 const BW = (41.5 / 39) / 12;     // board width, ft
@@ -3669,7 +3637,7 @@ function analyze(state, X, rec) {
   const L = resolveLayout(raw, state.ball);
   const geo = placeAll(state.b, state.ball, state.grip, L);
   const tilt = estTilt(state.b), rot = estRot(state.b);
-  const fl = flare(state.b, state.ball, geo, tilt.v);
+  const fl = {}; // hole hits / near misses, from the simulated track below
   const spec = drilledSpecs(state.ball, L, geo);
   const th = tilt.v * D2R, ph = rot.v * D2R, axis = [-Math.cos(th) * Math.cos(ph), -Math.cos(th) * Math.sin(ph), Math.sin(th)];
   const thr = throwFor(state.b, state.ball);
