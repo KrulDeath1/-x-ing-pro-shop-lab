@@ -69,7 +69,9 @@ Memory folder `C:\Users\ryuza\.claude\projects\C--Users-ryuza-Documents-X-ING-Pr
 | `book-spares.md` | the calculated spare system, its tables and math | spare advice |
 
 Each file ends with a "Where the app disagrees" list: check it before changing that area, and update it when you fix a
-gap. To quote exact lines, re-extract the user's PDF with `pdftotext -layout` (path in `book-physics.md`).
+gap. The list opens with a dated **Status** line (what's fixed and what's still open); trust that line over older items
+below it. Line numbers in the notes are old, so find code by function or constant name (`releaseSpeed`, `SPIN_REV`,
+`modelSpecs`, `leaveMove`...). To quote exact lines, re-extract the user's PDF with `pdftotext -layout` (path in `book-physics.md`).
 
 Related: `pin-physics-sources`, `pin-sim-vs-book-leaves`, `physics-book-decisions` (Help "How it works"), and the
 `sim-calibrate` skill for checking the sim against these numbers.
