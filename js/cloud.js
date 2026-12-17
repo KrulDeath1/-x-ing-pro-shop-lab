@@ -398,7 +398,7 @@ function mount() {
       box.innerHTML = `<button class="btn" type="button" data-a="signin">Sign in</button>`;
       return;
     }
-    const s = { saving: 'Saving…', saved: 'Saved', offline: 'Offline — saved on this device', failed: 'Not saved to your account',
+    const s = { saving: 'Saving…', saved: 'Saved', offline: 'Offline — saved on this device', failed: 'Saved on this device only',
       full: 'Device storage full — last change not saved' }[status] || '';
     box.innerHTML = `<span class="sync ${status}" title="${esc(status === 'failed' ? failMsg : '')}">${s}</span><button class="btn" type="button" data-a="account" title="${esc(user.email)}">${esc(profile?.display_name || user.email)} <span class="plan-badge ${cloud.isPaid ? 'paid' : ''}">${planName()}</span></button>`;
   };
@@ -538,7 +538,7 @@ function openAccount() {
     <div>${esc(user.email)} · ${p.account_type === 'shop' ? 'Pro shop' : 'Bowler'}</div>
     <div>Plan: <span class="plan-badge ${cloud.isPaid ? 'paid' : ''}">${planName()}</span>${p.plan_status === 'trialing' ? ' (trial)' : ''}${renews ? ` · renews ${esc(renews)}` : ''}</div>
     <div class="hint">${status === 'offline' ? 'Some changes are only on this device. They upload when you’re back online.'
-      : status === 'failed' ? `Some changes are only on this device: your account refused them (${esc(failMsg)}).`
+      : status === 'failed' ? `Some changes are saved only on this device because your account wouldn’t accept them. Email Proshoplab@gmail.com and include this message: ${esc(failMsg)}`
       : status === 'full' ? 'This device’s storage is full, so your last change wasn’t saved. Delete bowlers or balls you no longer need.'
       : 'Your bowlers, balls, shots and lane calibration are saved to your account.'}</div>
     <div class="row2">
