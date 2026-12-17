@@ -968,7 +968,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         </div>
         <div>
           <div class="stats" id="statsHost"></div>
-          <p class="hint" data-pl="Notes" data-why="how-the-app-works">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.17 on dry lane), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
+          <p class="hint" data-pl="Notes" data-why="how-the-app-works">How it works: the ball is simulated as a solid body sliding and rolling on the lane (friction about 0.02 in oil, 0.13 on dry lane, plus air drag and rolling resistance), turning by the drilled ball's RG / differential / intermediate differential oriented by your layout, so track flare and axis migration come out of the simulation. Also modeled: oil picked up and absorbed by the cover, oil thinning down the pattern, how the layout changes the drilled RG and differentials, the drilling angle + VAL angle timing (sum and ratio), the rev-up where the axis crosses the pin-to-spin line, and static weight after drilling (the center of mass sits off center, so the ball wobbles slightly as it turns). Pin deck: the ball and all ten pins collide (seen from above); strike chance and likely leaves come from many such runs with the pins a hair off their spots, matched to real strike rates by pocket board. Not modeled: lane topography, pins flying in 3D. Use it to compare layouts; confirm on the lanes.</p>
         </div>
       </div>
       <div id="laneSet" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
@@ -1641,7 +1641,7 @@ function throwFor(b, ball) {
   // throw down to ~3 mph / ~80 rpm, and the ball would barely react to speed or rev changes
   const m0 = refOk(b).wt ? b.refWt : m, rg0 = refOk(b).rg ? b.refRg : rg;
   const mph = releaseSpeed(b) * m0 / m, rpm = (b.revsTrue ?? b.revs) * (m0 * rg0 * rg0) / (m * rg * rg);
-  return { mph, rpm, adjusted: Math.abs(m0 - m) > 0.01 || Math.abs(rg0 - rg) > 0.0005 };
+  return { mph, rpm, wt: m, adjusted: Math.abs(m0 - m) > 0.01 || Math.abs(rg0 - rg) > 0.0005 };
 }
 const AXIS_SRC = { photo: 'PAP photo', tracker: 'release tracker' };
 function estTilt(b) {
@@ -2219,6 +2219,11 @@ function inertia(spec, geo) { // per unit mass, ft^2, in the ball's local (layou
    SPIN_REV = extra grip share once fully revved up; SPIN_EPS = how far past the line (as a sine) counts as crossed,
    so the averaged axis has to really get to the other side. */
 const SPIN_REV = 0.2, SPIN_EPS = 0.004;
+/* Speed lost to things other than lane friction. Measured shots lose 3-4 mph from launch to the pins (Specto's speed-loss
+   field; Topend Sports 3-3.5 mph); lane friction alone lost 2-3 mph in the sim (2026-12-16). AIR_CD = drag coefficient of
+   the ball (smooth sphere ~0.47 at Re ~1e5), drag = 1/2 rho Cd A v^2. ROLL_RES = rolling resistance (force / weight) of
+   ball on lane: no public measurement, so it is fitted to the measured loss. Both act through the ball's center. */
+const AIR_CD = 0.47, ROLL_RES = 0.015;
 const COVER_OIL = { solid: { absorb: 0.35 }, hybrid: { absorb: 0.28 }, pearl: { absorb: 0.22 }, urethane: { absorb: 0.03 }, plastic: { absorb: 0.01 } };
 /* Surface (grit) acts differently in each part of the lane ("Bowling Beyond the Basics" ch. 8, tribology):
    - thick oil in the heads (hydrodynamic): the oil film keeps the surface off the lane, so grit barely matters;
@@ -2263,8 +2268,9 @@ function dualTiming(L, core, drilledInt) {
 // Dry was the clean-lane 0.20 until 2026-12-08; Radical's robot shots (robot-data/, known speed, revs and axis) went
 // ~6 boards high on their own lines at 0.20 and fit best at 0.12; once BRUSH_LAY carried the outside oil further
 // (0.02), 0.20 fit again: entry 4.1 / impact 5.1 deg vs the robot's 4.2 / 5.4 in Radical's Specto zones. 0.17 once the
-// carried film followed the oil depth (FILM_FULL): robot-line miss 3.2 -> 2.65 boards, entry 4.1 / impact 5.1.
-const MU_OIL = 0.02, MU_DRY = 0.17;
+// carried film followed the oil depth (FILM_FULL): robot-line miss 3.2 -> 2.65 boards, entry 4.1 / impact 5.1. 0.13 once
+// air drag and rolling resistance gave the measured 3-4 mph speed loss (2026-12-16): miss 2.53, entry 3.9 / impact 5.25.
+const MU_OIL = 0.02, MU_DRY = 0.13;
 /* Oil depth (uL per board-foot; 5 ~ 24 oil units) that fully loads the ball's track. Until 2026-12-08 any oil loaded it
    fully, so a ball missing inside into a house shot's heavy middle left the pattern with the same film as one off the
    thin edge and skidded no further: a 1-board inside miss at the arrows went ~3 boards high (straight line: 3.9), no
@@ -2317,6 +2323,7 @@ function simulate(cfg, alphaDeg, record = false) {
   const eInt = cfg.inert.eInt, revT = 60 / Math.max(60, cfg.rpm);
   let axAvg = null, side0 = 0, cross = null;
   const cgL = cfg.inert.cg;
+  const dragK = 0.5 * 0.002377 * Math.PI * Rf2 * AIR_CD / ((cfg.wt || 15) / g); // air at sea level, slug/ft^3; per ft
   while (py < 60 && t < 6) {
     Rm = qToM(q);
     const Iinv = rart(Rm, cfg.inert.Inv), om = mv(Iinv, Lw);
@@ -2366,6 +2373,8 @@ function simulate(cfg, alphaDeg, record = false) {
     if (record && i % 4 === 0) pts.push({ t, px, py, b, vx, vy, slip: s, q: q.slice(), c: cl, oil: o, wl: V.norm(mtv(Rm, om)) });
     else if (!record && i % 10 === 0) pts.push({ t, px, py, b, vx, vy, slip: s });
     vx += jx; vy += jy;
+    const vv = Math.hypot(vx, vy), dv = Math.min(vv, (dragK * vv * vv + ROLL_RES * g) * dt); // drag + rolling resistance
+    if (dv > 0) { vx -= dv * vx / vv; vy -= dv * vy / vv; } // friction then shares the loss with the spin
     if (r) Lw = V.add(Lw, V.cross(r, [jx, jy, g * dt])); // friction + normal force (= weight; the tiny bob is ignored)
     else Lw = [Lw[0] + Rf * jy, Lw[1] - Rf * jx, Lw[2]];
     const omN = mv(rart(qToM(q), cfg.inert.Inv), Lw), wl = V.len(omN);

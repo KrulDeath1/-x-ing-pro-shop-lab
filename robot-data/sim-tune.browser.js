@@ -5,7 +5,7 @@
    so the sim should reach ~17.5 at the pins with the robot's entry angle and boards crossed. */
 import { EASY_STREET } from './sim-compare.browser.js';
 
-const KNOBS = ['MU_OIL', 'MU_DRY', 'OIL_UL', 'TRACK_PEN', 'FILM_W0', 'FILM_W1', 'GRIT_K', 'CR_OIL', 'CR_DRY', 'BRUSH_LAY', 'BRUSH_PICK', 'FILM_FULL'];
+const KNOBS = ['MU_OIL', 'MU_DRY', 'OIL_UL', 'TRACK_PEN', 'FILM_W0', 'FILM_W1', 'GRIT_K', 'CR_OIL', 'CR_DRY', 'BRUSH_LAY', 'BRUSH_PICK', 'FILM_FULL', 'AIR_CD', 'ROLL_RES'];
 const EXPOSE = ['readState', 'throwFor', 'resolveLayout', 'placeAll', 'drilledSpecs', 'inertia', 'makeFriction', 'releaseOrientation',
   'simulate', 'motionStats', 'aim', 'alphaThrough', 'interpAtY', 'allBalls', 'dbBall', 'machineLay', 'playSpread', 'effectiveLength',
   'laneSide', 'laneOilUL', 'laneOil', 'CONTACT_Y', 'D2R', 'ALL_PATTERNS', 'COVER', 'GRIT', 'COVER_OIL'];
