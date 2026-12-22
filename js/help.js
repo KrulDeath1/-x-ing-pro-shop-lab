@@ -506,7 +506,7 @@ export const ARTICLES = [
     ],
     numbers: [
       '<b>Base friction:</b> 0.02 in oil, 0.155 on dry boards. Each cover multiplies those: solid 1.15 / 1.12, hybrid 1.00 / 1.08, pearl 0.80 / 1.05, urethane 1.35 / 0.70, plastic 0.55 / 0.35 (oil / dry).',
-      '<b>Grit:</b> 500 = 1.30, 1000 = 1.18, 2000 = 1.00, 4000 = 0.87, polish = 0.76. In the oil the app multiplies by it, and again by a share of it that grows as the oil thins (a quarter in thick oil, 1.3 times in the thinnest). On dry boards it flips and is small: polish grips about 4% more than 2000, 500 about 5% less.',
+      '<b>Grit:</b> 500 = 1.30, 1000 = 1.19, 2000 = 1.00, 4000 and polish = 0.75, set from the surface roughness USBC measured at each grit (4000 and polish measure about the same). In the oil the app multiplies by it, and again by a share of it that grows as the oil thins (a quarter in thick oil, 1.3 times in the thinnest). On dry boards it flips and is small: polish grips about 4% more than 2000, 500 about 5% less.',
       '<b>Absorption:</b> fast 1.5 ×, medium 1 ×, slow 0.55 × the cover type’s usual rate. <b>Wear:</b> grip loss = 10% × (1 − e^(−games ÷ 70)) for a medium solid: about 6% at 70 games.',
     ],
   },
