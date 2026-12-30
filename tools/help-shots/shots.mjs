@@ -37,6 +37,25 @@ const tapPins = (...ns) => async p => { for (const n of ns) await p.locator(`#gw
 // the Sample bowler can't log games, so the game wizard shots save its numbers as a bowler of this throwaway profile
 const own = async p => { await openInputs(p); await p.fill('#bName', 'My bowler'); await p.click('#bSave'); await openInputs(p); };
 const noBowler = async p => { await openInputs(p); await p.selectOption('#bSaved', ''); await p.fill('#bName', ''); await openInputs(p); };
+// a drawn ball (PAP 5" over, 1/2" up, seen from 3 ft) taken through the PAP steps to the answer; points are photo pixels
+const papResult = async p => {
+  const W = 720, H = 960, C = [372, 465], R = 235, holes = [[317, 596], [291, 335], [345, 334]];
+  const ring = [[208, 305], [197, 325], [188, 348], [180, 372], [175, 399], [173, 427], [173, 456], [175, 483], [179, 512], [186, 540], [196, 568], [207, 593], [220, 616], [234, 637], [250, 655], [262, 666]];
+  const url = await p.evaluate(([W, H, C, R, holes, ring]) => {
+    const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), disc = (q, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(...q, r, 0, 7); x.fill(); };
+    x.fillStyle = '#b9ab95'; x.fillRect(0, 0, W, H); const g = x.createRadialGradient(C[0] - 70, C[1] - 80, 20, ...C, R); g.addColorStop(0, '#6d49a8'); g.addColorStop(1, '#2d1650'); disc(C, R, g);
+    holes.forEach((q, i) => disc(q, i ? 21 : 26, '#080808')); x.strokeStyle = '#ffe600'; x.lineWidth = 3; x.beginPath(); ring.forEach(q => x.lineTo(...q)); x.stroke();
+    return c.toDataURL('image/png');
+  }, [W, H, C, R, holes, ring]);
+  await p.click('#btnPapRing');
+  await p.setInputFiles('#papFile', { name: 'ball.png', mimeType: 'image/png', buffer: Buffer.from(url.split(',')[1], 'base64') });
+  const next = () => p.click('#papNext:not([disabled])'), at = async (q, whole) => { // photo pixels to the screen: the whole photo, or cropped to the ball
+    const b = await p.locator('#papCanvas').boundingBox(), h = R * 1.08, k = b.width / (whole ? W : 2 * h); return [b.x + (q[0] - (whole ? 0 : C[0] - h)) * k, b.y + (q[1] - (whole ? 0 : C[1] - h)) * k]; };
+  await next(); await p.mouse.click(...await at([C[0] + 40, C[1] + 150], true)); await next();
+  for (const q of holes) { await p.mouse.click(...await at(q)); await next(); }
+  const [a, ...rest] = await Promise.all(ring.map(q => at(q))); await p.mouse.move(...a); await p.mouse.down(); for (const q of rest) await p.mouse.move(...q); await p.mouse.up(); await next();
+  if (await p.locator('#papGap').isVisible()) { await p.selectOption('#papGap', '36'); await next(); }
+};
 const game = (...fs) => steps(own, wizard, ...fs);
 
 /* Each shot: file name (help/<name>.jpg), the view to set up (prep), what to highlight (mark: CSS selectors, one box
@@ -60,7 +79,7 @@ const SHOTS = [
   // Find your PAP from an oil ring photo (steps 1, 4-6 are diagrams)
   { name: 'pap-trace-2', prep: go('bowler'), mark: ['#btnPapRing'], frame: '#bowlerCard' },
   { name: 'pap-trace-3', prep: steps(go('bowler'), p => p.click('#btnPapRing')), mark: ['#papCamBtn'], frame: '#papDlg' },
-  { name: 'pap-trace-7', prep: steps(go('bowler'), p => p.click('#btnPapRing')), mark: ['#papApply'], frame: '#papDlg' },
+  { name: 'pap-trace-7', prep: steps(go('bowler'), papResult), mark: ['#papApply'], frame: '#papDlg' },
   // Add a ball and get a layout
   { name: 'ball-and-layout-1', prep: go('bowler'), mark: ['#ballSearch', '#ballWt'], frame: '#ballCard' },
   { name: 'ball-and-layout-2', prep: go('bowler'), mark: ['#grit'], frame: '#ballCard' },
