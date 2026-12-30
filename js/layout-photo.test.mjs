@@ -9,7 +9,7 @@ const grab = n => { const i = h.indexOf(`function ${n}(`); let d = 0; for (let k
 const line = re => h.match(re)[0];
 const src = [line(/const R = .*;/), line(/const D2R = .*;/), line(/const clamp = .*;/), line(/const V = \{[\s\S]*?\n\};/),
   line(/const ll = .*;/), line(/const llToV = .*;/), line(/const vToLL = .*;/), grab('dest'), grab('gcDist'), grab('bearing'), grab('placeAll'),
-  grab('tapToBall'), grab('photoGripLL'), grab('layoutFromMarks'), grab('pinFromTape')].join('\n');
+  grab('tapToBall'), grab('gripFrame'), grab('photoGripLL'), grab('layoutFromMarks'), grab('pinFromTape')].join('\n');
 const M = new Function('const gripHoles = () => [];' + src + '; return { R, ll, llToV, gcDist, placeAll, photoGripLL, layoutFromMarks, pinFromTape };')();
 
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b}`);
@@ -43,5 +43,17 @@ it('a straight-down photo maps taps into the grip frame, mirrored for lefties', 
     const holes = [M.ll(0, -1.6), M.ll(-0.45, 1.6), M.ll(0.45, 1.6)].map(p => px(p, s));
     const G = M.photoGripLL(c, e, holes, hand), want = M.ll(2, 2.5), got = G(px(want, s));
     near(M.gcDist(got, want), 0, 0.01, hand + ' tap'); // the app's grip center sits a hair off ll(0, 0) for these holes
+  }
+});
+
+it('no thumb hole: the finger holes are the center, and a tap on the centerline sets straight up', () => {
+  const c = { x: 400, y: 350 }, e = { x: 700, y: 350 }, a = 0.4; // the photo is turned a little, as by hand
+  for (const [hand, s] of [['R', 1], ['L', -1]]) {
+    const px = p => { const v = M.llToV(p), x = s * v[0], y = v[1]; return { x: 400 + 300 * (x * Math.cos(a) - y * Math.sin(a)), y: 350 - 300 * (x * Math.sin(a) + y * Math.cos(a)) }; };
+    const want = M.ll(3, 1.5), line = { ...px(M.ll(0, -3.5)), line: true }, off = (mid, rid, l) => M.gcDist(M.photoGripLL(c, e, [l, px(mid), px(rid)], hand)(px(want)), want);
+    const level = [M.ll(-0.55, 0), M.ll(0.55, 0)], tilted = [M.ll(-0.55, 0.06), M.ll(0.55, -0.06)];
+    near(off(...level, undefined), 0, 1e-6, hand + ' finger holes only'); near(off(...level, line), 0, 1e-6, hand + ' with the line');
+    near(off(...tilted, line), 0, 0.01, hand + ' holes off level, with the line');
+    assert.ok(off(...tilted, undefined) > 0.3, 'without the line, holes 1/8" off level turn the grip');
   }
 });

@@ -38,7 +38,7 @@ Decided in a grilling session. Nothing built yet.
 - Each tap → unit sphere along its sight line, using the "Phone to ball" distance (6 in … 4 ft, default 3 ft). Reject taps outside the outline.
   Added after the first real-ball test (2026-12-09, true PAP 5 3/4 × 1 up): at ~1 ft the far-camera math read 1/4–1/2" short on over; 3 ft zoomed was within 1/8".
 - Loupe while a finger is down (6×, crosshair), like Plug colors.
-- Grip frame: grip center = midpoint between thumb and the midpoint of the two finger holes; "up" = toward the fingers along the midline.
+- Grip frame: grip center = midpoint between thumb and the midpoint of the two finger holes; "up" = toward the fingers along the midline. No thumb hole: center = midpoint of the finger holes, up = along the drawn centerline (see drilled-ball-photo-spec.md).
 - Ring fit: the plane through the ring points (normal = smallest eigenvector of their covariance) → pole n and offset c = n·p.
   Orient n so c ≤ 0 (the PAP is ≥ 90° from the track, as `estTilt` assumes: tilt = d/R − 90°).
   Tilt = asin(−c); ring diameter over the ball = 2R(90° − tilt).

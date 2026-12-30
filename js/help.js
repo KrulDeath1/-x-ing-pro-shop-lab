@@ -73,6 +73,7 @@ export const ARTICLES = [
     wrong: [
       'The PAP looks far off: the photo was taken at an angle. Retake it straight down over the grip.',
       'It says a mark is outside the yellow circle: the circle isn’t on the ball’s edge. Press <b>Fix the ball edge</b>; your marks stay.',
+      'No thumb hole: set <b>Style</b> to <i>Two-handed</i>, or <b>Grip</b> in <b>Fit specs</b> to <i>Two-handed (no thumb)</i>. Before the photo, draw a straight line from between the finger holes down toward the palm, square to them and about 4" long. The app asks you to tap it in place of the thumb hole. You can skip it, but up and down will be rough.',
       'A mark is in the wrong place: press <b>Back</b> to that step and move it, or press <b>Clear this step</b> and mark it again. The other marks stay.',
       'Distance matters: the app works out phone-to-ball from your fit spans if they’re on file. If not, it asks. To correct it, press <b>Change distance</b> on the last step.',
       'The photo stays on this device; it is never uploaded.',
@@ -201,7 +202,7 @@ export const ARTICLES = [
     see: ['The fit is saved with the bowler. It prints on the drill sheet and, with <b>Print fit card</b> (Pro), on its own card.'],
     wrong: [
       'The holes land in the wrong place on the ball view: check that the spans are cut to cut, not full span with inserts.',
-      'Two-handed bowler: set <b>Grip</b> to <i>Two-handed (no thumb)</i>; the thumb boxes go away.',
+      'Two-handed bowler: set <b>Grip</b> to <i>Two-handed (no thumb)</i>; the thumb boxes go away, and the photo finders stop asking for a thumb hole.',
     ],
   },
   {
