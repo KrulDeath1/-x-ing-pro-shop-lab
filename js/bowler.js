@@ -196,3 +196,7 @@ export function addFlare(r, inches, today) {
   r.flare = [{ in: Math.round(inches * 100) / 100, date: today }, ...(r.flare || [])].slice(0, 10);
   return r;
 }
+
+/* Boards hooked per foot after the hook starts (total swing over the feet left to the pins). null when it can't be
+   measured: with under 5 ft left, a small change in hook start swings the number. */
+export const backEnd = (swing, hookStart) => Number.isFinite(swing) && Number.isFinite(hookStart) && hookStart <= 55 ? swing / (60 - hookStart) : null;

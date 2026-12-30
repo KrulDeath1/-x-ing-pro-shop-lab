@@ -661,7 +661,7 @@ export const ARTICLES = [
       ] },
       { h: 'Building an arsenal', p: [
         'A good arsenal is a set of balls that each do something different, from strongest to weakest: a strong ball for heavy oil and fresh lanes, a benchmark ball that reads the lane and is easy to control, a weaker or shinier ball for drier lanes and later in a block, and a plastic ball for spares. Two balls that react the same fill only one spot.',
-        'The <b>Arsenal coverage</b> chart simulates every ball in your bag for you, on the pattern you pick, each on its own best line. Left to right is when the hook starts; bottom to top is how much it hooks in all. Gaps on the chart are where the next ball should go, and <b>Suggest next ball</b> lists balls that would fill the biggest one.',
+        'The <b>Arsenal coverage</b> chart simulates every ball in your bag for you, on the pattern you pick, all thrown the same way: laydown 10, over the second arrow. Left to right is when the hook starts; bottom to top is how much it hooks in all. Gaps on the chart are where the next ball should go, and <b>Suggest next ball</b> lists balls that would fill the biggest one.',
       ] },
       { h: 'Surface is the cheap change', p: [
         'Before you buy a ball, try changing a ball you have. Sanding moves a ball toward stronger and earlier (chapter 6); polish moves it toward longer and sharper. A ball sanded to 1000 and the same ball polished can cover a fair part of an arsenal between them.',
@@ -673,7 +673,8 @@ export const ARTICLES = [
     ],
     numbers: [
       '<b>Move sizes</b> the app suggests on a house shot. Carry-down: a touch light → 1 and 1 out; light → 2 and 2 out, or a stronger ball. Roll out: a touch light → 1 and 1 in; light → 2 and 1 or 3 and 2 in; way light → 5 and 5 or 5 and 3 in. High: a board or so → stay and add speed, then 1 and 1 or 2 and 1 in; more → 2 and 1 or 3 and 2 in.',
-      '<b>Coverage chart:</b> x = distance where the hook starts (ft); y = total swing (boards out to the breakpoint and back to the pocket).',
+      '<b>Coverage chart:</b> x = distance where the hook starts (ft); y = total swing (boards out to the breakpoint and back to where it reaches the pins). Every ball starts on board 10 and crosses board 10 at the arrows.',
+      '<b>Back end</b> (Balls table) = total swing ÷ (60 − hook start), in boards per foot, on that same throw. It is a simulated number for comparing balls in one bag, not a rating of the ball’s shape.',
     ],
   },
   {
