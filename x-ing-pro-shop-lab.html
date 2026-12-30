@@ -3425,7 +3425,7 @@ function drawLane2D(state) {
     pinsNow.forEach(([x, y, st, ang], i) => { if (st !== 3) drawPin2D(g, PX(x), PY(y), (hand === 'L' ? -1 : 1) * k, k, ang, pinTilt(state.stats?.[0]?.deck, i, st, fr ? fr.t : 0)); });
   }
   // labels
-  g.fillStyle = getComputedStyle(document.body).getPropertyValue('--ink-2') || '#888'; g.font = '11px system-ui'; g.textAlign = 'right';
+  g.fillStyle = '#ddd'; g.font = '11px system-ui'; g.textAlign = 'right'; // the stage is dark in both themes
   [0, 15, 30, 45, 60].forEach(ft => g.fillText(ft + ' ft', x0 - 14, Y(ft) + 4));
   // "from behind" axis gauge: the PAP's position as seen from behind the ball (tilt = height, rotation = how far in from the edge)
   {
