@@ -111,7 +111,7 @@ header label.tog { white-space: nowrap; }
   .hgroup { flex-direction: row; }
   header .more { display: inline-flex; order: 1; margin-left: auto; font-size: 20px; line-height: 1; padding: 4px 12px; }
   header > .acct { order: 2; flex-basis: 100%; }
-  .hfoot { order: 3; margin: 0; flex-direction: row; align-items: center; }
+  .hfoot { order: 3; margin: 0; flex-flow: row wrap; align-items: center; }
   header:not(.menu-open) :is(#btnPrint, .acct, .hfoot) { display: none; }
   .views { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; flex-direction: row; background: var(--panel); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
   .views > a, .shop-head { flex: 1; min-width: 0; }
@@ -760,6 +760,20 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
   #sheet .fcard .hm-print li span { color: #333; }
 }
 </style>
+<script>
+/* Colors, set before the first paint: Auto / Light / Dark (xing.theme, on this device). Auto is dark when the device asks
+   for dark, or when the browser darkens light pages itself (then the plain "canvas" color is no longer white). */
+const themePick = () => { try { return localStorage.getItem('xing.theme') || 'auto'; } catch { return 'auto'; } };
+function setTheme(redraw) {
+  const root = document.documentElement, pick = themePick(), probe = root.appendChild(document.createElement('i'));
+  probe.style.cssText = 'display:none;color-scheme:light;background-color:canvas';
+  const forced = getComputedStyle(probe).backgroundColor !== 'rgb(255, 255, 255)'; probe.remove();
+  root.dataset.theme = pick !== 'auto' ? pick : forced || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  root.style.colorScheme = root.dataset.theme === 'dark' ? 'dark' : pick === 'light' ? 'only light' : ''; // tells the browser not to darken it again
+  if (redraw) dispatchEvent(new Event('xing-theme'));
+}
+setTheme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTheme(true));
+</script>
 </head>
 <body data-mode="simple">
 <header>
@@ -790,6 +804,7 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
   <div class="hfoot">
     <div class="seg" id="modeSeg"><button data-mode="simple" class="on">Simple</button><button data-mode="advanced" data-plan="advanced">Advanced</button></div>
     <label class="tog" data-plan="compare"><input type="checkbox" id="compare"> Compare A / B</label>
+    <div class="seg" id="themeSeg" role="group" aria-label="Colors"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
   </div>
 </header>
 
@@ -4022,6 +4037,10 @@ document.addEventListener('click', e => { const f = e.target.closest('[data-upse
   $('lineMode').addEventListener('change', () => { delete $('lineMode').dataset.was; });
   $('lineMode').addEventListener('change', e => { if (e.target.value === 'auto' && !cloud.require('autoline')) { e.target.value = 'pocket'; schedule(); } });
 }
+const themeUI = () => [...$('themeSeg').children].forEach(b => { const on = b.dataset.t === themePick(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+$('themeSeg').addEventListener('click', e => { const t = e.target.dataset.t; if (!t) return; localStorage.setItem('xing.theme', t); setTheme(true); themeUI(); });
+addEventListener('xing-theme', () => { schedule(); scheduleCoverage(); }); // the canvases are drawn in the theme's colors
+themeUI();
 $('modeSeg').addEventListener('click', e => { const m = e.target.dataset.mode; if (!m) return; if (m === 'advanced' && !cloud.require('advanced')) return; document.body.dataset.mode = m; [...$('modeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.mode === m)); store.set('layoutlab.mode', m); schedule(); });
 function simpleMode() { return document.body.dataset.mode !== 'advanced'; }
 $('compare').addEventListener('change', () => { if ($('compare').checked && !cloud.require('compare')) { $('compare').checked = false; return; } if ($('compare').checked && recCache) setLayoutInputs('B', stepLayout(recCache.s, 1).layout); schedule(); });
@@ -6322,7 +6341,9 @@ $('arsSpec').addEventListener('click', () => {
   if (!cloud.require('print')) return;
   const n = curBowler(); if (!n || !last) { alert('Save a bowler first: type their name in the Bowler card and press Save.'); return; }
   const p = getAll()[n] || {}, ars = p.arsenal || [], s = last.state, rc = last.rec;
+  const root = document.documentElement, theme = root.dataset.theme; root.dataset.theme = 'light'; // paper is white
   allViews(true); drawCoverage(ars, true); const img = $('covChart').toDataURL('image/png'); allViews(false);
+  root.dataset.theme = theme; scheduleCoverage();
   $('sheet').innerHTML = `${letterhead()}<h1>Bowler spec sheet — ${n}</h1><div>${new Date().toLocaleDateString()}</div>
     <h2>Bowler</h2>${bowlerHead(n, { hand: s.b.hand, style: s.b.style, papOver: s.b.papOver, papUp: s.b.papUp, mph: rc.c.mph, revs: s.b.revs, tilt: rc.tilt.v, rot: rc.rot.v })}
     <p>${rc.c.cls}. ${clsMeaning(rc.c)}</p>
