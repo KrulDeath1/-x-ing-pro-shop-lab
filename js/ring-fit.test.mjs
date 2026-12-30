@@ -7,7 +7,7 @@ const h = fs.readFileSync(new URL('../x-ing-pro-shop-lab.html', import.meta.url)
 const grab = n => { const i = h.indexOf(`function ${n}(`); let d = 0; for (let k = h.indexOf('{', i); ; k++) { if (h[k] === '{') d++; else if (h[k] === '}' && !--d) return h.slice(i, k + 1); } };
 const line = re => h.match(re)[0];
 const src = [line(/const R = .*;/), line(/const D2R = .*;/), line(/const clamp = .*;/), line(/const V = \{[\s\S]*?\n\};/),
-  line(/const ll = .*;/), line(/const llToV = .*;/), line(/const vToLL = .*;/), grab('gcDist'), grab('circleAround'), grab('tapToBall'), grab('ballToPhoto'), grab('holeRing'), grab('holeMeasure'), grab('gapFromFit'), grab('gapFromLens'), grab('exifFocal35'), grab('findCircle'), grab('ringFit')].join('\n');
+  line(/const ll = .*;/), line(/const llToV = .*;/), line(/const vToLL = .*;/), grab('gcDist'), grab('circleAround'), grab('tapToBall'), grab('gripFrame'), grab('ballToPhoto'), grab('holeRing'), grab('holeMeasure'), grab('gapFromFit'), grab('gapFromLens'), grab('exifFocal35'), grab('findCircle'), grab('ringFit')].join('\n');
 const { holeRing, ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R } = new Function(src + '; return { holeRing, ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R };')();
 
 // Build the taps a camera would see. Grip frame: x toward the PAP, y toward the fingers, z out of the grip.
@@ -40,6 +40,16 @@ it('finds a right-hander’s PAP, tilt and ring diameter from clean taps', () =>
   near(f.over, 5.25, 0.06, 'over'); near(f.up, 0.5, 0.06, 'up'); near(f.tilt, 15, 0.5, 'tilt');
   near(f.diam, 2 * R * (75 * Math.PI / 180), 0.06, 'ring diameter');
   assert.ok(f.pm < 0.02 && f.cover > 90);
+});
+it('finds the PAP on a ball with no thumb hole, from the finger holes and the centerline', () => {
+  for (const hand of ['R', 'L']) {
+    const s = hand === 'L' ? -1 : 1, px = v => ({ x: 400 + 300 * s * v[0], y: 350 - 300 * v[1] }), at = (o, u) => px(llToV(ll(o, u)));
+    const ring = circleAround(llToV(ll(5, 0.5)), 105 * Math.PI / 180, 120).filter(v => v[2] > 0.1).map(px);
+    for (const line of [undefined, { ...at(0, -3.5), line: true }]) {
+      const f = ringFit({ x: 400, y: 350 }, { x: 700, y: 350 }, [line, at(-0.55, 0), at(0.55, 0)], ring, hand);
+      near(f.over, 5, 0.02, hand + ' over'); near(f.up, 0.5, 0.02, hand + ' up'); assert.ok(isNaN(f.holeDist[0]) && isFinite(f.holeDist[1]), 'no thumb hole to clear');
+    }
+  }
 });
 it('measures where the track passes the grip and how far each hole is from it', () => {
   const f = shoot({ over: 5.75, up: 1, tilt: 15 }), P = ll(5.75, 1), ringIn = 105 * Math.PI / 180 * R, gc = (a, b) => Math.acos(Math.cos(a.lat) * Math.cos(b.lat) * Math.cos(a.lon - b.lon) + Math.sin(a.lat) * Math.sin(b.lat)) * R;

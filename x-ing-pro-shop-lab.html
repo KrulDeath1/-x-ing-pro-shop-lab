@@ -1252,10 +1252,12 @@ setTheme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change'
     <ol class="hint" id="papRingHow" hidden style="margin:8px 0 10px;padding-left:18px">
       <li>Wipe the ball, throw 2–3 shots, and trace the <b>first oil ring</b> in wax pencil.</li>
       <li>Shoot <b>straight down over the grip</b>. Best: stand back about 3 ft and zoom in until the ball fills the frame. Phone to ball is worked out from the bowler’s fit spans when they’re on file; if not, the app asks.</li>
-      <li>Keep all three holes and the ring in the shot. The next steps mark them one at a time.</li>
+      <li class="line-only"><b>No thumb hole:</b> draw a straight line on the ball, from between the finger holes straight down toward the palm, square to them and about 4" long.</li>
+      <li>Keep all the holes and the ring in the shot. The next steps mark them one at a time.</li>
     </ol>
     <ol class="hint" id="papLayHow" hidden style="margin:8px 0 10px;padding-left:18px">
-      <li>Shoot <b>between the grip and the pin</b>, with all three holes<span class="lay-only"> and the pin</span> in the shot. Stand back about 3 ft and zoom in.</li>
+      <li class="line-only"><b>No thumb hole:</b> draw a straight line on the ball, from between the finger holes straight down toward the palm, square to them and about 4" long.</li>
+      <li>Shoot <b>between the grip and the pin</b>, with all the holes<span class="lay-only"> and the pin</span> in the shot. Stand back about 3 ft and zoom in.</li>
       <li>The next steps mark everything one at a time.</li>
     </ol>
     <ol class="hint" id="papRelHow" style="margin:8px 0 10px;padding-left:18px">
@@ -1395,9 +1397,9 @@ function holeRing(c, e, gap, p, s) {
   return { pts, r: Math.hypot(pts[0].x - pts[24].x, pts[0].y - pts[24].y) / 2 };
 }
 function holeMeasure(c, e, holes, gap) {
-  const toS = tapToBall(c, e, gap), P = holes.map(toS), arc = (a, b) => a && b ? Math.acos(clamp(V.dot(a, b), -1, 1)) * R : NaN;
+  const toS = tapToBall(c, e, gap), P = holes.map(h => h && !h.line ? toS(h) : null), arc = (a, b) => a && b ? Math.acos(clamp(V.dot(a, b), -1, 1)) * R : NaN;
   const size = holes.map(h => { // across, square to the ball's radius (see holeRing)
-    if (!isFinite(h.r)) return NaN;
+    if (!h || !isFinite(h.r)) return NaN;
     const dx = h.x - c.x, dy = h.y - c.y, L = Math.hypot(dx, dy), tx = L > 1e-6 ? -dy / L * h.r : h.r, ty = L > 1e-6 ? dx / L * h.r : 0;
     return arc(toS({ x: h.x - tx, y: h.y - ty }), toS({ x: h.x + tx, y: h.y + ty }));
   });
@@ -1514,10 +1516,9 @@ function findCircle(img, seed, maxR, pick = 'strongest', wantR = NaN) {
 }
 function ringFit(c, e, holes, ring, hand, gapIn = Infinity) {
   const r = Math.hypot(e.x - c.x, e.y - c.y), toS = tapToBall(c, e, gapIn);
-  const [t, m, f] = holes.map(toS), Q = ring.map(toS);
-  if (!r || [t, m, f, ...Q].some(p => !p)) return { err: 'A tap is outside the ball outline — move it or undo it.' };
-  const fm = V.norm(V.add(m, f)), z = V.norm(V.add(t, fm)); // grip center: halfway from the thumb to between the fingers
-  const y = V.norm(V.sub(fm, V.sc(z, V.dot(fm, z)))), x = V.sc(V.cross(y, z), hand === 'L' ? -1 : 1); // y toward the fingers, x toward the PAP side
+  const [t, m, f] = holes.map(p => p && toS(p)), Q = ring.map(toS);
+  if (!r || (holes[0] && !t) || [m, f, ...Q].some(p => !p)) return { err: 'A tap is outside the ball outline — move it or undo it.' };
+  const { x, y, z } = gripFrame(t, m, f, hand, holes[0]?.line);
   const pole = P => {
     const cen = V.sc(P.reduce(V.add), 1 / P.length), C = [0, 1, 2].map(i => [0, 1, 2].map(j => P.reduce((s, p) => s + (p[i] - cen[i]) * (p[j] - cen[j]), 0)));
     const tr = C[0][0] + C[1][1] + C[2][2];
@@ -1544,16 +1545,24 @@ function ringFit(c, e, holes, ring, hand, gapIn = Infinity) {
   // (+ = beyond the track, − = on the PAP side), in inches along the ball
   const over = all.g.lon * R, up = all.g.lat * R, ringA = Math.PI / 2 + tilt;
   const trackGap = ringA * R - gcDist(ll(over, up), { lat: 0, lon: 0 });
-  const holeDist = [t, m, f].map(h => (Math.acos(clamp(V.dot(all.n, h), -1, 1)) - ringA) * R);
+  const holeDist = [holes[0]?.line ? null : t, m, f].map(h => !h ? NaN : (Math.acos(clamp(V.dot(all.n, h), -1, 1)) - ringA) * R);
   return { over, up, tilt: tilt * R2D, diam: 2 * R * (Math.PI / 2 - tilt), pm, cover: 360 - gap, trackGap, holeDist };
 }
 /* A photo tap → { lat, lon } in the grip frame, as ll() uses: grip center (0, 0), +lat toward the fingers, +lon toward the
    PAP side. Same frame as ringFit. The function returns null for a tap off the ball; photoGripLL is null if a hole is off it. */
+/* The grip's own directions, from the marks as unit vectors: z = out of the grip center, y = up toward the fingers, x = toward
+   the PAP side. Thumb hole: the center is halfway from it to between the fingers. No thumb hole: the center of the finger
+   holes, and up runs along the drawn centerline (line = a tap on it below the fingers); with neither, square to the line of
+   the finger holes, which is rough: they're only an inch apart. */
+function gripFrame(t, m, f, hand, line) {
+  const s = hand === 'L' ? -1 : 1, fm = V.norm(V.add(m, f)), z = t && !line ? V.norm(V.add(t, fm)) : fm, flat = v => V.norm(V.sub(v, V.sc(z, V.dot(v, z))));
+  const y = !t ? V.sc(V.cross(z, flat(V.sub(f, m))), s) : line ? V.sc(flat(t), -1) : flat(fm);
+  return { x: V.sc(V.cross(y, z), s), y, z };
+}
 function photoGripLL(c, e, holes, hand, gapIn = Infinity) {
-  const toS = tapToBall(c, e, gapIn), [t, m, f] = holes.map(toS);
-  if (!t || !m || !f) return null;
-  const fm = V.norm(V.add(m, f)), z = V.norm(V.add(t, fm));
-  const y = V.norm(V.sub(fm, V.sc(z, V.dot(fm, z)))), x = V.sc(V.cross(y, z), hand === 'L' ? -1 : 1);
+  const toS = tapToBall(c, e, gapIn), [t, m, f] = holes.map(p => p && toS(p));
+  if ((holes[0] && !t) || !m || !f) return null;
+  const { x, y, z } = gripFrame(t, m, f, hand, holes[0]?.line);
   return p => { const s = toS(p); return s && vToLL([V.dot(s, x), V.dot(s, y), V.dot(s, z)]); };
 }
 /* Dual Angle numbers from where the PAP, pin and PSA sit on a drilled ball: placeAll run backwards. psa null = symmetric. */
@@ -4375,19 +4384,22 @@ const pap = { img: null, data: null, mode: 'release', step: 'photo', m: { ring: 
 let papPhoto = null; // the last PAP taken from an oil ring photo, until it's saved into the bowler's PAP history
 const pc = $('papCanvas'), pg = pc.getContext('2d');
 const RING_HOLES = { th: 'thumb hole', mf: 'middle finger hole', rf: 'ring finger hole' };
-const PAP_STEP = { photo: 'Photo', center: 'Ball center', edge: 'Ball edge', th: 'Thumb hole', mf: 'Middle finger hole', rf: 'Ring finger hole', trace: 'Trace the oil ring', pin: 'Pin', PSA: 'PSA', CG: 'CG', tape: 'PAP tape', gap: 'Phone distance', ring2: 'Last oil ring' };
+const PAP_STEP = { photo: 'Photo', center: 'Ball center', edge: 'Ball edge', th: 'Thumb hole', mf: 'Middle finger hole', rf: 'Ring finger hole', line: 'Centerline', trace: 'Trace the oil ring', pin: 'Pin', PSA: 'PSA', CG: 'CG', tape: 'PAP tape', gap: 'Phone distance', ring2: 'Last oil ring' };
+// no thumb hole in the ball: the bowler's Style or the fit card's Grip says so, as everywhere else in the app (user's call 2026-12-30)
+const papNoThumb = () => $('style').value === '2H' || !!gripFit()?.noThumb;
 function papSteps() {
   if (pap.mode === 'release') return ['photo', 'center', 'edge', 'tape', 'result'];
-  return ['photo', 'edge', 'th', 'mf', 'rf', ...(pap.mode === 'ring' ? ['trace'] : pap.mode === 'layout' ? ['pin', ...($('core').value === 'asym' ? ['PSA'] : []), 'CG'] : []),
+  const nt = papNoThumb();
+  return ['photo', 'edge', ...(nt ? [] : ['th']), 'mf', 'rf', ...(nt && pap.mode !== 'span' ? ['line'] : []), ...(pap.mode === 'ring' ? ['trace'] : pap.mode === 'layout' ? ['pin', ...($('core').value === 'asym' ? ['PSA'] : []), 'CG'] : []),
     ...(pap.ask || pap.gapStep ? ['gap'] : []), ...(pap.flare ? ['ring2'] : []), 'result'];
 }
-/** the marks in the order the math takes them: center, edge, thumb, middle, ring, then the layout marks (undefined = skipped) */
-const papK = () => { const m = pap.m; return [m.c, m.e, m.th, m.mf, m.rf, ...(pap.mode === 'layout' ? layNames().map(n => m[n]) : [])]; };
+/** the marks in the order the math takes them: center, edge, thumb (or the centerline tap), middle, ring, then the layout marks (undefined = skipped) */
+const papK = () => { const m = pap.m; return [m.c, m.e, papNoThumb() ? m.line && { ...m.line, line: true } : m.th, m.mf, m.rf, ...(pap.mode === 'layout' ? layNames().map(n => m[n]) : [])]; };
 const papOn = pt => !!tapToBall(pap.m.c, pap.m.e, Infinity)(pt); // inside the yellow circle?
 /** would the app have to ask how far the phone was? */
 function papAsk() {
   const m = pap.m; if (pap.mode === 'release' || !m.c || !m.e) return false;
-  return pap.mode === 'span' ? !isFinite(ringGapKnown(m.c, m.e, 'auto')) : !!(m.th && m.mf && m.rf) && !!ringGap(papK(), 'auto').ask;
+  return pap.mode === 'span' ? !isFinite(ringGapKnown(m.c, m.e, 'auto')) : !!((m.th || papNoThumb()) && m.mf && m.rf) && !!ringGap(papK(), 'auto').ask;
 }
 const papNoPap = () => { const cur = papNow(); return pap.mode === 'layout' && samePap(cur, PAP_DEFAULT) && !samePap(cur, papPhoto) && !samePap(cur, (getAll()[curBowler()]?.papHistory || []).at(-1)); };
 /** the ring through one oil ring's dots (holeGap: a stand-in distance until the real one is known) */
@@ -4401,7 +4413,14 @@ function papDone(s) {
   if (s === 'result') return !!pap.res;
   if (s === 'pin' && pap.taped) { const t = papTape(), G = photoGripLL(m.c, m.e, [m.th, m.mf, m.rf], $('hand').value, holeGap()); return !!(t && G && pinFromTape(G(m.th), t.a, t.b, t.side)); }
   if (s === 'trace' || s === 'ring2') { const d = s === 'trace' ? m.ring : m.ring2; if (d.length < 5 || !d.every(papOn)) return false; const f = papRingFit(d); return !f.err && f.cover >= 60; }
+  if (s === 'line') return !!m.line && papOn(m.line) && !papLineBad();
   return !!m[s] && papOn(m[s]);
+}
+/** is the centerline tap somewhere it can't be? It must sit well below the finger holes, and roughly square to them */
+function papLineBad() {
+  const [c, e, t, m, f] = papK(), hand = $('hand').value, g = photoGripLL(c, e, [undefined, m, f], hand, holeGap())(t);
+  return Math.hypot(g.lat, g.lon) * R < 1.5 ? 'Tap farther down the line, about 3 1/2" below the finger holes.'
+    : Math.abs(Math.atan2(g.lon, -g.lat)) > 25 * D2R ? 'That isn’t straight below the finger holes. Tap the line below them, and check the finger marks and the Hand setting.' : '';
 }
 function papGo(step) {
   if (pap.learned) { pap.lensK = null; pap.learned = false; } // learned from marks that may now change
@@ -4422,7 +4441,7 @@ function papAfter() { // the next step; after a detour (fixing the edge, changin
   pap.ask = papAsk();
   const L = papSteps(), i = L.indexOf(pap.step), ret = L.indexOf(pap.ret);
   if (ret <= i) { pap.ret = null; return papGo(L[i + 1]); }
-  const to = L.slice(i + 1, ret).find(s => !papDone(s) && !(s === 'CG' && !pap.m.CG)) || pap.ret;
+  const to = L.slice(i + 1, ret).find(s => !papDone(s) && !((s === 'CG' || s === 'line') && !pap.m[s])) || pap.ret;
   if (to === pap.ret) pap.ret = null;
   papGo(to);
 }
@@ -4440,10 +4459,10 @@ function papUI() {
   show('papPhotoBox', s === 'photo'); show('papTools', !cam.stream); show('papBox', pap.img && !cam.stream);
   show('papGapWrap', s === 'gap'); show('papTape', s === 'pin' && pap.taped);
   show('papEdgeHand', s === 'edge' && ball); show('papHoleLess', pap.hole && pap.mode === 'span'); show('papHoleMore', pap.hole && pap.mode === 'span');
-  show('papNoPin', s === 'pin'); $('papNoPin').textContent = pap.taped ? 'Tap the pin instead' : 'Can’t see the pin?';
+  show('papNoPin', s === 'pin' && !papNoThumb()); /* its second length is from the thumb */ $('papNoPin').textContent = pap.taped ? 'Tap the pin instead' : 'Can’t see the pin?';
   const off = (s === 'trace' || s === 'ring2' ? (s === 'trace' ? m.ring : m.ring2) : [!pap.taped || s !== 'pin' ? m[s] : null]).some(pt => pt && !papOn(pt));
   show('papFixEdge', off); show('papGapChange', res && ball); show('papRing2', res && pap.mode === 'ring' && pap.res && !pap.flare);
-  $('papBack').disabled = s === 'photo'; show('papClear', !['photo', 'gap', 'result'].includes(s)); show('papSkip', s === 'CG' || s === 'ring2');
+  $('papBack').disabled = s === 'photo'; show('papClear', !['photo', 'gap', 'result'].includes(s)); show('papSkip', ['CG', 'line', 'ring2'].includes(s));
   show('papNext', !res); $('papNext').disabled = res || !papDone(s); show('papApply', res); $('papApply').disabled = !pap.res;
 }
 /** the one instruction for this step; on the last step, the answer (fills pap.res) */
@@ -4457,7 +4476,9 @@ function papSay() {
     : done ? 'Is the yellow circle on the ball’s edge, all the way around? If so, press Next. If not, ' + (pap.edgePts.length === 3 ? 'drag its yellow dots.' : 'drag inside it to move it, or drag its line to resize it.')
     : pap.edgeMode ? `Tap 3 points on the ball’s edge (${pap.edgePts.length} of 3).` : pap.noBall ? 'Couldn’t find the ball’s edge here. Tap 3 points on its edge.' : 'Tap anywhere on the ball. The app finds its edge.');
   if (RING_HOLES[s]) return papMsg(pap.hole ? `Slide the photo until the ${RING_HOLES[s]} sits evenly in the ring${span ? ', and pinch (or press + and −) until the ring is the size of the cut' : ''}. Then press Next.`
-    : m[s] && !done ? off(RING_HOLES[s]) + 'tap the hole again.' : `Tap the ${RING_HOLES[s]}. The photo zooms in there.`);
+    : m[s] && !done ? off(RING_HOLES[s]) + 'tap the hole again.' : `Tap the ${RING_HOLES[s]}. The photo zooms in there.` + (s === 'th' ? ' No thumb hole? Set Grip to “Two-handed (no thumb)” in Fit specs.' : ''));
+  if (s === 'line') return papMsg(!m.line ? 'Tap the line you drew, about 3 1/2" straight below the finger holes. No line? Press Skip, and up / down will be rough.'
+    : !papOn(m.line) ? off('centerline dot') + 'tap the line again.' : papLineBad() || 'Drag the dot if it’s off the line, then press Next.');
   if (s === 'trace' || s === 'ring2') {
     const d = s === 'trace' ? m.ring : m.ring2, what = s === 'trace' ? 'the oil ring' : 'the last, widest oil ring';
     if (!d.length) return papMsg(`Slide a finger along ${what}. Cover as much of it as you can see.`);
@@ -4521,6 +4542,7 @@ function papPaint() {
     return;
   }
   if (s === 'edge') { if (c && pap.edgePts.length !== 3) { dot(c, '#ffd23f'); dot(e, '#ffd23f'); } pap.edgePts.forEach(pt => dot(pt, '#ffd23f')); return; }
+  if (m.line && m.mf && m.rf) { pg.strokeStyle = '#fff'; pg.lineWidth = 1.5 * pap.u; pg.beginPath(); pg.moveTo((m.mf.x + m.rf.x) / 2, (m.mf.y + m.rf.y) / 2); pg.lineTo(m.line.x, m.line.y); pg.stroke(); dot(m.line, '#fff'); }
   for (const h in RING_HOLES) {
     const q = m[h]; if (!q) continue;
     const ring = span && holeRing(c, e, holeGap(), q, holeMeasure(c, e, [c, c, q], holeGap()).size[2]);
@@ -4563,7 +4585,7 @@ function ringGap(k, v = $('papGap').value) {
   const all = fit && gapFromFit(k[0], k[1], holes, fit);
   if (all && all.rms < 0.4) return { gap: all.gap, note: `Phone ≈ ${ftIn(all.gap)} from the ball (from the fit card’s spans). `, learn: true };
   // no guess: a wrong distance moves "over" by up to 1/2", so ask
-  return { gap: NaN, ask: true, note: (fit && isFinite(fit.ccM) ? 'The holes don’t match the fit card, so check them. ' : 'The app can’t tell how far the phone was (no fit card, camera info or calibration). ')
+  return { gap: NaN, ask: true, note: (fit && isFinite(fit.ccM) && !papNoThumb() ? 'The holes don’t match the fit card, so check them. ' : 'The app can’t tell how far the phone was (no fit card, camera info or calibration). ')
     + 'How far was the phone from the ball? ' };
 }
 /* Spans (center to center) measured off the photo, next to the fit card's; ⚠ = more than 1/16" apart. */
@@ -4573,6 +4595,7 @@ function ringSpanText(k, gap) {
   const parts = [one('middle', m.ccM, fit.ccM), one('ring', m.ccR, fit.ccR), one('fingers', m.space, fit.space)].filter(Boolean);
   return parts.length ? ` · Photo spans, center to center: ${parts.join(', ')}.` : '';
 }
+const papRough = k => papNoThumb() && !k[2] ? 'Rough: no centerline marked, so up / down can be off by 1/2" or more. ' : '';
 function ringSay(k, g) {
   const [c, e] = k, { ring, ring2 } = pap.m, f = ringFit(c, e, k.slice(2, 5), ring, $('hand').value, g.gap);
   if (f.err) return papMsg(f.err);
@@ -4585,7 +4608,7 @@ function ringSay(k, g) {
   // not filled in, because that box outranks the ring diameter for tilt and is coarser
   const sel = [...$('trackSel').options].filter(o => o.value !== '').reduce((a, o) => Math.abs(o.value - f.trackGap) < Math.abs(a.value - f.trackGap) ? o : a);
   // only with the hole sizes on the fit card: a guessed size would mislead the driller
-  const fit = gripFit() || {}, clearOf = fr => ['th', 'mf', 'rf'].map((hk, i) => { const s = fit.size?.[hk]; if (!(s >= 0.5 && s <= 1.75)) return ''; const v = Math.abs(fr.holeDist[i]) - s / 2;
+  const fit = gripFit() || {}, clearOf = fr => ['th', 'mf', 'rf'].map((hk, i) => { const s = fit.size?.[hk]; if (!(s >= 0.5 && s <= 1.75) || !isFinite(fr.holeDist[i])) return ''; const v = Math.abs(fr.holeDist[i]) - s / 2;
     return `${['thumb', 'middle', 'ring'][i]} ${v <= 0 ? 'on the track ⚠' : fmtIn(v)}`; }).filter(Boolean).join(', ');
   const clearTxt = clearOf(f);
   // flare: the last ring's axis against the first's (how far the spin axis migrated, as the simulation reports it)
@@ -4603,7 +4626,7 @@ function ringSay(k, g) {
     }
   }
   pap.res = { ...ou, pm: f.pm, diam: f.diam, flare: flareIn };
-  papMsg(g.note + short + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
+  papMsg(g.note + papRough(k) + short + `PAP ≈ ${ouTxt(ou)} (± ${fmtIn(f.pm)}) · ring diameter ${fmtIn(f.diam)} · tilt ≈ ${Math.round(f.tilt)}°`
     + (f.over < 2 || f.over > 7.5 || f.tilt < -3 ? ' — this PAP is unusual; check the Hand setting and the hole dots.' : '')
     + ` · Track: ${sel.textContent.split(' — ')[0].toLowerCase()}, ${fmtIn(Math.abs(f.trackGap))} ${f.trackGap < 0 ? 'short of' : 'past'} the grip center` + (clearTxt ? ` · from the track, hole edges: ${clearTxt}` : '')
     + flareTxt + (g.indep ? ringSpanText(k, g.gap) : ''));
@@ -4639,19 +4662,20 @@ function papSpread(k, gap, idx, f) {
   return pm;
 }
 const in16 = x => fmt64(Math.round(x * 16) / 16) + '"';
-const spanTxt = (s, pm = {}) => `Spans, cut to cut: middle ${in16(s.cutM)}, ring ${in16(s.cutR)} (± ${in16(Math.max(pm.cutM || 0, pm.cutR || 0, 1 / 16))}) · center to center: middle ${in16(s.ccM)}, ring ${in16(s.ccR)} · bridge ${in16(s.bridge)} · cuts: thumb ${in16(s.th)}, middle ${in16(s.mf)}, ring ${in16(s.rf)} (check them against the drill bits)`;
+// no thumb hole = no spans, only the bridge (th is null once saved)
+const spanTxt = (s, pm = {}) => !Number.isFinite(s.th) ? `Bridge ${in16(s.bridge)} (± ${in16(Math.max(pm.bridge || 0, 1 / 16))}) · cuts: middle ${in16(s.mf)}, ring ${in16(s.rf)} (check them against the drill bits)` : `Spans, cut to cut: middle ${in16(s.cutM)}, ring ${in16(s.cutR)} (± ${in16(Math.max(pm.cutM || 0, pm.cutR || 0, 1 / 16))}) · center to center: middle ${in16(s.ccM)}, ring ${in16(s.ccR)} · bridge ${in16(s.bridge)} · cuts: thumb ${in16(s.th)}, middle ${in16(s.mf)}, ring ${in16(s.rf)} (check them against the drill bits)`;
 function layoutSay(k, g) {
   const r = layoutRead(k, g.gap); if (r.err) return papMsg(r.err);
   const pm = papSpread(k, g.gap, [2, 3, 4, 5, 6, 7].filter(i => k[i]), layoutRead), deg = (x, e) => Math.round(x) + '°' + (isFinite(e) ? ` ±${Math.max(1, Math.round(e))}°` : '');
   pap.res = { ...r, gap: g.gap, indep: g.indep };
-  papMsg(g.note + `Layout ≈ ${isFinite(r.da) ? deg(r.da, pm.da) + (r.daTo === 'CG' ? ' (to the CG)' : '') : `drilling angle not in the photo (stays ${Math.round(num('A_da'))}°)`} × ${fmtIn(r.p2p)} (± ${in16(Math.max(pm.p2p || 0, 1 / 16))}) × ${deg(r.val, pm.val)}, pin ${r.pin}`
+  papMsg(g.note + papRough(k) + `Layout ≈ ${isFinite(r.da) ? deg(r.da, pm.da) + (r.daTo === 'CG' ? ' (to the CG)' : '') : `drilling angle not in the photo (stays ${Math.round(num('A_da'))}°)`} × ${fmtIn(r.p2p)} (± ${in16(Math.max(pm.p2p || 0, 1 / 16))}) × ${deg(r.val, pm.val)}, pin ${r.pin}`
     + (isFinite(r.psa2pap) ? ` · PSA-to-PAP ${fmtIn(r.psa2pap)}` : '') + ` · from the PAP ${ouTxt(papNow())}`
     + (r.cg ? ` · CG ${cgTxt(r.cg)}` : '')
     + (r.p2p > 6.75 || r.val > 90 || r.da > 90 ? ' — unusual layout: check the Hand setting, the PAP and the dots.' : ''));
 }
 function spanSay(k) {
   const gap = ringGapKnown(k[0], k[1]); if (!isFinite(gap)) return papMsg('How far was the phone from the ball? Press “Change distance”.');
-  const s = spanRead(k, gap); pap.res = { ...s, pm: papSpread(k, gap, [2, 3, 4], spanRead) };
+  const s = spanRead(k, gap); pap.res = { ...s, pm: papSpread(k, gap, [2, 3, 4].filter(i => k[i]), spanRead) };
   papMsg(`Phone ≈ ${ftIn(gap)} from the ball. ` + spanTxt(s, pap.res.pm));
 }
 /* Span estimate from a photo: kept on the bowler and shown in the Fit specs card, never typed into the fit card's boxes. */
@@ -4659,13 +4683,13 @@ function saveSpanEst(s) {
   const n = curBowler(), all = getAll();
   if (!n || !all[n]) { $('papMsg').textContent = 'Save the bowler first (Bowler card), then save the spans.'; return false; }
   if (all[n].sample || !canEditBowler(n)) { $('papMsg').textContent = 'This bowler can’t be changed.'; return false; }
-  all[n].spanPhoto = { date: SW.isoDay(), ...Object.fromEntries(['ccM', 'ccR', 'cutM', 'cutR', 'bridge', 'th', 'mf', 'rf'].map(x => [x, s[x]])), pm: s.pm ? Math.max(s.pm.cutM || 0, s.pm.cutR || 0) : null };
+  all[n].spanPhoto = { date: SW.isoDay(), ...Object.fromEntries(['ccM', 'ccR', 'cutM', 'cutR', 'bridge', 'th', 'mf', 'rf'].map(x => [x, s[x]])), pm: s.pm ? Math.max(...(Number.isFinite(s.th) ? [s.pm.cutM || 0, s.pm.cutR || 0] : [s.pm.bridge || 0])) : null };
   setAll(all); fitHistoryUI(); return true;
 }
 function spanEstUI() {
   const e = getAll()[curBowler()]?.spanPhoto;
   $('fitPhotoEst').hidden = !e;
-  if (e) $('fitPhotoEst').innerHTML = `<b>Estimate from a photo, ${escH(e.date)}</b> — not on the fit card; measure and type the real numbers in. ${escH(spanTxt(e, e.pm != null ? { cutM: e.pm } : {}))} <button class="btn sm" type="button" id="fitPhotoClear">Clear</button>`;
+  if (e) $('fitPhotoEst').innerHTML = `<b>Estimate from a photo, ${escH(e.date)}</b> — not on the fit card; measure and type the real numbers in. ${escH(spanTxt(e, e.pm != null ? { cutM: e.pm, bridge: e.pm } : {}))} <button class="btn sm" type="button" id="fitPhotoClear">Clear</button>`;
 }
 $('fitPhotoEst').addEventListener('click', e => {
   if (e.target.id !== 'fitPhotoClear') return;
@@ -4682,6 +4706,7 @@ function papOpen(mode) {
   $('papTitle').textContent = { ring: 'PAP from an oil ring photo', layout: 'Layout from a drilled ball photo', span: 'Spans from a drilled ball photo' }[mode] || 'Tilt & rotation from a release photo';
   $('papRingHow').hidden = !ring; $('papRelHow').hidden = ball; $('papLayHow').hidden = !lay && mode !== 'span';
   $('papLayHow').querySelectorAll('.lay-only').forEach(el => { el.hidden = !lay; });
+  $('papHow').querySelectorAll('.line-only').forEach(el => { el.hidden = !papNoThumb() || mode === 'span'; });
   $('papHow').open = !pap.img; $('papCamBtn').hidden = !ball || !navigator.mediaDevices?.getUserMedia;
   if (ball || !pap.img) { $('papVideo').pause(); $('papVideo').hidden = $('papGrab').hidden = true; }
   { // ball in the photo: picking one loads it as ball A, so the flare (or the layout) is compared with that ball and saved on it
@@ -4747,7 +4772,7 @@ $('papClose').addEventListener('click', () => { if (papLeave()) $('papDlg').clos
 $('papDlg').addEventListener('cancel', e => { if (e.target === $('papDlg') && !papLeave()) e.preventDefault(); });
 $('papNext').addEventListener('click', papNext);
 $('papBack').addEventListener('click', () => { const L = papSteps(); pap.ret = null; papGo(L[Math.max(0, L.indexOf(pap.step) - 1)]); });
-$('papSkip').addEventListener('click', () => { if (pap.step === 'CG') delete pap.m.CG; else { pap.flare = false; pap.m.ring2 = []; return papGo('result'); } papAfter(); });
+$('papSkip').addEventListener('click', () => { if (pap.step !== 'ring2') delete pap.m[pap.step]; else { pap.flare = false; pap.m.ring2 = []; return papGo('result'); } papAfter(); });
 const papEdgeClear = hand => { delete pap.m.c; delete pap.m.e; Object.assign(pap, { edgePts: [], edgeMode: hand, noBall: false }); papDraw(); };
 $('papEdgeHand').addEventListener('click', () => papEdgeClear(true));
 $('papClear').addEventListener('click', () => { // this step's mark only; the others stay
