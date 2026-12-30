@@ -1099,11 +1099,12 @@ dialog.xd.wbw { width: min(760px, calc(100% - 24px)); }
         <label class="btn sm" style="cursor:pointer">Import<input type="file" id="arsImport" accept=".json,application/json" class="vh"></label>
       </div>
       <div style="overflow-x:auto"><table class="ars" id="arsTable"></table></div>
+      <p class="hint" id="backEndNote"><b>Back end</b> is the boards a ball hooks per foot after its hook starts. Higher means a stronger back end. Every ball is simulated from laydown 10 over the second arrow on the pattern selected now, so the number changes with the bowler and the pattern. Gaps of a few hundredths mean the balls are about the same. A dash means a spare ball, a ball that hooks off the lane on this throw, or one that starts to hook too late to measure.</p>
       </div>
       <div data-at="cov">
       <h2 style="margin-top:14px" data-plan="coverage" data-why="adjusting">Arsenal coverage <span id="covWhere" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <canvas id="covChart" role="img" aria-label="Arsenal coverage chart" style="width:100%;height:320px;display:block;border-radius:10px;background:var(--panel-2)"></canvas>
-      <p class="hint">Each ball is simulated for this bowler on the selected pattern, each on its own Auto line. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to the pocket). The letters after a name are the maker's oil rating (H heavy, MH medium-heavy, M medium, ML medium-light, L light). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. The hollow ring is the ball and layout currently on screen.</p>
+      <p class="hint">Each ball is simulated for this bowler on the selected pattern, all thrown the same way: laydown 10, over the second arrow. So the chart compares the balls, not the lines you would play. Right = the hook starts later (more length); up = more total swing (boards out to the breakpoint and back to where it reaches the pins). The letters after a name are the maker's oil rating (H heavy, MH medium-heavy, M medium, ML medium-light, L light). Spare balls sit in their own column. Gaps on the chart are where the next ball should go. Balls that would overlap are moved apart, and a small dot marks the true spot. “Off lane” means the ball hooks off the far edge before the pins on this throw. The large ring is the ball and layout currently on screen.</p>
       </div>
       <section id="nextCard" data-at="next" style="margin-top:12px">
         <h3 style="margin:0 0 6px">Next ball</h3>
@@ -5929,13 +5930,14 @@ function renderArsenal() {
     : p && ars.length === lim.balls ? `This arsenal is full on Free (${lim.balls} balls). <button class="btn sm" type="button" data-upsell="balls10">See plans</button>` : '';
   $('limitNote').classList.toggle('hidden', !$('limitNote').innerHTML); $('limitNote').classList.toggle('quiet', !!p?.sample);
   if (!ars.length) { $('arsTable').innerHTML = `<tr><td class="hint">No balls yet. Set up the ball and Layout A, then press “Add current ball & Layout A”.</td></tr>`; drawCoverage([]); return; }
-  $('arsTable').innerHTML = `<tr><th>Date</th><th>Ball</th><th>Layout (Dual Angle)</th><th>VLS</th><th>Surface</th><th>Pattern when drilled</th><th>Care</th><th></th></tr>` +
+  $('arsTable').innerHTML = `<tr><th>Date</th><th>Ball</th><th>Layout (Dual Angle)</th><th>VLS</th><th>Surface</th><th>Back end<br>(boards/ft)</th><th>Pattern when drilled</th><th>Care</th><th></th></tr>` +
     ars.slice().reverse().map(r => `<tr>
       <td>${r.date}${r.updated ? `<br><span class="hint">updated ${r.updated}</span>` : ''}${r.driller ? `<br><span class="hint">${r.driller}</span>` : ''}</td>
       <td><span class="dot" style="background:${r.ball.color}"></span><b>${r.ball.name}</b><br><span class="hint">${r.ball.cover} · ${r.ball.core === 'asym' ? 'asym' : 'sym'} · ${r.weight || '?'} lb${r.serial ? ' · #' + r.serial : ''}</span>${r.notes ? `<br><span class="hint">${r.notes}</span>` : ''}${r.flare?.length ? `<br><span class="hint">flare ${fmtIn(r.flare[0].in)} measured ${r.flare[0].date}</span>` : ''}</td>
       <td>${layTxt(r)}${r.src === 'photo' ? ' <span class="chip">from photo</span>' : ''}<br><span class="hint">pin ${ouTxt(r.pinOU)}</span>${r.cg ? `<br><span class="hint">CG ${cgTxt(r.cg)}</span>` : ''}</td>
       <td>${vlsTxt(r)}</td>
       <td>${GRIT_LABEL[r.ball.grit] || r.ball.grit}</td>
+      <td data-back="${r.id}">${cloud.can('coverage') ? '…' : '<button class="btn sm locked" type="button" data-upsell="coverage" data-badge="Pro">Back end</button>'}</td>
       <td class="hint">${r.pattern}<br>BP ${isFinite(r.pred.bpBoard) ? r.pred.bpBoard.toFixed(1) : '—'} @ ${isFinite(r.pred.bpFt) ? r.pred.bpFt.toFixed(0) : '—'} ft</td>
       <td class="care">${careCell(r, lockB || ballLocked(p, r.id))}</td>
       <td><div class="row">${loadedRec?.n === n && loadedRec.id === r.id && !(lockB || ballLocked(p, r.id)) ? `<button class="btn sm primary" data-act="update" data-id="${r.id}" title="Save the ball, layout and surface set up now over this ball (its date, serial, notes and care stay)">Update this ball</button>` : ''}<button class="btn sm" data-act="load" data-id="${r.id}">Load</button><button class="btn sm" data-act="print" data-id="${r.id}">Print</button>${lockB || ballLocked(p, r.id) ? '<span class="chip">read-only</span>' : `<button class="btn sm" data-act="dup" data-id="${r.id}">Duplicate</button><button class="btn sm" data-act="photo" data-id="${r.id}" title="Read this ball’s layout, CG and spans from a photo" aria-label="Layout from a photo">📷</button>`}<button class="btn sm" data-act="del" data-id="${r.id}">✕</button></div></td></tr>`).join('');
@@ -5987,26 +5989,27 @@ $('arsTable').addEventListener('click', e => {
   if (act === 'del' && (!all[n].sample || canEditBowler(n)) && confirm(`Remove ${r.ball.name} (${r.date}) from ${n}'s arsenal?`)) { all[n].arsenal = ars.filter(x => x.id !== id); setAll(all); fillBowlers(n); renderArsenal(); }
 });
 
-/* coverage: every ball simulated for the current bowler on the current pattern, same laydown */
-function quickMotion(state, ball, L0) {
+/* one ball simulated for the current bowler on the current pattern: aimed at the pocket, or over `arrows` when given */
+function quickMotion(state, ball, L0, arrows) {
   // list and saved arsenal balls keep pin-to-PSA as typed ("6 3/4"); as text it made every asymmetric ball's path empty
   ball = { ...ball, pin2psa: clamp(parseIn(ball.pin2psa) || 6.75, 1, 6.75) };
   const L = resolveLayout({ ...L0, sys: 'dual' }, ball), geo = placeAll(state.b, ball, state.grip, L);
   const tilt = estTilt(state.b), rot = estRot(state.b), spec = drilledSpecs(ball, L, geo);
   const th = tilt.v * D2R, ph = rot.v * D2R, axis = [-Math.cos(th) * Math.cos(ph), -Math.cos(th) * Math.sin(ph), Math.sin(th)];
   const cfg = { ...throwFor(state.b, ball), tilt: tilt.v, rot: rot.v, laydown: state.lane.laydown, inert: inertia(spec, geo), fr: makeFriction(state.lane, ball, L, spec), q0: releaseOrientation(state.b, geo, axis) };
-  const run = lay => { const c = { ...cfg, laydown: lay }, a = aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane); st.ok = isPlayable(a, st); st.laydown = lay; st.run = rr; return st; };
+  const run = lay => { const c = { ...cfg, laydown: lay }, a = arrows ? { alpha: alphaThrough(c, arrows), status: 'ok' } : aim(c), rr = simulate(c, a.alpha), st = motionStats(rr, a.alpha); lineScore(st, rr, state.lane); st.ok = isPlayable(a, st); st.laydown = lay; st.run = rr; return st; };
   if (!state.lane.auto) return run(state.lane.laydown);
   // same Auto line rule as the main view (best expected strike), on a coarser laydown grid to stay quick
   const r = bestStrikeLine(cfg, state.lane, +ball.weight || 15, 3);
   if (!r) return run(20);
   const st = r.st; lineScore(st, r.run, state.lane); st.ok = !r.none; st.laydown = r.c.laydown; st.exp = r.exp; st.run = r.run; return st;
 }
+const COV_THROW = 10; // laydown board and arrows board (the second arrow) of the chart's one throw
 let covTimer = null, covRun = 0; const covCache = new Map();
 function scheduleCoverage() { clearTimeout(covTimer); covTimer = setTimeout(() => { const p = getAll()[curBowler()]; drawCoverage(p ? p.arsenal || [] : []); }, 250); }
 function drawCoverage(ars, now = false) { // now: work out every ball before returning (the print sheet grabs the image at once)
   const run = ++covRun; // a newer draw stops an older one still working through the bag
-  const cv = $('covChart'), dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w || !last) return;
+  const cv = $('covChart'), dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight; if (!last) return; // hidden (w = 0): still work the balls out, the Balls table shows their back end
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   if (!cloud.can('coverage')) { // Pro: Free sees where the chart goes and a way to unlock it
@@ -6016,31 +6019,37 @@ function drawCoverage(ars, now = false) { // now: work out every ball before ret
     g.fillText('See where every ball in the bag hooks and where the gaps are. Click to see plans.', w / 2, h / 2 + 16);
     cv.setAttribute('aria-label', 'Arsenal coverage is part of Pro'); cv.style.cursor = 'pointer'; cv.dataset.upsell = 'coverage'; return;
   }
-  // every ball on its own Auto line (whatever the Line box says), so the chart compares where each ball wants to be played
-  const state = { ...last.state, lane: { ...last.state.lane, auto: true } };
-  $('covWhere').textContent = `— on ${state.lane.pat ? state.lane.pat.n : 'generic pattern'}, each ball on its Auto line`;
+  // every ball thrown the same way (whatever the Line box says), so the chart compares the balls: on its own Auto line a
+  // ball's hook start moved more with the laydown than with the ball
+  const state = { ...last.state, lane: { ...last.state.lane, auto: false, laydown: COV_THROW } };
+  $('covWhere').textContent = `— on ${state.lane.pat ? state.lane.pat.n : 'generic pattern'}, every ball from laydown 10 over the second arrow`;
   // total swing: boards out from the laydown to the breakpoint, plus boards back to where it hits the pins
   const swing = s => isFinite(s.pins) && isFinite(s.bpBoard) ? (s.laydown - s.bpBoard) + (s.pins - s.bpBoard) : NaN;
   const spare = (b, s) => b.cover === 'plastic' || s.hookStart == null;
-  // each ball's Auto line takes ~0.7 s: work them out one per tick (cached) so the page never freezes for the whole bag
+  // work the balls out one per tick (cached) so the page never freezes for the whole bag
   const jobs = [...ars.map(r => [{ ...r.ball, weight: +r.ball.weight || +r.weight || 15 }, r.layout]),
     [state.ball, { da: last.res.A.L.da, p2p: last.res.A.L.p2p, val: last.res.A.L.val, pin: last.res.A.L.pin }]];
   const base = JSON.stringify([state.b, state.grip, { ...state.lane, pat: state.lane.pat?.n, grid: undefined }]);
   const keys = jobs.map(j => base + JSON.stringify(j));
-  if (now) keys.forEach((k, i) => covCache.has(k) || covCache.set(k, quickMotion(state, ...jobs[i])));
+  if (now) keys.forEach((k, i) => covCache.has(k) || covCache.set(k, quickMotion(state, ...jobs[i], COV_THROW)));
   const todo = keys.findIndex(k => !covCache.has(k));
   if (todo >= 0) {
     g.fillStyle = getCss('--ink-2'); g.textAlign = 'center'; g.font = '13px system-ui';
-    g.fillText(`Working out each ball's line… ${todo + 1} of ${jobs.length}`, w / 2, h / 2);
-    cv.setAttribute('aria-label', 'Arsenal coverage chart: working out each ball\'s line');
-    setTimeout(() => { if (run !== covRun) return; if (covCache.size > 60) covCache.clear(); covCache.set(keys[todo], quickMotion(state, ...jobs[todo])); drawCoverage(ars); }, 0);
+    g.fillText(`Throwing each ball… ${todo + 1} of ${jobs.length}`, w / 2, h / 2);
+    cv.setAttribute('aria-label', 'Arsenal coverage chart: throwing each ball');
+    setTimeout(() => { if (run !== covRun) return; if (covCache.size > 60 + jobs.length) covCache.clear(); covCache.set(keys[todo], quickMotion(state, ...jobs[todo], COV_THROW)); drawCoverage(ars); }, 0);
     return;
   }
-  const pts = ars.map((r, i) => ({ r, s: covCache.get(keys[i]) }));
+  const pts = ars.map((r, i) => ({ r, s: covCache.get(keys[i]) })), off = s => s.gutter != null && s.gutter < 60; // a strong ball can hook off the far edge from here
+  for (const { r, s } of pts) {
+    const td = [...$('arsTable').querySelectorAll('[data-back]')].find(x => x.dataset.back === String(r.id)), v = spare(r.ball, s) || off(s) ? null : BL.backEnd(swing(s), s.hookStart);
+    if (td) td.textContent = v == null ? '—' : v.toFixed(2);
+  }
+  if (!w) return;
   const cur = { s: covCache.get(keys.at(-1)), b: state.ball };
   const hooks = [...pts.map(p => ({ b: p.r.ball, s: p.s })), cur].filter(p => !spare(p.b, p.s)).map(p => p.s.hookStart);
   const swings = [...pts.map(p => p.s), cur.s].map(swing).filter(isFinite);
-  const L = 46, Rt = 14, T = 14, B = 34, SP = 64; // SP: right-hand column for spare balls (no hook start)
+  const L = 46, Rt = 14, T = 26, B = 34, SP = 64; // SP: right-hand column for spare balls (no hook start)
   // both axes fit the balls; at least 12 ft and 12 boards across, so a one-board difference doesn't look huge
   const x0 = Math.floor((hooks.length ? Math.min(...hooks) : 30) - 2), x1 = Math.max(x0 + 12, Math.ceil(Math.max(0, ...hooks) + 2));
   const y1 = Math.ceil(Math.max(12, ...swings) + 2), y0 = Math.max(0, Math.min(y1 - 12, Math.floor((swings.length ? Math.min(...swings) : 0) - 2)));
@@ -6053,24 +6062,62 @@ function drawCoverage(ars, now = false) { // now: work out every ball before ret
   g.textAlign = 'right'; for (let v = Math.ceil(y0 / 4) * 4; v <= y1; v += 4) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - Rt, Y(v)); g.stroke(); g.fillText(v, L - 6, Y(v) + 4); }
   g.textAlign = 'center'; g.fillText('hook starts at → more length', (L + w - Rt - SP) / 2, h - 4);
   g.save(); g.translate(12, (T + h - B) / 2); g.rotate(-Math.PI / 2); g.fillText('total swing (boards) → stronger', 0, 0); g.restore();
-  const shown = pts.filter(({ s }) => isFinite(swing(s)));
-  for (const { r, s } of shown) { // dots first, names after, so no dot covers a name
-    const x = at(r.ball, s), y = Y(swing(s)), sp = spare(r.ball, s);
-    g.fillStyle = r.ball.color; g.strokeStyle = sp ? r.ball.color : getCss('--ink'); g.lineWidth = sp ? 2.5 : 1.2; g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); if (!sp) g.fill(); g.stroke();
+  const rad = w < 480 ? 10 : 14, room = rad * 2 + 5;
+  const shown = pts.filter(({ s }) => isFinite(swing(s))).map(({ r, s }) => { const tx = at(r.ball, s), ty = Y(swing(s)); return { r, s, tx, ty, x: tx, y: ty }; });
+  // balls that would overlap are pushed apart, inside the chart; a line and a dot then show the true spot
+  for (let n = 0; n < 200; n++) for (let i = 0; i < shown.length; i++) for (let j = 0; j < i; j++) {
+    const p = shown[i], q = shown[j]; let dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d >= room) continue;
+    if (d < 0.01) { dx = 0; dy = 1; d = 1; }
+    const m = (room + 0.2 - d) / 2 / d; p.x += dx * m; p.y += dy * m; q.x -= dx * m; q.y -= dy * m;
+    for (const o of [p, q]) { o.x = clamp(o.x, L + rad, w - Rt - rad); o.y = clamp(o.y, T + rad, h - B - rad); }
   }
-  const placed = []; // label boxes already drawn: a name that would overlap one moves down a line
-  for (const { r, s } of shown) {
-    const x = at(r.ball, s), y = Y(swing(s)), sp = spare(r.ball, s);
-    g.font = '600 12px system-ui'; g.textAlign = 'left';
-    const name = r.ball.name.replace(/^(Storm|Hammer|Roto Grip|Motiv|Brunswick|Ebonite|Radical|Track|DV8|900 Global|SWAG|Pyramid|Elite) /, '') + (sp || !oilOf(r.ball) ? '' : ` · ${OIL_SHORT[oilOf(r.ball)]}`), tw = g.measureText(name).width;
-    const lx = sp || x + 10 + tw > w - Rt ? x - 10 - tw : x + 10; let ly = y + 4; // a name that would run off the chart goes left
-    while (placed.some(p => lx < p.x + p.w && p.x < lx + tw && Math.abs(ly - p.y) < 14)) ly += 14;
-    placed.push({ x: lx, y: ly, w: tw });
-    g.fillStyle = getCss('--ink'); g.fillText(name, lx, ly);
+  shown.forEach((p, i) => drawCovBall(g, p.x, p.y, rad, p.r.ball.color, i));
+  const ink1 = getCss('--ink'), panel = getCss('--panel-2');
+  for (const p of shown) if (Math.hypot(p.x - p.tx, p.y - p.ty) > 2) {
+    g.strokeStyle = ink1; g.lineWidth = 1.2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.tx, p.ty); g.stroke();
+    g.fillStyle = panel; g.beginPath(); g.arc(p.tx, p.ty, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
   }
-  const said = (b, s) => !isFinite(swing(s)) ? 'no line to the pocket' : `${spare(b, s) ? 'spare ball, ' : `${oilOf(b) ? `maker oil ${OIL_WORDS[oilOf(b)].toLowerCase()}, ` : ''}hook starts at ${s.hookStart.toFixed(0)} ft, `}${swing(s).toFixed(0)} boards of total swing from board ${s.laydown}`;
-  cv.setAttribute('aria-label', `Arsenal coverage chart. ${pts.length ? pts.map(({ r, s }) => `${r.ball.name}: ${said(r.ball, s)}`).join('; ') + '. ' : 'No balls in the arsenal yet. '}Ball on screen: ${said(cur.b, cur.s)}.`);
-  if (isFinite(swing(cur.s))) { const x = at(cur.b, cur.s), y = Y(swing(cur.s)); g.strokeStyle = getCss('--accent'); g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.stroke(); }
+  // names after the balls: right, left, above or below; else the nearest free place, with a line back to the ball
+  const boxes = shown.map(p => [p.x - rad - 2, p.y - rad - 2, p.x + rad + 2, p.y + rad + 2]);
+  const hit = b => boxes.some(q => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3]);
+  g.textAlign = 'left';
+  for (const { r, s, x, y } of shown) {
+    const sp = spare(r.ball, s), th = 14;
+    const name = r.ball.name.replace(/^(Storm|Hammer|Roto Grip|Motiv|Brunswick|Ebonite|Radical|Track|DV8|900 Global|SWAG|Pyramid|Elite|KR Strikeforce|Columbia 300) /, '') + (sp || !oilOf(r.ball) ? '' : ` · ${OIL_SHORT[oilOf(r.ball)]}`) + (off(s) ? ' · off lane' : '');
+    g.font = '600 12px system-ui'; const tw = g.measureText(name).width, gap = rad + 5;
+    const fits = q => q[0] > L && q[2] < w - 2 && q[1] > 2 && q[3] < h - B + 2 && !hit(q), box = ([a, b]) => [a, b, a + tw, b + th];
+    let q = [[x + gap, y - 7], [x - gap - tw, y - 7], [x - tw / 2, y - gap - th], [x - tw / 2, y + gap - 1]].map(box).find(fits);
+    if (!q) {
+      let best = Infinity; // how far the name's box is from the ball
+      for (let b = 4; b < h - B - th; b += 5) for (let a = L + 2; a < w - tw - 2; a += 6) {
+        const d = Math.hypot(x - clamp(x, a, a + tw), y - clamp(y, b, b + th)); if (d < best && fits(box([a, b]))) { best = d; q = box([a, b]); }
+      }
+      q ||= box([Math.max(2, Math.min(x + gap, w - tw - 2)), y - 7]); // no free place at all: beside the ball
+      if (best > gap + 3 && best < Infinity) {
+        const ex = clamp(x, q[0], q[2]), ey = clamp(y, q[1], q[3]), d = Math.hypot(ex - x, ey - y);
+        g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(x + (ex - x) / d * (rad + 2), y + (ey - y) / d * (rad + 2)); g.lineTo(ex, ey); g.stroke();
+      }
+    }
+    boxes.push(q);
+    g.fillStyle = ink1; g.fillText(name, q[0], q[1] + 11);
+  }
+  const said = (b, s) => !isFinite(swing(s)) ? 'does not reach the pins' : `${spare(b, s) ? 'spare ball, ' : `${oilOf(b) ? `maker oil ${OIL_WORDS[oilOf(b)].toLowerCase()}, ` : ''}hook starts at ${s.hookStart.toFixed(0)} ft, `}${swing(s).toFixed(0)} boards of total swing${off(s) ? ', hooks off the lane' : ''}`;
+  cv.setAttribute('aria-label', `Arsenal coverage chart, every ball from laydown 10 over the second arrow. ${pts.length ? pts.map(({ r, s }) => `${r.ball.name}: ${said(r.ball, s)}`).join('; ') + '. ' : 'No balls in the arsenal yet. '}Ball on screen: ${said(cur.b, cur.s)}.`);
+  if (isFinite(swing(cur.s))) {
+    const tx = at(cur.b, cur.s), ty = Y(swing(cur.s)), { x, y } = shown.find(p => Math.hypot(p.tx - tx, p.ty - ty) < 1) || { x: tx, y: ty }; // around the ball itself if it was moved
+    g.strokeStyle = getCss('--accent'); g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, rad + 4, 0, Math.PI * 2); g.stroke();
+  }
+}
+// a swirled ball in the list's color, with finger holes; i turns the swirl so neighbours look different
+function drawCovBall(g, x, y, r, color, i) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = getCss('--panel-2'); g.beginPath(); g.arc(0, 0, r + 2, 0, Math.PI * 2); g.fill();
+  g.scale(r / 14, r / 14); g.save(); g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.clip();
+  g.fillStyle = color; g.fillRect(-14, -14, 28, 28); g.rotate((i * 55 - 30) * D2R); g.lineCap = 'round';
+  for (const [d, c, lw] of [['M-14 6C-8-6-3 8 3-3S9-13 13-11', 'rgba(0,0,0,.6)', 5], ['M-10 14C-4 4 2 13 7 4S12-1 15-3', 'rgba(255,255,255,.4)', 2.6], ['M-13-4C-9-13-4-3 1-13', 'rgba(255,255,255,.4)', 1.6]]) { g.strokeStyle = c; g.lineWidth = lw; g.stroke(new Path2D(d)); }
+  g.restore(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 13.5, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#0c0c0c'; for (const [a, b, q] of [[4, -8.5, 1.5], [7.6, -6, 1.5], [2, -2, 1.9]]) { g.beginPath(); g.arc(a, b, q, 0, Math.PI * 2); g.fill(); }
+  g.restore();
 }
 
 /* ---------- E: next-ball suggestion (Pro) ----------
@@ -6284,7 +6331,7 @@ $('arsSpec').addEventListener('click', () => {
     <table><tr><th>Date</th><th>Ball</th><th>Wt</th><th>Surface</th><th>Dual Angle</th><th>VLS</th><th>Pin</th><th>PSA</th><th>Driller</th><th>Notes</th></tr>
     ${ars.map(r => `<tr><td>${r.date}</td><td>${r.ball.name}</td><td>${r.weight || ''}</td><td>${GRIT_LABEL[r.ball.grit] || r.ball.grit}</td><td>${layTxt(r)}</td><td>${vlsTxt(r)}</td><td>${ouTxt(r.pinOU)}</td><td>${ouTxt(r.psaOU)}</td><td>${r.driller || ''}</td><td>${r.notes || ''}</td></tr>`).join('')}</table>
     <h2>Arsenal coverage — ${s.lane.pat ? s.lane.pat.n : 'generic pattern'}</h2><div class="imgs"><img src="${img}" style="max-height:80mm"></div>
-    <p style="font-size:8.5pt;color:#555">${madeWith()} · coverage is simulated for this bowler from board ${s.lane.laydown}.</p>`;
+    <p style="font-size:8.5pt;color:#555">${madeWith()} · coverage is simulated for this bowler, every ball from laydown 10 over the second arrow.</p>`;
   setTimeout(() => window.print(), 50);
 });
 

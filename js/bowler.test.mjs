@@ -108,3 +108,9 @@ it('measured flare: newest first, rounded, at most 10', () => {
   for (let i = 0; i < 12; i++) BW.addFlare(r, 2 + i / 3, 'd' + i);
   assert.equal(r.flare.length, 10); assert.deepEqual(r.flare[0], { in: 5.67, date: 'd11' });
 });
+
+it('back end: boards per foot after the hook starts, blank when it cannot be measured', () => {
+  assert.equal(BW.backEnd(13.8, 45.3).toFixed(2), '0.94');
+  assert.equal(BW.backEnd(17.2, 34.3).toFixed(2), '0.67');
+  for (const [s, h] of [[NaN, 40], [12, null], [12, undefined], [3, 58]]) assert.equal(BW.backEnd(s, h), null);
+});
