@@ -6011,7 +6011,8 @@ function drawCoverage(ars, now = false) { // now: work out every ball before ret
   const run = ++covRun; // a newer draw stops an older one still working through the bag
   const cv = $('covChart'), dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight; if (!last) return; // hidden (w = 0): still work the balls out, the Balls table shows their back end
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = getCss('--panel-2'); g.fillRect(0, 0, w, h); // painted, not only CSS: a browser's forced dark mode darkens the CSS background but not the text drawn here
   if (!cloud.can('coverage')) { // Pro: Free sees where the chart goes and a way to unlock it
     $('covWhere').textContent = '';
     g.fillStyle = getCss('--ink-2'); g.textAlign = 'center'; g.font = '600 14px system-ui';
