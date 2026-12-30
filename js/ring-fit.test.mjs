@@ -7,8 +7,8 @@ const h = fs.readFileSync(new URL('../x-ing-pro-shop-lab.html', import.meta.url)
 const grab = n => { const i = h.indexOf(`function ${n}(`); let d = 0; for (let k = h.indexOf('{', i); ; k++) { if (h[k] === '{') d++; else if (h[k] === '}' && !--d) return h.slice(i, k + 1); } };
 const line = re => h.match(re)[0];
 const src = [line(/const R = .*;/), line(/const D2R = .*;/), line(/const clamp = .*;/), line(/const V = \{[\s\S]*?\n\};/),
-  line(/const ll = .*;/), line(/const llToV = .*;/), line(/const vToLL = .*;/), grab('gcDist'), grab('circleAround'), grab('tapToBall'), grab('holeMeasure'), grab('gapFromFit'), grab('gapFromLens'), grab('exifFocal35'), grab('findCircle'), grab('ringFit')].join('\n');
-const { ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R } = new Function(src + '; return { ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R };')();
+  line(/const ll = .*;/), line(/const llToV = .*;/), line(/const vToLL = .*;/), grab('gcDist'), grab('circleAround'), grab('tapToBall'), grab('ballToPhoto'), grab('holeRing'), grab('holeMeasure'), grab('gapFromFit'), grab('gapFromLens'), grab('exifFocal35'), grab('findCircle'), grab('ringFit')].join('\n');
+const { holeRing, ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R } = new Function(src + '; return { holeRing, ringFit, gapFromFit, gapFromLens, exifFocal35, holeMeasure, findCircle, ll, llToV, circleAround, R };')();
 
 // Build the taps a camera would see. Grip frame: x toward the PAP, y toward the fingers, z out of the grip.
 // view(v) turns a grip-frame vector into camera (right, up, toward camera); the photo is rotated by `roll`.
@@ -180,16 +180,26 @@ it('keeps the cut near the fit card size, so a flare around the sleeve is not ta
   const bad = findCircle(img, { x: 122, y: 118 }, 100, 'cut', 12); // an odd card size: nothing fits, the opening stands in
   near(bad.r, 17, 1.5, 'falls back to the opening');
 });
-it('works out the phone distance from the cut sizes alone, then measures the spans', () => {
-  const gap = 12, D = 1 + gap / R, F = 300 * Math.sqrt(D * D - 1);
-  const pts = [ll(0, -1.6), ll(-0.45, 1.6), ll(0.45, 1.6)].map(llToV), proj = v => ({ x: 400 + F * v[0] / (D - v[2]), y: 350 - F * v[1] / (D - v[2]) });
-  const sizes = [1.125, 0.875, 0.875], holes = pts.map((v, i) => { const p = proj(v), rad = sizes[i] / 2 / R; // cut radius in px: the projected half-size
-    const la = Math.asin(v[1]), lo = Math.atan2(v[0], v[2]), q = proj(llToV({ lat: la + rad, lon: lo })), w = proj(llToV({ lat: la, lon: lo + rad / Math.cos(la) }));
-    return { ...p, r: (Math.hypot(q.x - p.x, q.y - p.y) + Math.hypot(w.x - p.x, w.y - p.y)) / 2 }; }); // a snapped circle ≈ the ellipse's mean radius
-  const g = gapFromFit({ x: 400, y: 350 }, { x: 700, y: 350 }, holes, { ccM: NaN, ccR: NaN, space: NaN, size: { th: 1.125, mf: 0.875, rf: 0.875 } }, false);
-  near(g.gap, gap, 2, 'gap from sizes');
-  const m = holeMeasure({ x: 400, y: 350 }, { x: 700, y: 350 }, holes, g.gap), arc = (a, b) => Math.acos(pts[a][0] * pts[b][0] + pts[a][1] * pts[b][1] + pts[a][2] * pts[b][2]) * R;
-  near(m.ccM, arc(0, 1), 1 / 16, 'middle span'); near(m.ccR, arc(0, 2), 1 / 16, 'ring span');
+it('draws a hole’s ring as the photo shows it, and measures the same size back anywhere on the ball', () => {
+  const c = { x: 400, y: 350 }, e = { x: 700, y: 350 };
+  for (const gap of [9, 36, Infinity]) for (const p of [c, { x: 400, y: 470 }, { x: 560, y: 260 }, { x: 620, y: 350 }]) for (const s of [0.8, 1.1]) {
+    const q = holeRing(c, e, gap, p, s);
+    near(holeMeasure(c, e, [c, c, { ...p, r: q.r }], gap).size[2], s, 1 / 64, `${s} in at ${p.x},${p.y}, gap ${gap}`);
+  }
+  const w = q => Math.max(...q.pts.map(p => p.x)) - Math.min(...q.pts.map(p => p.x)), t = q => Math.max(...q.pts.map(p => p.y)) - Math.min(...q.pts.map(p => p.y));
+  const mid = holeRing(c, e, 36, c, 1), side = holeRing(c, e, 36, { x: 620, y: 350 }, 1);
+  near(w(mid) / t(mid), 1, 0.01, 'round in the middle'); assert.ok(w(side) < t(side) * 0.8, 'squashed toward the ball’s edge');
+  assert.equal(holeRing(c, e, 36, { x: 720, y: 350 }, 1), null);
+});
+it('finds the outline on a busy ball, not a small patch of it', () => {
+  // stripes across the ball give every ray many strong edges
+  const W = 400, H = 500, data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const on = Math.hypot(x - 200, y - 250) <= 140, dark = Math.sin(x / 7 + 3 * Math.sin(y / 31)) > 0;
+    data.set([...(on ? dark ? [60, 30, 100] : [140, 80, 190] : [205, 200, 190]), 255], (y * W + x) * 4);
+  }
+  const c = findCircle({ data, width: W, height: H }, { x: 170, y: 290 }, 640);
+  near(c.x, 200, 4, 'x'); near(c.y, 250, 4, 'y'); near(c.r, 140, 4, 'r');
 });
 it('works out the phone distance from the lens', () => {
   for (const gap of [9, 18, 36]) { // a 26 mm-equivalent lens, 800 × 600 photo (diagonal 1000 px)

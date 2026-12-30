@@ -2,6 +2,7 @@
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 const h = fs.readFileSync(new URL('../x-ing-pro-shop-lab.html', import.meta.url), 'utf8');
 const grab = n => { const i = h.indexOf(`function ${n}(`); let d = 0; for (let k = h.indexOf('{', i); ; k++) { if (h[k] === '{') d++; else if (h[k] === '}' && !--d) return h.slice(i, k + 1); } };
@@ -17,4 +18,8 @@ it('an impossible thumb size leaves the spans out and says so', () => {
   assert.match(M.badHoleText(f), /thumb hole size 31"/);
   assert.equal(M.badHoleText({ ...f, fit_grip: 'Two-handed (no thumb)' }), '');
   assert.equal(M.badHoleText({ ...f, fit_th_size: '1' }), '');
+});
+it('the whole app script parses (the other tests only read single functions out of it)', () => {
+  const run = spawnSync(process.execPath, ['--check', '--input-type=module', '-'], { input: h.match(/<script type="module">([\s\S]*?)<\/script>/)[1], encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
 });
