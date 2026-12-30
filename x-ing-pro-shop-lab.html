@@ -487,7 +487,7 @@ body[data-mode="advanced"] .simple-only { display: none !important; }
 .fit .pd { display: flex; gap: 3px; } .fit .pd input { min-width: 0; } .fit .pd select { width: 46px; flex: none; padding: 4px 2px; }
 /* fit card: the pro shop grip card, finger holes over the thumb, pitch boxes around each hole.
    Right hand: middle finger on the left as you look at the ball; .lh swaps the finger holes for a left hand. */
-.fc-scroll { overflow-x: auto; padding: 2px 0 6px; }
+.fc-scroll { container-type: inline-size; padding: 2px 0 6px; }
 .fc { display: grid; grid-template-columns: auto auto auto; grid-template-areas: "mf br rf" "smf th srf"; gap: 6px 10px; justify-content: center; align-items: center; justify-items: center; width: max-content; margin: 0 auto; }
 .fc.lh { grid-template-areas: "rf br mf" "srf th smf"; }
 .fc-hole { display: grid; grid-template-columns: 54px 64px 54px; gap: 4px; align-items: center; justify-items: center; }
@@ -502,10 +502,21 @@ body[data-mode="advanced"] .simple-only { display: none !important; }
 .fc-a-mf { grid-area: mf; } .fc-a-rf { grid-area: rf; } .fc-a-th { grid-area: th; } .fc-a-br { grid-area: br; } .fc-a-smf { grid-area: smf; } .fc-a-srf { grid-area: srf; }
 .fc-hand { font-size: var(--fs-meta); color: var(--ink-2); }
 .fc-off { opacity: .4; }
+.fc-span .fc-sp { width: 74px; }
 .fc-span select { width: 96px; padding: 3px 2px; font-size: var(--fs-meta); }
 .fc-pick { display: grid; gap: 3px; min-width: 0; }
 .fc-pick select, .fc-pick input { width: 100%; min-width: 0; }
 .fit td:has(.fc-pick) { width: 33%; }
+/* narrow (a phone): the full picture is 560px wide, so the spans and bridge go in a row between the fingers and the thumb */
+@container (max-width: 570px) {
+  .fc { width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas: "mf mf mf rf rf rf" "smf smf br br srf srf" "th th th th th th"; gap: 12px 8px; }
+  .fc.lh { grid-template-areas: "rf rf rf mf mf mf" "srf srf br br smf smf" "th th th th th th"; }
+  .fc-hole { width: 100%; max-width: 180px; grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); gap: 3px; }
+  .fc-ring { width: 58px; height: 58px; }
+  .fc-hole .ll, .fc-hole .lr, .fc-hole .ll .fc-box, .fc-hole .lr .fc-box { width: 100%; }
+  .fc-hole .ll input, .fc-hole .lr input { width: 100%; max-width: 54px; }
+  .fc-hole .ll span, .fc-hole .lr span { white-space: normal; text-align: center; line-height: 1.15; }
+}
 .fc-oval { display: flex; gap: 8px 12px; flex-wrap: wrap; justify-content: flex-end; margin: 4px 0 10px; }
 .fc-oval label { display: flex; gap: 6px; align-items: center; font-size: var(--fs-meta); color: var(--ink-2); }
 .fc-oval input { width: 70px; }
