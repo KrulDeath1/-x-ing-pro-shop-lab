@@ -3727,6 +3727,7 @@ function analyze(state, X, rec) {
   const pinOU = toOU(geo.pin), psaOU = geo.psa ? toOU(geo.psa) : null;
   const dpsaOU = !geo.psa && spec.psa ? toOU(spec.psa) : null; // symmetric: the PSA the drilling makes (1" off the thumb)
   const warns = [...L.warn];
+  if (state.grip.fit?.bad) warns.push(state.grip.fit.bad);
   for (const h of geo.holes) if (gcDist(h.p, geo.pin) < h.d / 2 + 0.1) warns.push(`Pin lands in/at the ${h.name} hole — fine on modern balls, but tell the driller.`);
   if (geo.psa) for (const h of geo.holes) if (gcDist(h.p, geo.psa) < h.d / 2 + 0.1) warns.push(`PSA lands at the ${h.name} hole.`);
   { const st = state.ball.stat || {}; if ([st.top, st.side, st.fing].some(v => Math.abs(v || 0) > STATIC_MAX)) warns.push(`Static weight over ${STATIC_MAX} oz in one direction isn’t legal in USBC play (no balance holes since 2020).`); }
@@ -4960,6 +4961,14 @@ $('fitNew').addEventListener('click', () => {
 $('fitHistList').addEventListener('click', e => { const i = e.target.dataset.fit; if (i == null) return; const f = getAll()[curBowler()]?.fitHistory?.[+i]?.fit; if (f) setFit({ ...readFit(), ...f }); });
 const SP_DEFAULTS = { sp_lay: '6', sp_drift: '0', ...Object.fromEntries(Object.entries(SP_DEFAULT_ARROW).map(([p, a]) => [`sp_arrow_${p}`, String(a)])) };
 const setFit = f => { FIT_IDS.forEach(id => { $(id).value = f && f[id] != null ? f[id] : SP_DEFAULTS[id] ?? ($(id).tagName === 'SELECT' ? $(id).options[0].value : ''); }); fitBoxesFromStore(); fitSpansFromStore(f); fitPicksFromStore(); fitThumbUI(); fitHandUI(); renderSpares(); fitDerivedUI(); hmEditing = null; handMarksUI(); };
+// a hole size or oval width in inches; over 2" can't be a gripping hole (a 31 typed for 31/32), so it counts as not entered
+function holeIn(s) { const v = parseIn(s); return v > 2 ? NaN : v; }
+// says which hole sizes were ignored for being too big ('' when all are fine); escaped, for innerHTML
+function badHoleText(f) {
+  const bad = [['th_size', 'thumb hole size'], ['mf_size', 'middle finger hole size'], ['rf_size', 'ring finger hole size'], ['ovalw', 'thumb oval width']]
+    .filter(([k]) => parseIn(f['fit_' + k]) > 2 && !(k !== 'mf_size' && k !== 'rf_size' && /^two-handed/i.test(f.fit_grip || '')));
+  return bad.length ? `Fit specs: ${bad.map(([k, l]) => `${l} ${escH(f['fit_' + k])}"`).join(', ')} is too big for a gripping hole, so it isn’t used. Type inches, like 31/32 or 1 1/16.` : '';
+}
 /* Spans from the fit sheet, as pro shops define them (bowlingball.com pro shop terms; ballreviews fitting threads):
    - cut to cut: thumb-hole edge to finger-hole edge nearest each other, measured to the drilled cut (inserts/grips excluded)
    - actual: the same edges with the inserts / grips in (what the hand feels)
@@ -4967,7 +4976,7 @@ const setFit = f => { FIT_IDS.forEach(id => { $(id).value = f && f[id] != null ?
    drilled cut, i.e. the bore for a slug or insert). Finger spacing center to center = bridge + half of each finger hole. */
 function fitCC(f) {
   const g = id => parseIn(f[id] || '');
-  const th = g('fit_th_size'), mf = g('fit_mf_size'), rf = g('fit_rf_size'), br = g('fit_bridge');
+  const th = holeIn(f.fit_th_size), mf = holeIn(f.fit_mf_size), rf = holeIn(f.fit_rf_size), br = g('fit_bridge');
   const ccM = g('fit_mf_sfull') + th / 2 + mf / 2, ccR = g('fit_rf_sfull') + th / 2 + rf / 2, space = br + mf / 2 + rf / 2;
   const span = isFinite(ccM) && isFinite(ccR) ? (ccM + ccR) / 2 : isFinite(ccM) ? ccM : ccR;  // to the middle of the finger pair
   return { ccM, ccR, span, space };
@@ -4977,8 +4986,8 @@ function gripFit() {
   let f; try { f = readFit(); } catch { return null; }
   const g = id => parseIn(f[id] || ''), c = fitCC(f), z = v => isFinite(v) ? v : 0;
   const pitch = Object.fromEntries(HOLES.map(([h]) => [h, { fwd: z(g(`fit_${h}_fp`)) * (f[`fit_${h}_fpd`] === 'R' ? -1 : 1), lat: z(g(`fit_${h}_lp`)) * (f[`fit_${h}_lpd`] === 'L' ? -1 : 1) }]));
-  return { size: Object.fromEntries(HOLES.map(([h]) => [h, g(`fit_${h}_size`)])), ccM: c.ccM, ccR: c.ccR, space: c.space,
-    ovalW: g('fit_ovalw'), ovalDeg: parseFloat(f.fit_ovaldeg), pitch, noThumb: /^two-handed/i.test(f.fit_grip || '') };
+  return { size: Object.fromEntries(HOLES.map(([h]) => [h, holeIn(f[`fit_${h}_size`])])), ccM: c.ccM, ccR: c.ccR, space: c.space,
+    bad: badHoleText(f), ovalW: holeIn(f.fit_ovalw), ovalDeg: parseFloat(f.fit_ovaldeg), pitch, noThumb: /^two-handed/i.test(f.fit_grip || '') };
 }
 function fitDerivedText(f) {
   const c = fitCC(f), parts = [];
@@ -4992,9 +5001,10 @@ function fitDerivedText(f) {
 function fitDerivedUI() {
   const el = $('fitDerived'); if (!el) return;
   const f = readFit(), c = fitCC(f), txt = fitDerivedText(f);
-  el.innerHTML = !txt ? 'Enter hole sizes (the drilled cut) and the cut-to-cut spans to get the center-to-center span the layout uses.'
+  const bad = badHoleText(f);
+  el.innerHTML = (bad ? `<b>${bad}</b><br>` : '') + (!txt ? 'Enter hole sizes (the drilled cut) and the cut-to-cut spans to get the center-to-center span the layout uses.'
     : !isFinite(c.span) && !isFinite(c.space) ? `${txt[0].toUpperCase()}${txt.slice(1)}.`
-    : `${txt}. <button class="btn sm" type="button" id="fitToGrip" title="Copy into the Grip card (span ${isFinite(c.span) ? fmt64(c.span) : '—'}, finger spacing ${isFinite(c.space) ? fmt64(c.space) : '—'})">Use for layout</button>`;
+    : `${txt}. <button class="btn sm" type="button" id="fitToGrip" title="Copy into the Grip card (span ${isFinite(c.span) ? fmt64(c.span) : '—'}, finger spacing ${isFinite(c.space) ? fmt64(c.space) : '—'})">Use for layout</button>`);
 }
 $('fitHost').addEventListener('input', fitDerivedUI);
 $('fitHost').addEventListener('change', fitDerivedUI);
