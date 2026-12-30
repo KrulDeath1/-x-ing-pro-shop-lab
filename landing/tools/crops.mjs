@@ -26,8 +26,7 @@ const crops = {
   'compare-crop': { src: 'compare-balls.png', pad: 0, rects: [[240, 20, 580, 240], [1230, 20, 580, 240]] },
   // the shot log, narrow: the pin deck to tap, then the log's last shots and strike rate
   'log-crop': { src: 'log-a-shot.png', pad: 0, rects: [[0, 200, 410, 420], [0, 682, 410, 146]] },
-  // the coverage chart around the three balls (40 to 44 ft), so the points and their names stay whole
-  'coverage-crop': { src: 'coverage.png', pad: 0, rects: [[560, 140, 640, 500]] },
+  // coverage-crop.png is not cut from coverage.png: it is the app's own chart at phone width (340 px)
   // the worked example, step 1: the bowler's numbers (name to rev rate), no hints or calculators
   'ex-inputs': { src: 'app-first-screen.png', pad: 0, rects: [[36, 166, 756, 834]] },
   // the worked example, step 2: the layout and its reasons (the Pinel line, bullet 4, is left out)
