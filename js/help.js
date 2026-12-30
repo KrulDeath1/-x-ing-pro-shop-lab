@@ -21,10 +21,11 @@ export const ARTICLES = [
       { text: 'Your numbers (the <b>Bowler</b> card) and the ball you are looking at (the <b>Ball</b> card) are on <b>Bowler file</b>. On <b>Drill</b> and <b>Lane</b> (and every view on a phone) they fold into one line at the top, so the answer gets the room: press <b>Edit</b> to open them, <b>Close</b> to fold them again.', img: 'help/getting-around-2.jpg' },
       { text: '<b>Recommend layout</b> at the top picks a layout for the bowler and ball on screen and opens Drill.', img: 'help/getting-around-3.jpg' },
       { text: '<b>Simple</b> shows only what most bowlers need. <b>Advanced</b> (Pro) shows every measurement, the rev-rate calculator, static weights and lane tuning.', img: 'help/getting-around-4.jpg' },
-      { text: 'On a phone, the <b>⋯</b> button at the top opens Print, your account, Simple/Advanced and Compare.', img: 'help/getting-around-5.jpg' },
+      { text: 'On a phone, the <b>⋯</b> button at the top opens Print, your account, Simple/Advanced, Compare and the colors.', img: 'help/getting-around-5.jpg' },
     ],
     see: [
       'The app remembers the last view you were on, on this device.',
+      '<b>Auto / Light / Dark</b> at the bottom of the sidebar (in the <b>⋯</b> menu on a phone) sets the colors on this device. Auto follows your device; if it stays light when you want dark, pick <b>Dark</b>.',
       'A <b>Sample bowler</b> under <b>Saved bowlers</b> has balls and games to look around with. It can’t be changed and doesn’t count toward your plan; pick it and press <b>Delete</b> when you’re done.',
     ],
     wrong: [
