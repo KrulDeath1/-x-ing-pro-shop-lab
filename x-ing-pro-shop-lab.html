@@ -5446,11 +5446,11 @@ $('papHistList').addEventListener('click', e => {
 });
 ['papOver', 'papUp', 'papDir'].forEach(id => $(id).addEventListener('input', papHistoryUI));
 $('bSave').addEventListener('click', () => { const n = $('bName').value.trim(); if (!n) { $('bName').focus(); return; } saveBowler(n); });
-$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { renderArsenal(); return; } BOWLER_FIELDS.forEach(f => { $(f).value = p[f] ?? startValue($(f)); }); /* a field this bowler never saved: its starting value, not the last bowler's */ papPhoto = null; pap.img = null; pap.data = null; delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ if (p.axisSrc == null) $('axisSrc').value = p.tilt || p.rotation ? 'photo' : 'guess'; axisSrcUI(); setFit(p.fit); bowlerSnap = bowlerNow(); applyRec(); renderArsenal();
+$('bSaved').addEventListener('change', e => { const p = getAll()[e.target.value]; if (!p) { if (e.target.value) renderArsenal(); else blankBowler(); return; } BOWLER_FIELDS.forEach(f => { $(f).value = p[f] ?? startValue($(f)); }); /* a field this bowler never saved: its starting value, not the last bowler's */ papPhoto = null; pap.img = null; pap.data = null; delete $('lineMode').dataset.was; for (const [f, d] of Object.entries(LINE_DEFAULTS)) $(f).value = f !== 'lineMode' && p[f] != null ? p[f] : d; /* line always starts on Auto */ if (p.axisSrc == null) $('axisSrc').value = p.tilt || p.rotation ? 'photo' : 'guess'; axisSrcUI(); setFit(p.fit); bowlerSnap = bowlerNow(); applyRec(); renderArsenal();
   // picking a bowler loads the top ball of their arsenal list (the newest), with its layout; a refresh keeps the saved ball instead
   if (!restoringSetup && p.arsenal?.length) loadRecord(p.arsenal.at(-1)); });
 var restoringSetup = false;
-$('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; if (isSample(n)) localStorage.setItem(SAMPLE_OFF, '1'); const all = getAll(); delete all[n]; setAll(all); fillBowlers(); renderArsenal(); });
+$('bDel').addEventListener('click', () => { const n = $('bSaved').value; if (!n) return; if (!confirm(`Delete ${n} and their whole arsenal from this device?`)) return; if (isSample(n)) localStorage.setItem(SAMPLE_OFF, '1'); const all = getAll(); delete all[n]; setAll(all); fillBowlers(); blankBowler(); });
 /* Rename: the name is the key linking the bowler record, the Shop contact card and work board jobs, so all three move.
    The server goes first; if it fails nothing changes here. Returns false when refused, throws on a server error. */
 async function renameBowler(from, to) {
@@ -7129,8 +7129,13 @@ function gwRender() {
 }
 $('gwWhoGo').addEventListener('click', () => {
   const pick = $('gwWhoSel').value, name = $('gwWhoName').value.trim();
-  if (pick) { $('bSaved').value = pick; $('bSaved').dispatchEvent(new Event('change')); }
-  else if (name) { $('bName').value = name; if (!saveBowler(name)) return; }
+  const had = pick || (getAll()[name] ? name : ''); // a name that's already saved opens that bowler, it doesn't overwrite them
+  if (had) { $('bSaved').value = had; $('bSaved').dispatchEvent(new Event('change')); }
+  else if (name) {
+    if (!canAddBowler()) return;
+    if (bowlerNow() === bowlerSnap || !confirm(`The Bowler card has numbers that aren’t saved. Use them for ${name}? Press Cancel to start ${name} blank.`)) blankBowler(name);
+    $('bName').value = name; if (!saveBowler(name)) return;
+  }
   else { $('gwWhoName').focus(); return; }
   gwRender();
 });
